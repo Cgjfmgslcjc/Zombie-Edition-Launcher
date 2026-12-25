@@ -1,7 +1,6 @@
 package su.xash.engine
 
 import android.Manifest
-import android.app.Activity
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -22,32 +21,23 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import su.xash.engine.model.Game
 import java.io.File
 
-/**
- * Small dedicated launcher for Zombie Edition.
- *
- * The actual renderer and game runtime remain in the upstream XashActivity;
- * this activity only validates the user's data directory and starts the game.
- */
+/** Dedicated launcher. The actual runtime remains the upstream XashActivity. */
 class ZombieLauncherActivity : AppCompatActivity() {
     private lateinit var dataPath: EditText
     private lateinit var status: TextView
     private lateinit var launchButton: Button
-
     private var detectedMod: File? = null
-    private var detectedGameInfo: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         buildUi()
-        dataPath.setText(
-            getPreferences(MODE_PRIVATE).getString(KEY_DATA_PATH, DEFAULT_DATA_PATH)
-        )
+        dataPath.setText(getPreferences(MODE_PRIVATE).getString(KEY_DATA_PATH, DEFAULT_DATA_PATH))
         refreshStatus()
     }
 
     override fun onResume() {
         super.onResume()
-        refreshStatus()
+        if (::status.isInitialized) refreshStatus()
     }
 
     private fun buildUi() {
@@ -57,50 +47,41 @@ class ZombieLauncherActivity : AppCompatActivity() {
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(28), dp(24), dp(24))
-            layoutParams = ViewGroup.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT,
-                ViewGroup.LayoutParams.WRAP_CONTENT
-            )
+            layoutParams = ViewGroup.LayoutParams(-1, -2)
         }
-
-        val title = TextView(this).apply {
+        content.addView(TextView(this).apply {
             text = "ZOMBIE EDITION"
             textSize = 28f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             gravity = Gravity.CENTER
-        }
-        content.addView(title, LinearLayout.LayoutParams(-1, -2))
-
-        val subtitle = TextView(this).apply {
+        }, LinearLayout.LayoutParams(-1, -2))
+        content.addView(TextView(this).apply {
             text = "HALF-LIFE · XASH3D FWGS"
             textSize = 13f
             gravity = Gravity.CENTER
             alpha = 0.72f
             setPadding(0, dp(8), 0, dp(28))
-        }
-        content.addView(subtitle)
+        })
 
         content.addView(TextView(this).apply {
             text = "游戏数据目录"
             textSize = 16f
         })
-
         dataPath = EditText(this).apply {
             singleLine = true
             textSize = 14f
-            hint = "/storage/emulated/0/xash"
+            hint = DEFAULT_DATA_PATH
             setSelectAllOnFocus(true)
         }
         content.addView(dataPath, LinearLayout.LayoutParams(-1, dp(52)))
 
-        val checkButton = Button(this).apply {
+        content.addView(Button(this).apply {
             text = "检查游戏数据"
             setOnClickListener {
                 saveDataPath()
                 refreshStatus()
             }
-        }
-        content.addView(checkButton, LinearLayout.LayoutParams(-1, dp(52)))
+        }, LinearLayout.LayoutParams(-1, dp(52)))
 
         status = TextView(this).apply {
             textSize = 14f
@@ -117,16 +98,13 @@ class ZombieLauncherActivity : AppCompatActivity() {
         content.addView(launchButton, LinearLayout.LayoutParams(-1, dp(58)))
 
         content.addView(TextView(this).apply {
-            text = "需要合法取得的 Half-Life 基础资源及 Zombie Edition 原始数据。启动器不包含游戏资源。"
+            text = "启动器不包含游戏资源。请使用合法取得的 Half-Life 基础资源及 Zombie Edition 数据。"
             textSize = 12f
             alpha = 0.65f
             setPadding(0, dp(24), 0, 0)
         })
 
-        val scroll = ScrollView(this).apply {
-            addView(content)
-        }
-        setContentView(scroll)
+        setContentView(ScrollView(this).apply { addView(content) })
         title = "Zombie Edition Launcher"
     }
 
@@ -141,9 +119,8 @@ class ZombieLauncherActivity : AppCompatActivity() {
 
         if (!hasStorageAccess()) {
             detectedMod = null
-            detectedGameInfo = null
             launchButton.isEnabled = false
-            status.text = "需要存储访问权限，才能读取 Xash3D 游戏目录。"
+            status.text = "需要存储访问权限，才能读取 Xash3D 游戏目录。点击此处授权。"
             status.setOnClickListener { requestStorageAccess() }
             return
         }
@@ -153,34 +130,30 @@ class ZombieLauncherActivity : AppCompatActivity() {
         val baseValid = valve.isDirectory &&
             (File(valve, "pak0.pak").isFile || File(valve, "pak1.pak").isFile)
 
-        val mod = findZombieMod(root)
-        detectedMod = mod?.first
-        detectedGameInfo = mod?.second
-
+        detectedMod = findZombieMod(root)
         val lines = mutableListOf<String>()
         lines += if (baseValid) "✓ Half-Life 基础资源：已找到" else "✗ Half-Life 基础资源：未找到"
-        lines += if (mod != null) {
-            "✓ Zombie Edition：${mod.first.name}"
+        lines += if (detectedMod != null) {
+            "✓ Zombie Edition 数据目录：" + detectedMod!!.name
         } else {
-            "✗ Zombie Edition：未找到包含 liblist.gam 的僵尸模组目录"
+            "✗ Zombie Edition：未找到 zombie 目录或对应游戏文件"
         }
+        lines += "目录：" + root.absolutePath
 
         status.text = lines.joinToString("\n")
         status.setOnClickListener(null)
-        launchButton.isEnabled = baseValid && mod != null
+        launchButton.isEnabled = baseValid && detectedMod != null
     }
 
-    private fun findZombieMod(root: File): Pair<File, File>? {
+    private fun findZombieMod(root: File): File? {
         if (!root.isDirectory) return null
-        val candidates = root.listFiles()?.filter { it.isDirectory } ?: return null
-        val zombieDirs = candidates.filter {
-            it.name.contains("zombie", ignoreCase = true)
-        }
-        for (dir in zombieDirs) {
-            val info = Game.checkIfGamedir(dir)
-            if (info != null) return dir to info
-        }
-        return null
+        return root.listFiles()
+            ?.filter { it.isDirectory && it.name.contains("zombie", ignoreCase = true) }
+            ?.firstOrNull { dir ->
+                File(dir, "dlls/hl.dll").isFile ||
+                    File(dir, "cl_dlls/client.dll").isFile ||
+                    File(dir, "liblist.gam").isFile
+            }
     }
 
     private fun launchZombieEdition() {
@@ -192,12 +165,14 @@ class ZombieLauncherActivity : AppCompatActivity() {
         refreshStatus()
 
         val modDir = detectedMod ?: return
-        val gameInfo = detectedGameInfo ?: return
-        val root = File(dataPath.text.toString().trim()).canonicalFile
+        val gameInfo = File(modDir, "liblist.gam").takeIf { it.isFile }
+            ?: File(cacheDir, "zombie-edition-liblist.gam").apply {
+                // Metadata stays in the app cache; the original mod directory is untouched.
+                writeText("game \"Zombie Edition\"\ntitle \"Zombie Edition\"\n")
+            }
 
         try {
-            // Reuse the upstream game's own launch path. It handles the -game
-            // argument, XASH3D_BASEDIR, and game-library lookup/download.
+            // Reuse Xash3D FWGS' own game-library lookup and launch pipeline.
             val game = Game(this, modDir, gameInfo)
             game.defaultGameDir = "valve"
             game.startEngine(this)
@@ -210,15 +185,14 @@ class ZombieLauncherActivity : AppCompatActivity() {
         }
     }
 
-    private fun hasStorageAccess(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+    private fun hasStorageAccess(): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             Environment.isExternalStorageManager()
         } else {
             ContextCompat.checkSelfPermission(
                 this, Manifest.permission.READ_EXTERNAL_STORAGE
             ) == PackageManager.PERMISSION_GRANTED
         }
-    }
 
     private fun requestStorageAccess() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -226,7 +200,7 @@ class ZombieLauncherActivity : AppCompatActivity() {
                 startActivity(
                     Intent(
                         Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION,
-                        Uri.parse("package:$packageName")
+                        Uri.parse("package:" + packageName)
                     )
                 )
             } catch (_: Exception) {
