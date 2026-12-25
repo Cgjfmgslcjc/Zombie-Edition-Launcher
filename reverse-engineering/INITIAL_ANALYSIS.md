@@ -104,9 +104,11 @@ The supplied FGD also defines the map-facing entity schema. It includes the stoc
 
 ## 8. First function-level disassembly observations
 
-The exported `CZombieBarney::Mutate`, `CZombieGrunt1::Mutate`, `CZombieGrunt2::Mutate`, and `CZombieScientist::Mutate` methods are present as individually named native functions. Their initial instruction sequences are highly similar: they prepare a fixed player-sized bounding box (approximately 32 units wide/deep and 36 units high), call into the mod's entity/monster logic, update entity state fields, and install a follow-up think function such as the corresponding `Create*` routine. This gives us a concrete implementation path: reconstruct the shared mutation transition first, then the four class-specific creation routines.
+The exported `CZombieBarney::Mutate`, `CZombieGrunt1::Mutate`, `CZombieGrunt2::Mutate`, and `CZombieScientist::Mutate` methods are present as individually named native functions. Their initial instruction sequences are nearly identical. They set a 32×32×36-unit bounding box, update entity state, install the corresponding `Create*` method as the next think function, and set the next-think delay to 30 seconds. This reveals a timed zombification transition rather than an immediate model swap.
 
 `Czomspit::Animate` is a short periodic think function. It decrements an entity timer, updates a timed float field, and clears that field when the timer reaches its terminal condition. The adjacent `zomspit` class code schedules this function and handles touch separately.
+
+The four `Create*` methods all call the engine's named-entity creation path with the classname `monster_zombie`, copying the source entity's origin/angles and passing its owner/relationship field. They then set a raw entity field at entvars offset `0x114` to different values (Barney=1, Grunt1=2, Grunt2=3, Scientist=0), set another field at `0x128` to `0x13`, and dispatch the new entity. The Scientist path additionally sets bit `0x20` in the field at `0x118` and clears the field at `0x138`. These offsets still need to be mapped to named SDK fields, but the variant mapping is already recoverable.
 
 `CBasePlayer::HClawsTouch` is a substantial custom collision/touch handler, not a thin wrapper around the stock zombie melee attack. It checks player/entity state, compares entity relationships, reads player movement/trace data, and branches into additional hit handling. It needs its own reconstruction and tests.
 
