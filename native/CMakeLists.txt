@@ -63,7 +63,6 @@ LINK_ENTITY_TO_CLASS(monster_zombie_grunt2, CZombieGrunt2)
 endif()
 
 target_sources(server PRIVATE
-    "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_conversion.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_human_npcs.cpp"
 )
 target_include_directories(server PRIVATE
