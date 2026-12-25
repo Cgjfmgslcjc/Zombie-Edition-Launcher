@@ -22,6 +22,7 @@ public:
         this->pev->sequence = 0;
         this->pev->health = 8.0f;
         this->pev->max_health = 8.0f;
+        this->m_bloodColor = BLOOD_COLOR_RED;
         this->pev->deadflag = DEAD_DYING;
         this->pev->skin = SourceSkin;
         if (SourceBody >= 0)
@@ -66,5 +67,9 @@ public:
             zombie->pev->effects |= 0x20;
             zombie->pev->framerate = 0.0f;
         }
+
+        // The original Create* callbacks remove the source NPC after the
+        // replacement zombie has been created and configured.
+        UTIL_Remove(this);
     }
 };
