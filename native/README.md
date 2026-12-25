@@ -24,22 +24,25 @@ renamed, or loaded on Android.
 `server/zombie_conversion.h` provides a shared template implementing the
 spawn-time conversion callbacks. The registered custom classnames are:
 
-- `monster_zombie_barney`: portable Barney base, 5-second first stage,
-  source skin 1, resulting zombie body 1.
-- `monster_zombie_grunt1`: portable human-grunt base, 1-second first stage,
-  source skin 2, resulting zombie body 2.
-- `monster_zombie_grunt2`: portable human-grunt base, 1-second first stage,
-  source skin 2, resulting zombie body 3.
-- `monster_zombie_scientist`: portable Scientist base, 3-second first stage,
-  source skin 2/body 4, resulting zombie body 0.
+- `monster_zombie_barney`: custom `CBaseMonster` entity using
+  `models/barney.mdl`, 5-second first stage, source skin 1, resulting body 1.
+- `monster_zombie_grunt1`: custom `CBaseMonster` entity using
+  `models/hgrunt.mdl`, 1-second first stage, source skin 2, resulting body 2.
+- `monster_zombie_grunt2`: custom `CBaseMonster` entity using
+  `models/hgrunt.mdl`, 1-second first stage, source skin 2, initial 36-unit
+  hull, resulting body 3.
+- `monster_zombie_scientist`: custom `CBaseMonster` entity using
+  `models/scientist.mdl`, 3-second first stage, source skin 2/body 4,
+  resulting body 0.
 
 These entities begin conversion during Spawn; they do not use Killed hooks.
-Spawn also sets the recovered red blood color. Their Mutate callback applies
-the observed 32×32×36 bounds, continuation sentence, dead state, and
-immobility, then waits 30 seconds. Create uses the portable
-`CBaseEntity::Create` helper and applies the recovered zombie body, sequence
-19, and Scientist-specific effects/framerate values after spawn. The source
-NPC is removed after its replacement zombie is configured.
+Spawn applies the model, source hull, red blood color, health, and recovered
+skin/body values. Mutate applies the observed 32×32×36 bounds, continuation
+sentence, dead state, and immobility, then waits 30 seconds. Create uses the
+portable `CBaseEntity::Create` helper, applies the recovered zombie body,
+sequence 19, and Scientist-specific effects/framerate values after spawn,
+then removes the source NPC. The Barney helmet-creation helper and additional
+Grunt/Scientist initialization calls are still being reverse-engineered.
 
 Two original object-member writes remain unresolved and are intentionally not
 guessed: `this + 0x18c = 8` in Mutate, and `newEntity + 0x18 = 6` in the
