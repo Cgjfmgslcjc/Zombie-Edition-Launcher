@@ -226,7 +226,7 @@ class MainActivity : AppCompatActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra("gamedir", "valve")
                 putExtra("basedir", root.absolutePath)
-                putExtra("argv", "-game ${mod.name} -dll @hl -console -log")
+                putExtra("argv", "-game ${mod.name} -console -log")
                 putExtra("gamelibdir", libs.absolutePath)
                 putExtra("package", GAMECODE_PACKAGE)
                 putExtra("usevolume", false)
