@@ -112,3 +112,17 @@ unresolved object-member writes described above also remain outstanding.
 This is a first custom server subsystem, not a claim of complete Zombie
 Edition behavior. It requires an in-engine regression pass for all four
 variants.
+
+
+## 5. Source NPC classification
+
+The custom class vtables share the same portable `CBaseMonster` methods except for their Spawn and Classify slots. The Classify slot returns:
+
+| Entity | Original return | SDK meaning |
+|---|---:|---|
+| Barney | 3 | `CLASS_HUMAN_PASSIVE` |
+| Grunt 1 | 3 | `CLASS_HUMAN_PASSIVE` |
+| Grunt 2 | 3 | `CLASS_HUMAN_PASSIVE` |
+| Scientist | 0 | `CLASS_NONE` |
+
+The Android wrappers must preserve these per-variant classification results; this affects how other monsters classify and select the source NPC while it is in its conversion state.
