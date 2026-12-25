@@ -67,9 +67,10 @@ implemented.
 - Xash3D FWGS: separately installed engine APK.
 - `zombie/`: user-provided original game data.
 
-The launcher passes its own `nativeLibraryDir` as `gamelibdir` and its own
-package name as `package`. Xash3D reads the directory through
-`XASH3D_GAMELIBDIR` and loads the game-code libraries from there.
+The launcher passes its own `nativeLibraryDir` as `gamelibdir`, its own
+package name as `package`, and explicit absolute paths through Xash3D's
+`-dll` and `-clientlib` command-line parameters. These overrides bypass the
+original `dlls/` and `cl_dlls/` path components in `liblist.gam`.
 
 ## Build
 
