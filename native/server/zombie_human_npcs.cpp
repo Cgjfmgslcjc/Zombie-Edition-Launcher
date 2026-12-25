@@ -58,7 +58,6 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
-        ResetSourceBodygroups();
         SetSourceSkinAndBody();
         // Original Spawn also performs model-attachment initialization and assigns
         // an EHANDLE at this+0x100; those helper effects are not yet mapped.
