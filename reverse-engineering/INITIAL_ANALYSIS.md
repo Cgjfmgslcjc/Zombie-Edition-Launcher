@@ -250,3 +250,8 @@ relative to the current portable SDK's `CBaseMonster` member offsets:
 
 The Grunt/Scientist Spawn routines also assign an EHANDLE-like member at
 `this+0x100`; its exact portable SDK field is not yet established.
+
+
+### Custom human NPC vtable differences
+
+The four custom conversion entities use the same vtable layout and allocation size (`0x2c8`) as a CBaseMonster-derived class, with their own Spawn and Classify entries. The Classify methods return 3 (`CLASS_HUMAN_PASSIVE`) for Barney and both Grunt variants, and 0 (`CLASS_NONE`) for Scientist. The remaining inspected vtable entries are shared across the four entities.
