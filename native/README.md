@@ -21,35 +21,31 @@ renamed, or loaded on Android.
 
 ## Recovered server behavior: human-to-zombie conversion
 
-`server/zombie_conversion.cpp` implements the observed two-stage conversion
-controller. The matching NPC wrappers are registered under the recovered
-Zombie Edition classnames:
+`server/zombie_conversion.h` provides a shared template implementing the
+spawn-time conversion callbacks. The registered custom classnames are:
 
-- `monster_zombie_barney` derives from the portable Barney NPC.
-- `monster_zombie_grunt1` and `monster_zombie_grunt2` derive from the
-  portable human-grunt NPC. Their wrappers are injected after the upstream
-  `CHGrunt` declaration because that class is private to `hgrunt.cpp`.
-- `monster_zombie_scientist` derives from the portable Scientist NPC.
+- `monster_zombie_barney`: portable Barney base, 5-second first stage,
+  source skin 1, resulting zombie body 1.
+- `monster_zombie_grunt1`: portable human-grunt base, 1-second first stage,
+  source skin 2, resulting zombie body 2.
+- `monster_zombie_grunt2`: portable human-grunt base, 1-second first stage,
+  source skin 2, resulting zombie body 3.
+- `monster_zombie_scientist`: portable Scientist base, 3-second first stage,
+  source skin 2/body 4, resulting zombie body 0.
 
-Their Killed hooks start the controller instead of allowing the stock NPC
-implementation to remove the source entity immediately.
+These entities begin conversion during Spawn; they do not use Killed hooks.
+Their Mutate callback applies the observed 32×32×36 bounds, continuation
+sentence, dead state, and immobility, then waits 30 seconds. Create uses the
+portable `CBaseEntity::Create` helper and applies the recovered zombie body,
+sequence 19, and Scientist-specific effects/framerate values after spawn.
 
-| Source | Initial delay | Skin marker | Zombie body |
-|---|---:|---:|---:|
-| Barney | 15 s | 1 | 1 |
-| Grunt 1 | 1 s | 2 | 2 |
-| Grunt 2 | 1 s | 2 | 3 |
-| Scientist | 3 s | 4 | 0 |
+Two original object-member writes remain unresolved and are intentionally not
+guessed: `this + 0x18c = 8` in Mutate, and `newEntity + 0x18 = 6` in the
+Barney/Scientist Create branches.
 
-The controller applies the observed initial dead-state marker and sentence,
-waits the class-specific delay, applies the intermediate bounds/dead/movetype
-state and continuation sentence, waits 30 seconds, then creates
-`monster_zombie` with the recovered body and sequence values. The Scientist
-branch also applies the observed effects bit and zero framerate.
-
-This is the first end-to-end server behavior wired to the recovered custom NPC
-classnames. It still needs an in-engine regression pass against all four
-source variants; a successful compile alone does not verify runtime behavior.
+This subsystem is wired to the custom NPC classnames, but still needs
+in-engine regression testing. A successful compile alone does not verify
+runtime behavior.
 
 ## Current client status
 
