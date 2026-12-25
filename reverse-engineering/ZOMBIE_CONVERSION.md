@@ -83,7 +83,7 @@ with enough certainty and is not currently reproduced.
 ## 4. Android port implementation
 
 The original entity registration stubs allocate approximately `0x2c8` bytes
-for the Barney and Scientist variants and `0x2d0` bytes for the Grunt variants.
+for the Barney and Scientist variants and `0x2c8` bytes for both Grunt variants.
 Those sizes are substantially smaller than the stock `CBarney`, `CScientist`,
 and `CHGrunt` classes. The port therefore registers all four as custom
 `CBaseMonster`-based entities rather than incorrectly inheriting the stock NPC
