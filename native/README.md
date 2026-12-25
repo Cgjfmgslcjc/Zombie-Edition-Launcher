@@ -70,7 +70,9 @@ implemented.
 The launcher passes its own `nativeLibraryDir` as `gamelibdir`, its own
 package name as `package`, and explicit absolute paths through Xash3D's
 `-dll` and `-clientlib` command-line parameters. These overrides bypass the
-original `dlls/` and `cl_dlls/` path components in `liblist.gam`.
+original `dlls/` and `cl_dlls/` path components in `liblist.gam`. The Android
+loader resolves the library basename inside the supplied `gamelibdir`, so the
+original mod folders do not need to be modified.
 
 ## Build
 
