@@ -177,3 +177,14 @@ The server DLL's non-C++ export table contains 266 entity/API names. Beyond the 
 - Infested machinery: `monster_infested_miniturret`, `monster_infested_sentry`, `monster_infested_turret`.
 
 The SDK already provides many stock GoldSrc entity registrations, so the implementation should not duplicate all 266 exports. The next pass must diff these names against the portable SDK's `LINK_ENTITY_TO_CLASS` registrations, then implement the missing registrations and their behavior. The presence of the three `monster_infested_*` registrations also confirms that the port needs more than the zombie/player ability code.
+
+## 10. Custom model/effect asset anchors
+
+The server DLL references the following distinctive assets, which are also present in the supplied mod data:
+
+- Player weapon viewmodels: `models/v_zclaws.mdl`, `models/v_hclaws.mdl`, `models/v_barnaclegun.mdl`, `models/v_babycrab.mdl`.
+- World weapon model: `models/w_barnaclegun.mdl`.
+- Zombie/creature models: `models/zombie.mdl`, `models/zombie_body.mdl`, `models/fastzombie.mdl`, `models/baby_headcrab.mdl`, `models/maw.mdl`, `models/floater.mdl`.
+- Spit effects: `sprites/bigspit.spr`, `sprites/mommaspit.spr`, `sprites/tinyspit.spr`.
+
+These names help associate the recovered entity registrations with their intended models and effects, and provide a concrete asset checklist for the ARM64 port.
