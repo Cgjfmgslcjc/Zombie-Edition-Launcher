@@ -52,6 +52,14 @@ gradle, count = re.subn(
 )
 if count != 1:
     raise SystemExit("Could not locate the upstream applicationId")
+gradle, count = re.subn(
+    r'setOf\("armeabi-v7a", "arm64-v8a", "x86"\)',
+    'setOf("arm64-v8a")',
+    gradle,
+    count=1,
+)
+if count != 1:
+    raise SystemExit("Could not restrict the native build to ARM64")
 gradle_path.write_text(gradle, encoding="utf-8")
 
 strings_path = app / "src/main/res/values/strings.xml"
