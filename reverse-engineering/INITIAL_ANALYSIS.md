@@ -132,3 +132,20 @@ The following method names are explicitly present in the server DLL's exported C
 | `Czomspit` | `Animate`, `Touch` |
 
 This separates the custom implementation into mutation/zombie conversion, player claw weapons, barnacle weapon behavior, baby-headcrab movement, pheromone entity logic, and spit projectile logic. The methods' internal semantics still need to be recovered from their call graphs and data references.
+
+### FGD cross-reference
+
+The included `devkit/zombie.fgd` describes `monster_zombie` with a body selector:
+
+- `-1`: random
+- `0`: Scientist
+- `1`: Barney
+- `2`: Human Grunt
+- `3`: Human Grunt with grenades
+- `4`: Black Ops
+- `5`: Black Zombie
+- `6`: Construct
+- `7`: Worker Zombie
+- `8`: Blood Zombie
+
+It uses `models/zombie.mdl`. The FGD also declares `monster_babycrab` using `models/baby_headcrab.mdl` and `monster_fast_zombie` using `models/fastzombie.mdl`. This is a useful cross-reference for decoding the raw subtype field values in the `Create*` functions and rebuilding the entity spawn path.
