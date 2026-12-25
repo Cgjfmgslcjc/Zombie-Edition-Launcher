@@ -223,11 +223,19 @@ class MainActivity : AppCompatActivity() {
         // Xash3D's exported XashActivity accepts these extras. The engine app
         // and this launcher remain separate installed packages.
         try {
+            val serverLibrary = File(libs, "libhl_android_arm64.so")
+            val clientLibrary = File(libs, "libclient_android_arm64.so")
+            val args = listOf(
+                "-game", mod.name,
+                "-dll", serverLibrary.absolutePath,
+                "-clientlib", clientLibrary.absolutePath,
+                "-console", "-log"
+            ).joinToString(" ")
             startActivity(Intent().setClassName(ENGINE_PACKAGE, ENGINE_ACTIVITY).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("gamedir", "valve")
+                putExtra("gamedir", mod.name)
                 putExtra("basedir", root.absolutePath)
-                putExtra("argv", "-game ${mod.name} -console -log")
+                putExtra("argv", args)
                 putExtra("gamelibdir", libs.absolutePath)
                 putExtra("package", packageName)
                 putExtra("usevolume", false)
