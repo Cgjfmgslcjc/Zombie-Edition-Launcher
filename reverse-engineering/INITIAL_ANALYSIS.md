@@ -163,7 +163,7 @@ The raw offsets were cross-checked against the 32-bit `entvars_t` layout in FWGS
 | `0x138` | `framerate` | Scientist path sets it to 0 |
 | `0x170` | `deadflag` | Set to 2 during mutation |
 
-This confirms the subtype mapping directly against the FGD: Scientist=0, Barney=1, Human Grunt=2, Human Grunt with grenades=3. The conversion routine creates a new `monster_zombie` entity, sets its `body` selector, selects sequence 19, and dispatches its spawn. The mutation routine first makes the source entity non-moving/dead-state, then waits 30 seconds before creating the zombie entity.
+This confirms the subtype mapping directly against the FGD: Scientist=0, Barney=1, Human Grunt=2, Human Grunt with grenades=3. The conversion routine creates and dispatches a new `monster_zombie` through the shared Create helper, then sets its `body` selector and sequence 19. The mutation routine first makes the source entity non-moving/dead-state, then waits 30 seconds before creating the zombie entity.
 
 This is the first custom mechanic for which both the assembly behavior and the corresponding SDK field names have been mapped. It is now suitable to implement in the Android server port with a regression test for each of the four body variants.
 
