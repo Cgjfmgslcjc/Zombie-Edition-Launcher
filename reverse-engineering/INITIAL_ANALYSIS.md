@@ -21,6 +21,8 @@ Both are Windows 32-bit binaries. Neither can be loaded by an Android ARM64 proc
 - The export table contains the GoldSrc server entry points `GiveFnptrsToDll`, `GetEntityAPI`, and `GetEntityAPI2`.
 - Crucially, many C++ symbols remain exported with Microsoft decorated names even though the PE header says ordinary debug symbols are stripped. These names reveal class and method structure and are useful reverse-engineering anchors.
 
+The exported C++ class inventory contains additional custom classes beyond the four zombie variants: `CBabyCrab`, `CBarnacleGun`, `CClaws`, `CHClaws`, `CFeromone`, and `Czomspit`. Together with the zombie variant classes, these identify the main custom gameplay subsystems.
+
 Confirmed Zombie Edition-specific symbols include:
 
 - `CZombieBarney::CreateBZombie` and `CZombieBarney::Mutate`
