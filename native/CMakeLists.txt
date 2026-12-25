@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22.1)
-project(ZombieEditionGameCode LANGUAGES C CXX)
+project(ZombieEditionNative LANGUAGES C CXX)
 
 include(FetchContent)
 
