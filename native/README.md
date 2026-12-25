@@ -28,3 +28,13 @@ Do not confuse the similarly named `zombie-x` SDK branch with the supplied Forne
 5. ARM64 plugin packaging and launch integration.
 
 See [initial reverse-engineering findings](../reverse-engineering/INITIAL_ANALYSIS.md).
+
+## Plugin package contract
+
+The launcher expects the separately installable game-code package:
+
+- Android package ID: `com.cgjfmgslcjc.zombiedition.gamecode`
+- ARM64 server library: `libhl.so`
+- ARM64 client library: `libclient.so`
+
+It obtains the plugin's `ApplicationInfo.nativeLibraryDir` and launches the installed Xash3D activity with the official external-game extras `gamelibdir` and `package`. This keeps the launcher, engine, and game code in three separate installable components. The launcher does not enable the Zombie Edition launch action until both native libraries and the engine package are present.
