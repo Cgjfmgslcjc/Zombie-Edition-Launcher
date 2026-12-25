@@ -11,9 +11,9 @@
 
 启动器不编译、不打包、不复制 Xash3D 引擎。它调用官方引擎 APK 的
 `su.xash.engine.XashActivity`，传入 `basedir`、`gamedir`、`argv`、
-`gamelibdir` 和启动器自身的 `package`。Xash3D 通过
-`XASH3D_GAMELIBDIR` 从启动器 APK 的 `nativeLibraryDir` 加载
-`libhl_android_arm64.so` 和 `libclient_android_arm64.so`。
+`gamelibdir` 和启动器自身的 `package`。启动器通过 Xash3D 的 `-dll` 和 `-clientlib` 参数传入两个 SO 的绝对路径，
+绕过原始 `liblist.gam` 中 `dlls/`、`cl_dlls/` 的目录前缀；同时保留
+`gamelibdir` 作为 Android 库加载目录。
 
 ## 游戏数据目录
 
