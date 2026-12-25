@@ -12,6 +12,7 @@ public:
     {
         SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f);
         SetBodygroup(1, 1);
+        SetSourceSkinAndBody();
         // Original Spawn calls a separate Barney-helmet entity helper here.
         BeginZombieConversion();
     }
@@ -27,6 +28,7 @@ public:
         ResetSourceBodygroups();
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
+        SetSourceSkinAndBody();
         // Original Spawn also initializes three class-specific fields and an
         // EHANDLE at this+0x100; those helper effects are not yet mapped.
         BeginZombieConversion();
@@ -44,6 +46,7 @@ public:
         SetBodygroup(1, 5);
         SetBodygroup(1, 2);
         SetBodygroup(2, 2);
+        SetSourceSkinAndBody();
         // Original Spawn also initializes three class-specific fields.
         BeginZombieConversion();
     }
@@ -57,6 +60,7 @@ public:
     {
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
         ResetSourceBodygroups();
+        SetSourceSkinAndBody();
         // Original Spawn initializes a vector-like field and an EHANDLE at
         // this+0x100; their SDK member identities are not yet confirmed.
         BeginZombieConversion();
