@@ -173,7 +173,7 @@ class MainActivity : AppCompatActivity() {
         // Game-code .so files are packaged in this launcher APK. Xash3D
         // remains a separate app and loads them through XASH3D_GAMELIBDIR.
         val dir = File(applicationInfo.nativeLibraryDir)
-        return if (File(dir, "libhl.so").isFile && File(dir, "libclient.so").isFile) dir else null
+        return if (File(dir, "libhl_android_arm64.so").isFile && File(dir, "libclient_android_arm64.so").isFile) dir else null
     }
 
     private fun openEnginePageOrLaunch() {
@@ -215,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         if (libs == null) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("缺少 Android ARM64 游戏逻辑库")
-                .setMessage("当前启动器 APK 中应包含 libhl.so 和 libclient.so；请重新安装完整版本。")
+                .setMessage("当前启动器 APK 中应包含 libhl_android_arm64.so 和 libclient_android_arm64.so；请重新安装完整版本。")
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
             return
