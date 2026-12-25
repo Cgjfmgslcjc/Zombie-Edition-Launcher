@@ -66,7 +66,7 @@ class MainActivity : AppCompatActivity() {
             textSize = 16f
         })
         dataPath = EditText(this).apply {
-            singleLine = true
+            setSingleLine(true)
             textSize = 14f
             hint = DEFAULT_DATA_PATH
             setSelectAllOnFocus(true)
@@ -142,7 +142,8 @@ class MainActivity : AppCompatActivity() {
         lines += if (baseValid) "✓ Half-Life 基础资源已找到" else "✗ 缺少 valve/pak0.pak（或 pak1.pak）"
         lines += if (modValid) "✓ Zombie Edition 1.01 数据已找到" else "✗ Zombie Edition 数据不完整"
         lines += "目录：${root.absolutePath}"
-        lines += "原版 Windows x86 DLL：${if (modValid) "已找到（不可直接加载）" else "未找到"}"
+        val dllStatus = if (modValid) "已找到（不可直接加载）" else "未找到"
+        lines += "原版 Windows x86 DLL：$dllStatus"
         gameLibDir = findGameCodeLibraryDir()
         val libsReady = gameLibDir != null
         lines += if (libsReady) "✓ Android ARM64 游戏逻辑库已安装" else "✗ Android ARM64 游戏逻辑库尚未安装"
