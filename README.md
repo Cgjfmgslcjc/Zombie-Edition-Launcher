@@ -1,40 +1,51 @@
 # Zombie Edition Launcher
 
-Android launcher for Half-Life: Zombie Edition, powered by the official Xash3D FWGS Android engine.
+独立 Android 启动器，调用另行安装的 Xash3D FWGS 引擎启动 Half-Life: Zombie Edition。
 
-## Project scope
+## 应用结构
 
-This repository contains the launcher overlay and reproducible build workflow. It does **not** contain the original Zombie Edition game data or Half-Life retail assets. Users must obtain those files from legitimate sources.
+- **Zombie Edition Launcher**：负责检测游戏数据、管理启动参数，并通过 Android Intent 启动引擎。
+- **Xash3D FWGS**：独立安装的引擎 APK，负责 SDL、渲染、输入和 GoldSrc 运行时。
+- **Zombie Edition Android Game Code**：计划单独构建的 ARM64 游戏逻辑库/插件，提供模组的服务端与客户端代码。
+- **游戏数据**：用户自行准备的 Half-Life 基础资源和 Zombie Edition 原始资源。
 
-- Native Android launcher (Kotlin)
-- Uses the official Xash3D FWGS Android project and native engine
-- Checks the Half-Life base data and Zombie Edition game directory
-- Starts the mod directly with the correct `-game` argument
-- ARM64-only build target\n- Original Windows PE DLLs are not Android libraries. A compatible Android game-code library is still required for full gameplay; the launcher cannot convert Windows DLLs.
+启动器不编译、不打包、不复制 Xash3D 引擎。它调用官方引擎 APK 的 `su.xash.engine.XashActivity`，传入 `basedir`、`gamedir` 和 `argv`。
 
-## Game data layout
+## 游戏数据目录
 
-Place the data under the Xash3D data directory, normally:
+默认根目录：`/storage/emulated/0/xash`
 
-```
-/storage/emulated/0/xash/
+```text
+xash/
 ├── valve/
 │   ├── pak0.pak
 │   └── ...
 └── zombie/
     ├── liblist.gam
-    └── ...
+    ├── dlls/hl.dll
+    ├── cl_dlls/client.dll
+    ├── maps/
+    ├── models/
+    ├── sprites/
+    └── sound/
 ```
 
-The mod directory is detected by a directory name containing `zombie` and the expected game DLL/data markers. If `liblist.gam` is absent, the launcher creates temporary metadata in its private cache; it does not edit the original mod files. The launcher allows the data root to be changed in its settings field.
+启动器目前检查基础资源及 Zombie Edition 原始文件。原始 DLL 是 Windows PE32 x86 文件，不能在 Android ARM64 上直接加载。完整游戏玩法需要本项目后续生成的 Android ARM64 游戏逻辑库。
 
 ## Build
 
-The GitHub Actions workflow checks out the pinned upstream Xash3D FWGS source, applies this repository's Android launcher overlay, and builds the APK with the upstream Android Gradle project.
+GitHub Actions builds only the standalone launcher APK:
 
-Upstream engine: https://github.com/FWGS/xash3d-fwgs  
-Pinned upstream revision: `519608b769a895f5aa1a635c5a74ffda0761af2a`
+- Workflow: `.github/workflows/android.yml`
+- Output artifact: `Zombie-Edition-Launcher`
+- Android package: `com.cgjfmgslcjc.zombieditionlauncher`
+
+## Reverse engineering and native port
+
+See [initial DLL analysis](reverse-engineering/INITIAL_ANALYSIS.md) and [native port work area](native/README.md).
+
+The original DLLs are analyzed as behavioral references. The Android libraries will be rebuilt from portable C++ against the GoldSrc/Xash3D interfaces; renaming the Windows DLLs is not a valid port.
 
 ## Licensing
 
-Xash3D FWGS and its third-party dependencies retain their own licenses. Zombie Edition assets and game data are not included. The original mod's license and permissions must be respected; this launcher does not grant permission to redistribute the mod or modified copies.
+Xash3D FWGS and the portable HLSDK retain their respective licenses. The original mod's assets and binaries are not bundled into this repository. Users must obtain and use the original game/mod data lawfully.
