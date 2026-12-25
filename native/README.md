@@ -1,40 +1,80 @@
 # Android ARM64 game-code port
 
-This directory is reserved for the Zombie Edition game-code port. It is deliberately separate from:
+This directory builds the two GoldSrc game-code shared libraries for the separate
+Zombie Edition Game Code APK. It is not the launcher and does not contain Xash3D.
 
-- `app/`: standalone launcher APK
-- Xash3D FWGS: separately installed engine APK
-- `zombie/`: user-provided game data
+## Build foundation
 
-## Planned outputs
+CMake fetches the upstream `FWGS/hlsdk-portable` `mobile_hacks` branch at
+configure time and builds its server and client targets for the Android NDK ABI
+selected by the Gradle module. The game-code package currently restricts builds
+to `arm64-v8a`.
 
-- Server game library: Android `arm64-v8a` shared object implementing the GoldSrc server DLL interface.
-- Client game library: Android `arm64-v8a` shared object implementing the GoldSrc client DLL interface.
+The output names are normalized to the exact files checked by the launcher:
 
-The original `hl.dll` and `client.dll` are 32-bit Windows PE binaries. They are reverse-engineering references only; they are not copied, renamed, or loaded on Android.
+- `libhl.so` — server game DLL
+- `libclient.so` — client game DLL
 
-## SDK foundation
+The original Zombie Edition `hl.dll` and `client.dll` remain behavioral
+references only. They are 32-bit Windows PE files and are never copied,
+renamed, or loaded on Android.
 
-Use the FWGS portable HLSDK `mobile_hacks` branch as the initial portable interface/build foundation. Its server and client build definitions already target shared libraries and contain Android/non-Windows compiler handling. Zombie Edition-specific behavior must be reconstructed from the supplied binaries and data, then implemented in this project.
+## First recovered server behavior
 
-Do not confuse the similarly named `zombie-x` SDK branch with the supplied Fornever Team Zombie Edition mod.
+`server/zombie_conversion.cpp` implements the assembly-derived two-stage
+conversion controller and exposes typed entry points:
 
-## Work order
+| Source | Initial delay | Skin marker | Zombie body |
+|---|---:|---:|---:|
+| Barney | 15 s | 1 | 1 |
+| Grunt 1 | 1 s | 2 | 2 |
+| Grunt 2 | 1 s | 2 | 3 |
+| Scientist | 3 s | 4 | 0 |
 
-1. Server API and class/entity map.
-2. Custom zombie NPCs, mutations, spit, and claws.
-3. Weapons, items, game rules, triggers, and single-player progression.
-4. Client API, HUD, messages, effects, and viewmodels.
-5. ARM64 plugin packaging and launch integration.
+The controller applies the observed initial dead-state marker and sentence,
+waits the class-specific delay, applies the intermediate bounds/dead/movetype
+state and continuation sentence, waits 30 seconds, then creates
+`monster_zombie` with the recovered body and sequence values. The Scientist
+branch also applies the observed effects bit and zero framerate.
 
-See [initial reverse-engineering findings](../reverse-engineering/INITIAL_ANALYSIS.md).
+**Integration status:** the controller and its typed entry points are in the
+server build, but they are not yet wired into the matching NPC death/conversion
+hooks. Until those hooks are reconstructed and connected, this is an
+implemented subsystem, not a claim that the original conversion gameplay is
+already active in-game.
 
-## Plugin package contract
+## Current client status
 
-The launcher expects the separately installable game-code package:
+The client target currently builds the portable HLSDK client baseline. The
+Zombie Edition-specific HUD, custom messages, hallucination overlays, weapon
+prediction, viewmodels, and effects still need to be reconstructed. A
+successful link of `libclient.so` does not mean those custom features are
+implemented.
 
-- Android package ID: `com.cgjfmgslcjc.zombiedition.gamecode`
-- ARM64 server library: `libhl.so`
-- ARM64 client library: `libclient.so`
+## Components
 
-It obtains the plugin's `ApplicationInfo.nativeLibraryDir` and launches the installed Xash3D activity with the official external-game extras `gamelibdir` and `package`. This keeps the launcher, engine, and game code in three separate installable components. The launcher does not enable the Zombie Edition launch action until both native libraries and the engine package are present.
+- `../app/`: standalone launcher APK.
+- `../gamecode/`: separate ARM64 game-code APK containing the shared objects.
+- Xash3D FWGS: separately installed engine APK.
+- `zombie/`: user-provided original game data.
+
+The launcher obtains the game-code APK's `nativeLibraryDir` and passes it to
+Xash3D using the external game-library launch extras.
+
+## Build
+
+Build both APKs from the repository root:
+
+```sh
+gradle :app:assembleRelease :gamecode:assembleRelease
+```
+
+The native build downloads the upstream portable HLSDK during CMake
+configuration, so the build environment needs network access to GitHub.
+
+## Licensing note
+
+The portable HLSDK contains code under multiple upstream license terms,
+including Valve SDK source restrictions. Review the upstream repository and
+relevant source-file notices before redistributing binaries or using the
+result commercially. This repository does not relicense upstream code.
