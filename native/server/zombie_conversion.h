@@ -3,6 +3,7 @@
 #include "extdll.h"
 #include "util.h"
 #include "basemonster.h"
+#include "activity.h"
 
 // Shared conversion callbacks for the four custom Zombie Edition human
 // entities. These are CBaseMonster-based classes, not the stock Barney,
@@ -29,10 +30,16 @@ protected:
         pev->health = 8.0f;
         pev->max_health = 8.0f;
         m_bloodColor = BLOOD_COLOR_RED;
+        m_Activity = ACT_RESET;
         pev->deadflag = DEAD_DYING;
 
-        // The original Spawn routines also write this+0x18c = 0. Its member
-        // identity is still unresolved and is intentionally not guessed.
+    }
+
+    void ResetZombieHumanMonsterState()
+    {
+        m_LastHitGroup = 0;
+        m_MonsterState = MONSTERSTATE_NONE;
+        m_IdealMonsterState = MONSTERSTATE_NONE;
     }
 
     void SetSourceSkinAndBody()
@@ -58,9 +65,8 @@ public:
                             1.0f, ATTN_NORM, 0, PITCH_NORM);
         pev->deadflag = DEAD_DEAD;
         pev->movetype = MOVETYPE_NONE;
+        m_Activity = ACT_LEAP;
 
-        // The original writes this+0x18c = 8 here. The field remains
-        // unresolved, so no raw offset write is made in the Android port.
         SetThink(&CZombieHumanConversion::CreateZombie);
         pev->nextthink = gpGlobals->time + 30.0f;
     }
