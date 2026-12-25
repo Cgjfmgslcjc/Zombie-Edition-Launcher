@@ -1,30 +1,17 @@
 #include "extdll.h"
-#include "util.h"
 #include "cbase.h"
 #include "barney.h"
 #include "scientist.h"
 #include "zombie_conversion.h"
 
-class CZombieBarney : public CBarney
+class CZombieBarney
+    : public CZombieHumanConversion<CBarney, 5, 1, -1, 1, false>
 {
-public:
-    void Killed(entvars_t *attacker, int gib) override
-    {
-        pev->takedamage = DAMAGE_NO;
-        SetUse(NULL);
-        ZombiePort_ConvertBarney(ENT(pev));
-    }
 };
 
-class CZombieScientist : public CScientist
+class CZombieScientist
+    : public CZombieHumanConversion<CScientist, 3, 2, 4, 0, true>
 {
-public:
-    void Killed(entvars_t *attacker, int gib) override
-    {
-        pev->takedamage = DAMAGE_NO;
-        SetUse(NULL);
-        ZombiePort_ConvertScientist(ENT(pev));
-    }
 };
 
 LINK_ENTITY_TO_CLASS(monster_zombie_barney, CZombieBarney);
