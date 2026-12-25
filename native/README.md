@@ -34,14 +34,17 @@ spawn-time conversion callbacks. The registered custom classnames are:
   source skin 2/body 4, resulting zombie body 0.
 
 These entities begin conversion during Spawn; they do not use Killed hooks.
-Their Mutate callback applies the observed 32×32×36 bounds, continuation
-sentence, dead state, and immobility, then waits 30 seconds. Create uses the
-portable `CBaseEntity::Create` helper and applies the recovered zombie body,
-sequence 19, and Scientist-specific effects/framerate values after spawn.
+Spawn also sets the recovered red blood color. Their Mutate callback applies
+the observed 32×32×36 bounds, continuation sentence, dead state, and
+immobility, then waits 30 seconds. Create uses the portable
+`CBaseEntity::Create` helper and applies the recovered zombie body, sequence
+19, and Scientist-specific effects/framerate values after spawn. The source
+NPC is removed after its replacement zombie is configured.
 
 Two original object-member writes remain unresolved and are intentionally not
 guessed: `this + 0x18c = 8` in Mutate, and `newEntity + 0x18 = 6` in the
-Barney/Scientist Create branches.
+Barney/Scientist Create branches. The Spawn write `this + 0x290 = 0xf7` is
+mapped to `m_bloodColor = BLOOD_COLOR_RED` and is implemented by name.
 
 This subsystem is wired to the custom NPC classnames, but still needs
 in-engine regression testing. A successful compile alone does not verify
