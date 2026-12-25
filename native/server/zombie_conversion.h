@@ -30,9 +30,6 @@ protected:
         pev->max_health = 8.0f;
         m_bloodColor = BLOOD_COLOR_RED;
         pev->deadflag = DEAD_DYING;
-        pev->skin = SourceSkin;
-        if (SourceBody >= 0)
-            pev->body = SourceBody;
 
         // The original Spawn routines also write this+0x18c = 0. Its member
         // identity is still unresolved and is intentionally not guessed.
@@ -42,6 +39,13 @@ protected:
     {
         for (int group = 0; group < 4; ++group)
             SetBodygroup(group, 0);
+    }
+
+    void SetSourceSkinAndBody()
+    {
+        pev->skin = SourceSkin;
+        if (SourceBody >= 0)
+            pev->body = SourceBody;
     }
 
     void BeginZombieConversion()
