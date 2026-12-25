@@ -214,7 +214,7 @@ field has the same numeric offset. The port sets `m_bloodColor` by name.
 ### Custom NPC class layouts and model setup
 
 The original entity-registration stubs allocate `0x2c8` bytes for
-`monster_zombie_barney` and `monster_zombie_scientist`, and `0x2d0` bytes
+`monster_zombie_barney` and `monster_zombie_scientist`, and `0x2c8` bytes
 for the two Grunt variants. These are not the stock `CBarney`,
 `CScientist`, or `CHGrunt` object sizes. The Android port registers custom
 `CBaseMonster`-based classes rather than deriving from those stock NPCs.
