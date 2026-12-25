@@ -75,3 +75,37 @@ The first milestone is a working ARM64 server library with the custom Zombie Edi
 ## 6. Current limitation
 
 This is an initial static analysis, not a complete decompilation. The binaries are available and their PE structure, imports, exported names, and game-specific strings have been inspected. Function-level pseudocode recovery and behavior mapping still need to be done. No original source code is inferred to exist merely because exported symbols reveal class names.
+
+## 7. Gameplay feature inventory recovered from client/server strings
+
+The client binary contains concrete upgrade-menu descriptions. These are not guesses based only on the mod's marketing text; they are embedded in the supplied client DLL:
+
+- Species movement/order commands (80 GP).
+- Resurrection of dead zombies (80 GP).
+- Creating a baby-headcrab egg sack on the player (80 GP).
+- Draining the host's health to double attack speed (80 GP).
+- Protecting the headcrab with claws (80 GP).
+- Gradual headcrab health regeneration (80 GP).
+- Commanding other zombies (30 GP).
+- Using barnacles as a weapon (30 GP).
+- Armor-piercing attack (30 GP).
+- Faster/longer jump (30 GP).
+- Acid throwing (30 GP).
+- Increasing host health gained from eating (30 GP).
+- Separate ammo, armor, and health upgrades.
+
+Other client strings identify the headcrab health HUD (`crabhealth_full`, `crabhealth_empty`), hallucination overlays (`Galluc`, `sprites/galluc_%s0%i.spr`), claw alternate HUD sprites, and a command menu loaded from `commandmenu.txt`.
+
+Server strings expose state/upgrade identifiers including `BrBarnacle`, `BrAmmoUp`, `RuIgnoreArmor`, `CrAcidThrow`, `CrArmorUp`, `CrHealthUp`, `zombieclass`, `SpawnedAsHeadcrab`, `IsZombifying`, `DeadZombieBodyNum`, `HCCheatCheck`, and `IsHeadCrabNow`. These names provide a useful map of the server-side ability and progression state that must be restored.
+
+The supplied FGD also defines the map-facing entity schema. It includes the stock GoldSrc entity set and Zombie Edition's zombie entities; map compatibility therefore depends on registering the expected classnames, not just reproducing the player HUD.
+
+## 8. First function-level disassembly observations
+
+The exported `CZombieBarney::Mutate`, `CZombieGrunt1::Mutate`, `CZombieGrunt2::Mutate`, and `CZombieScientist::Mutate` methods are present as individually named native functions. Their initial instruction sequences are highly similar: they prepare a fixed player-sized bounding box (approximately 32 units wide/deep and 36 units high), call into the mod's entity/monster logic, update entity state fields, and install a follow-up think function such as the corresponding `Create*` routine. This gives us a concrete implementation path: reconstruct the shared mutation transition first, then the four class-specific creation routines.
+
+`Czomspit::Animate` is a short periodic think function. It decrements an entity timer, updates a timed float field, and clears that field when the timer reaches its terminal condition. The adjacent `zomspit` class code schedules this function and handles touch separately.
+
+`CBasePlayer::HClawsTouch` is a substantial custom collision/touch handler, not a thin wrapper around the stock zombie melee attack. It checks player/entity state, compares entity relationships, reads player movement/trace data, and branches into additional hit handling. It needs its own reconstruction and tests.
+
+These are initial assembly-level observations only. Exact semantics of the internal offsets and indirect calls still need cross-referencing with the matching SDK structures and surrounding functions before implementing them.
