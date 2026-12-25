@@ -191,9 +191,9 @@ These names help associate the recovered entity registrations with their intende
 
 ### Two-stage zombification timing
 
-A second disassembly pass found the routines immediately preceding the four `Mutate` methods. These are the actual first-stage triggers: they set `deadflag=1`, write the source `skin` marker, invoke the `zombify_begin` sentence identifier, and schedule the class-specific `Mutate` callback. The delays differ by source type: Barney 15 seconds, both Grunt variants 1 second, Scientist 3 seconds. The `Mutate` callback then invokes `zombify_continues` and schedules the final `Create*` callback 30 seconds later.
+A deeper disassembly pass identified the four custom entity Spawn routines immediately preceding the Mutate methods. Conversion begins during Spawn, not in a Killed hook: each routine sets `deadflag=1`, writes the source skin/body values, invokes `zombify_begin`, and schedules its Mutate callback. The delays are Barney 5 seconds, both Grunt variants 1 second, and Scientist 3 seconds. Mutate invokes `zombify_continues` and schedules the final Create callback 30 seconds later.
 
-The raw `skin` field values are Barney=1, Grunt1=2, Grunt2=2, Scientist=4. The final zombie body selector remains Barney=1, Grunt1=2, Grunt2=3, Scientist=0. This distinction matters: the temporary source-entity skin marker is not the same as the resulting zombie's body selector.
+The source `skin` field values are Barney=1, Grunt1=2, Grunt2=2, Scientist=2. The Scientist Spawn routine also sets source `body=4`. The final zombie body selector remains Barney=1, Grunt1=2, Grunt2=3, Scientist=0. Source skin/body and resulting zombie body are separate fields.
 
 
 ### Source removal and blood-color cross-reference
@@ -204,6 +204,31 @@ pointer, invokes `UpdateOnRemove`, sets `FL_KILLME`, and clears `nextthink`.
 This matches the SDK removal helper, so the Android port calls `UTIL_Remove`
 on the source NPC after creating the zombie.
 
-The Spawn write `this + 0x290 = 0xf7` matches the portable SDK's
-`CBaseMonster::m_bloodColor` field and `BLOOD_COLOR_RED` constant (247).
-The port sets `m_bloodColor = BLOOD_COLOR_RED` by name.
+The Spawn write `this + 0x290 = 0xf7` has the value of `BLOOD_COLOR_RED`
+(247), and the same write appears in the stock Barney and Scientist Spawn
+routines. The original DLL's class layout differs from the current portable
+SDK layout, so this is a semantic mapping rather than an assertion that the
+field has the same numeric offset. The port sets `m_bloodColor` by name.
+
+
+### Custom NPC class layouts and model setup
+
+The original entity-registration stubs allocate `0x2c8` bytes for
+`monster_zombie_barney` and `monster_zombie_scientist`, and `0x2d0` bytes
+for the two Grunt variants. These are not the stock `CBarney`,
+`CScientist`, or `CHGrunt` object sizes. The Android port registers custom
+`CBaseMonster`-based classes rather than deriving from those stock NPCs.
+
+The Spawn routines set the source models and initial hulls:
+
+| Entity | Model | Initial hull max Z |
+|---|---|---:|
+| Barney | `models/barney.mdl` (also precaches `models/barney_helmet.mdl`) | 72 |
+| Grunt 1 | `models/hgrunt.mdl` | 72 |
+| Grunt 2 | `models/hgrunt.mdl` | 36 |
+| Scientist | `models/scientist.mdl` | 72 |
+
+The Barney Spawn also calls an additional helper associated with the helmet
+model. Grunt and Scientist Spawn routines call additional initialization
+helpers. Those helper effects are not yet reproduced; they remain explicit
+follow-up work rather than being silently treated as complete.
