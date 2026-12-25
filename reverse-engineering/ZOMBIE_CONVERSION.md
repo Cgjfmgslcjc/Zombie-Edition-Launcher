@@ -1,67 +1,96 @@
 # Recovered server behavior: human-to-zombie conversion
 
-This note records the first function family recovered from the supplied `hl.dll`. It is an assembly-derived behavioral specification, not original source code.
+This note records the function family recovered directly from the supplied
+Zombie Edition 1.01 `hl.dll`. The addresses below are RVAs in the original
+PE32 image. This is an assembly-derived behavioral specification, not original
+source code.
 
-## 1. Two-stage transition
+## 1. Source NPCs begin conversion during Spawn
 
-The code does not convert the human entity immediately. Each of the four source classes has a short first-stage delay, then a common 30-second mutation phase, then creates a new `monster_zombie`.
+The four custom entities do not wait for a death event. Their custom Spawn
+routines initialize the human NPC and immediately enter the first zombifying
+state, then schedule their Mutate callback.
 
-| Source class | First-stage delay | `pev->skin` marker | Resulting zombie body |
-|---|---:|---:|---|
-| `CZombieBarney` | 15 seconds | 1 | 1 — Barney |
-| `CZombieGrunt1` | 1 second | 2 | 2 — Human Grunt |
-| `CZombieGrunt2` | 1 second | 2 | 3 — Human Grunt with grenades |
-| `CZombieScientist` | 3 seconds | 4 | 0 — Scientist |
+| Entity classname | Spawn RVA | First-stage delay | Source `pev->skin` | Source `pev->body` |
+|---|---:|---:|---:|---:|
+| `monster_zombie_barney` | `0x0000E890` | 5 seconds | 1 | inherited/default |
+| `monster_zombie_grunt1` | `0x00049DA0` | 1 second | 2 | inherited/default |
+| `monster_zombie_grunt2` | `0x0004A040` | 1 second | 2 | inherited/default |
+| `monster_zombie_scientist` | `0x0008A470` | 3 seconds | 2 | 4 |
 
-The first-stage routine sets `pev->deadflag = 1`, stores the skin marker, invokes the `zombify_begin` sentence identifier, sets `pev->nextthink` to the class-specific delay, and installs the corresponding `Mutate` callback.
+The Spawn routines set the source entity's solid type to 3
+(`SOLID_BBOX`), movement type to 4 (`MOVETYPE_STEP`), clear effects and
+sequence, set health and max health to 8, and set `deadflag=1`. They then
+write the class-specific skin/body values, play `zombify_begin`, and schedule
+the corresponding Mutate callback.
 
-## 2. `CZombie*::Mutate`
+**Correction to the earlier notes:** Barney's first-stage delay is 5 seconds,
+not 15. The Scientist source has `skin=2` and `body=4`; the value 4 is not
+its skin marker. These values are read from the original Spawn instructions
+(`entvars_t` offsets `0x110` and `0x114` respectively).
 
-The four `Mutate` methods share the same main transition:
+## 2. Mutate callbacks
 
-1. Set the source entity bounds to mins `(-16, -16, 0)`, maxs `(16, 16, 36)`.
-2. Invoke the `zombify_continues` sentence identifier.
-3. Set `pev->deadflag = 2` (`DEAD_DEAD` in the HLSDK constants).
+| Entity | Mutate RVA | Create callback RVA |
+|---|---:|---:|
+| Barney | `0x0000E9D0` | `0x0000EA70` |
+| Grunt 1 | `0x00049EF0` | `0x00049F90` |
+| Grunt 2 | `0x0004A140` | `0x0004A1E0` |
+| Scientist | `0x0008A5C0` | `0x0008A660` |
+
+All four Mutate methods perform the same transition:
+
+1. Set source bounds to mins `(-16, -16, 0)`, maxs `(16, 16, 36)`.
+2. Play the `zombify_continues` sentence.
+3. Set `pev->deadflag = 2` (`DEAD_DEAD`).
 4. Set `pev->movetype = 0` (`MOVETYPE_NONE`).
-5. Store the class-specific follow-up callback (`CreateBZombie`, `CreateG1Zombie`, `CreateG2Zombie`, or `CreateZombie`).
-6. Set `pev->nextthink = gpGlobals->time + 30.0f`.
+5. Write the class-member field at `this + 0x18c` to 8.
+6. Schedule the class-specific Create callback 30 seconds later.
 
-One additional class-member field at object offset `0x18c` is assigned `8`; its semantic name has not yet been resolved and should not be copied into the port as an unexplained magic number.
+The field at `this + 0x18c` is still unresolved. The port deliberately does
+not write an unexplained magic value into a guessed SDK member.
 
-## 3. `CZombie*::Create*`
+## 3. Create callbacks
 
-Each follow-up routine uses the named entity `monster_zombie`, passing the source entity's origin, angles, and containing edict to the entity-creation helper. It then sets the new zombie's model body and animation sequence before calling a shared spawn helper.
+All four Create methods call the same entity-creation helper with classname
+`monster_zombie`, the source origin, source angles, and the source's containing
+edict. The call signature matches the portable SDK's
+`CBaseEntity::Create(name, origin, angles, owner)` helper. That helper
+dispatches Spawn before returning the new entity pointer.
 
-| Follow-up | `pev->body` | FGD body |
+After the helper returns, the original code sets the zombie body and sequence:
+
+| Follow-up | New zombie `pev->body` | FGD body |
 |---|---:|---|
-| `CreateZombie` | 0 | Scientist |
+| `CreateZombie` (Scientist) | 0 | Scientist |
 | `CreateBZombie` | 1 | Barney |
 | `CreateG1Zombie` | 2 | Human Grunt |
 | `CreateG2Zombie` | 3 | Human Grunt with grenades |
 
-All four set `pev->sequence = 19`. The Scientist branch additionally performs `pev->effects |= 0x20` and `pev->framerate = 0.0f`.
+All four set `pev->sequence = 19`. The Scientist branch additionally
+performs `pev->effects |= 0x20` and sets `pev->framerate = 0.0f`.
 
-These values were verified against the 32-bit `entvars_t` layout from `FWGS/hlsdk-portable/engine/progdefs.h`:
+The Barney and Scientist Create routines also write 6 to the returned entity
+object at offset `+0x18`. That object-member write has not yet been mapped
+with enough certainty and is not currently reproduced.
 
-- `0x108`: `movetype`
-- `0x110`: `skin`
-- `0x114`: `body`
-- `0x118`: `effects`
-- `0x128`: `sequence`
-- `0x138`: `framerate`
-- `0x170`: `deadflag`
+## 4. Android port implementation
 
-The included `devkit/zombie.fgd` independently lists the same body selector values. This cross-reference removes ambiguity from the raw offsets.
+The ARM64 server port uses a shared template that derives from the portable
+NPC base class and overrides Spawn, Mutate, and Create:
 
-## 4. Port implementation contract
+- Barney wrapper derives from portable `CBarney`.
+- Grunt wrappers derive from `CHGrunt`; because the SDK declares that class
+  privately inside `hgrunt.cpp`, CMake injects the two thin derived wrappers
+  immediately after its class declaration.
+- Scientist wrapper derives from portable `CScientist`.
 
-The Android server implementation should preserve the observable sequence:
+The wrappers use spawn-time conversion, not Killed hooks. They retain the
+portable base NPC Spawn setup, then apply the recovered Zombie Edition state
+and timing. The Create path uses `CBaseEntity::Create`, then applies the
+recovered body/sequence/effects values after DispatchSpawn, matching the
+observed call order.
 
-- begin zombification with the correct class-specific delay and skin marker;
-- enter the intermediate dead/dying state and invoke the corresponding sentence;
-- make the source entity immobile and keep the 30-second mutation phase;
-- create a new `monster_zombie` at the source location;
-- set the correct body selector and sequence;
-- retain the source-to-zombie relationship.
-
-The common entity-creation helper and the unexplained object field at `this + 0x18c` still need call-graph analysis before this behavior is considered fully reconstructed.
+This is the first custom server subsystem wired to the recovered Zombie
+Edition classnames. It still requires an in-engine regression pass for all
+four variants. A successful compile alone does not verify runtime behavior.
