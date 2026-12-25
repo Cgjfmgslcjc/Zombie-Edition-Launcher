@@ -19,10 +19,20 @@ The original Zombie Edition `hl.dll` and `client.dll` remain behavioral
 references only. They are 32-bit Windows PE files and are never copied,
 renamed, or loaded on Android.
 
-## First recovered server behavior
+## Recovered server behavior: human-to-zombie conversion
 
-`server/zombie_conversion.cpp` implements the assembly-derived two-stage
-conversion controller and exposes typed entry points:
+`server/zombie_conversion.cpp` implements the observed two-stage conversion
+controller. The matching NPC wrappers are registered under the recovered
+Zombie Edition classnames:
+
+- `monster_zombie_barney` derives from the portable Barney NPC.
+- `monster_zombie_grunt1` and `monster_zombie_grunt2` derive from the
+  portable human-grunt NPC. Their wrappers are injected after the upstream
+  `CHGrunt` declaration because that class is private to `hgrunt.cpp`.
+- `monster_zombie_scientist` derives from the portable Scientist NPC.
+
+Their Killed hooks start the controller instead of allowing the stock NPC
+implementation to remove the source entity immediately.
 
 | Source | Initial delay | Skin marker | Zombie body |
 |---|---:|---:|---:|
@@ -37,11 +47,9 @@ state and continuation sentence, waits 30 seconds, then creates
 `monster_zombie` with the recovered body and sequence values. The Scientist
 branch also applies the observed effects bit and zero framerate.
 
-**Integration status:** the controller and its typed entry points are in the
-server build, but they are not yet wired into the matching NPC death/conversion
-hooks. Until those hooks are reconstructed and connected, this is an
-implemented subsystem, not a claim that the original conversion gameplay is
-already active in-game.
+This is the first end-to-end server behavior wired to the recovered custom NPC
+classnames. It still needs an in-engine regression pass against all four
+source variants; a successful compile alone does not verify runtime behavior.
 
 ## Current client status
 
