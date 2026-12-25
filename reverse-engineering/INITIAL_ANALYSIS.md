@@ -206,9 +206,10 @@ on the source NPC after creating the zombie.
 
 The Spawn write `this + 0x290 = 0xf7` has the value of `BLOOD_COLOR_RED`
 (247), and the same write appears in the stock Barney and Scientist Spawn
-routines. The original DLL's class layout differs from the current portable
-SDK layout, so this is a semantic mapping rather than an assertion that the
-field has the same numeric offset. The port sets `m_bloodColor` by name.
+routines. The original DLL's `CBaseMonster` member layout is 0x2c bytes larger than the
+current portable SDK layout at these fields. The matching value and stock
+Barney/Scientist Spawn writes support the semantic mapping; the port sets
+`m_bloodColor` by name.
 
 
 ### Custom NPC class layouts and model setup
@@ -232,3 +233,20 @@ The Barney Spawn also calls an additional helper associated with the helmet
 model. Grunt and Scientist Spawn routines call additional initialization
 helpers. Those helper effects are not yet reproduced; they remain explicit
 follow-up work rather than being silently treated as complete.
+
+
+### Additional Spawn member mapping
+
+The original class-member writes show a consistent 0x2c-byte layout delta
+relative to the current portable SDK's `CBaseMonster` member offsets:
+
+- Original `this+0x18c` maps to `m_Activity`: Spawn writes 0
+  (`ACT_RESET`); Mutate writes 8 (`ACT_LEAP`).
+- Original `this+0x194`, `+0x198`, and `+0x19c` map to
+  `m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`.
+  Grunt and Scientist Spawn reset these three members to zero.
+- Original `this+0x290 = 0xf7` corresponds semantically to the red blood
+  color field. The port writes `m_bloodColor = BLOOD_COLOR_RED` by name.
+
+The Grunt/Scientist Spawn routines also assign an EHANDLE-like member at
+`this+0x100`; its exact portable SDK field is not yet established.
