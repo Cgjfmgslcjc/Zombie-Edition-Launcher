@@ -11,6 +11,9 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f);
+        SetBodygroup(1, 1);
+        // Original Spawn calls a separate Barney-helmet entity helper here.
+        BeginZombieConversion();
     }
 };
 
@@ -21,6 +24,12 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 72.0f);
+        ResetSourceBodygroups();
+        SetBodygroup(1, 4);
+        SetBodygroup(2, 2);
+        // Original Spawn also initializes three class-specific fields and an
+        // EHANDLE at this+0x100; those helper effects are not yet mapped.
+        BeginZombieConversion();
     }
 };
 
@@ -31,6 +40,12 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f);
+        ResetSourceBodygroups();
+        SetBodygroup(1, 5);
+        SetBodygroup(1, 2);
+        SetBodygroup(2, 2);
+        // Original Spawn also initializes three class-specific fields.
+        BeginZombieConversion();
     }
 };
 
@@ -41,6 +56,10 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
+        ResetSourceBodygroups();
+        // Original Spawn initializes a vector-like field and an EHANDLE at
+        // this+0x100; their SDK member identities are not yet confirmed.
+        BeginZombieConversion();
     }
 };
 
