@@ -194,3 +194,16 @@ These names help associate the recovered entity registrations with their intende
 A second disassembly pass found the routines immediately preceding the four `Mutate` methods. These are the actual first-stage triggers: they set `deadflag=1`, write the source `skin` marker, invoke the `zombify_begin` sentence identifier, and schedule the class-specific `Mutate` callback. The delays differ by source type: Barney 15 seconds, both Grunt variants 1 second, Scientist 3 seconds. The `Mutate` callback then invokes `zombify_continues` and schedules the final `Create*` callback 30 seconds later.
 
 The raw `skin` field values are Barney=1, Grunt1=2, Grunt2=2, Scientist=4. The final zombie body selector remains Barney=1, Grunt1=2, Grunt2=3, Scientist=0. This distinction matters: the temporary source-entity skin marker is not the same as the resulting zombie's body selector.
+
+
+### Source removal and blood-color cross-reference
+
+The Create routines call the helper at original VA `0x100A1FF0` after the
+replacement zombie is configured. Its disassembly takes the source entity
+pointer, invokes `UpdateOnRemove`, sets `FL_KILLME`, and clears `nextthink`.
+This matches the SDK removal helper, so the Android port calls `UTIL_Remove`
+on the source NPC after creating the zombie.
+
+The Spawn write `this + 0x290 = 0xf7` matches the portable SDK's
+`CBaseMonster::m_bloodColor` field and `BLOOD_COLOR_RED` constant (247).
+The port sets `m_bloodColor = BLOOD_COLOR_RED` by name.
