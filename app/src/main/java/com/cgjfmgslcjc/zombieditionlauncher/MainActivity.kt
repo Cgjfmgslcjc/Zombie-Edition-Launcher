@@ -141,8 +141,8 @@ class MainActivity : AppCompatActivity() {
         val lines = mutableListOf<String>()
         lines += if (baseValid) "✓ Half-Life 基础资源已找到" else "✗ 缺少 valve/pak0.pak（或 pak1.pak）"
         lines += if (modValid) "✓ Zombie Edition 1.01 数据已找到" else "✗ Zombie Edition 数据不完整"
-        lines += "目录：\${root.absolutePath}"
-        lines += "原版 Windows x86 DLL：\${if (modValid) "已找到（不可直接加载）" else "未找到"}"
+        lines += "目录：${root.absolutePath}"
+        lines += "原版 Windows x86 DLL：${if (modValid) "已找到（不可直接加载）" else "未找到"}"
         gameLibDir = findGameCodeLibraryDir()
         val libsReady = gameLibDir != null
         lines += if (libsReady) "✓ Android ARM64 游戏逻辑库已安装" else "✗ Android ARM64 游戏逻辑库尚未安装"
@@ -225,7 +225,9 @@ class MainActivity : AppCompatActivity() {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra("gamedir", "valve")
                 putExtra("basedir", root.absolutePath)
-                putExtra("argv", "-game \${mod.name} -console -log")
+                putExtra("argv", "-game ${mod.name} -dll @hl -console -log")
+                putExtra("gamelibdir", libs.absolutePath)
+                putExtra("package", GAMECODE_PACKAGE)
                 putExtra("usevolume", false)
             })
         } catch (_: ActivityNotFoundException) {
