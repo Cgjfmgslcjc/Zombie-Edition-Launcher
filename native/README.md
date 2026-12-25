@@ -12,8 +12,8 @@ configure time and builds its server and client targets for Android
 
 The resulting launcher APK contains:
 
-- `libhl.so` — server game DLL
-- `libclient.so` — client game DLL
+- `libhl_android_arm64.so` — server game DLL
+- `libclient_android_arm64.so` — client game DLL
 
 The original Zombie Edition `hl.dll` and `client.dll` remain behavioral
 references only. They are 32-bit Windows PE files and are never copied,
@@ -58,7 +58,7 @@ runtime behavior.
 The client target currently builds the portable HLSDK client baseline. The
 Zombie Edition-specific HUD, custom messages, hallucination overlays, weapon
 prediction, viewmodels, and effects still need to be reconstructed. A
-successful link of `libclient.so` does not mean those custom features are
+successful link of `libclient_android_arm64.so` does not mean those custom features are
 implemented.
 
 ## Components
