@@ -13,7 +13,7 @@
 `su.xash.engine.XashActivity`，传入 `basedir`、`gamedir`、`argv`、
 `gamelibdir` 和启动器自身的 `package`。Xash3D 通过
 `XASH3D_GAMELIBDIR` 从启动器 APK 的 `nativeLibraryDir` 加载
-`libhl.so` 和 `libclient.so`。
+`libhl_android_arm64.so` 和 `libclient_android_arm64.so`。
 
 ## 游戏数据目录
 
