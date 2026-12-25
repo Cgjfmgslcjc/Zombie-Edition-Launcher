@@ -149,3 +149,20 @@ The included `devkit/zombie.fgd` describes `monster_zombie` with a body selector
 - `8`: Blood Zombie
 
 It uses `models/zombie.mdl`. The FGD also declares `monster_babycrab` using `models/baby_headcrab.mdl` and `monster_fast_zombie` using `models/fastzombie.mdl`. This is a useful cross-reference for decoding the raw subtype field values in the `Create*` functions and rebuilding the entity spawn path.
+
+### Verified entvars offset mapping
+
+The raw offsets were cross-checked against the 32-bit `entvars_t` layout in FWGS portable HLSDK's `engine/progdefs.h`, with the offsets independently verified using an i686 MSVC-layout compile:
+
+| DLL offset | HLSDK field | Observed operation |
+|---:|---|---|
+| `0x108` | `movetype` | Set to 0 during mutation |
+| `0x114` | `body` | Set to 0/1/2/3 for the converted zombie body |
+| `0x118` | `effects` | Scientist path ORs in `0x20` |
+| `0x128` | `sequence` | Set to animation sequence 19 |
+| `0x138` | `framerate` | Scientist path sets it to 0 |
+| `0x170` | `deadflag` | Set to 2 during mutation |
+
+This confirms the subtype mapping directly against the FGD: Scientist=0, Barney=1, Human Grunt=2, Human Grunt with grenades=3. The conversion routine creates a new `monster_zombie` entity, sets its `body` selector, selects sequence 19, and dispatches its spawn. The mutation routine first makes the source entity non-moving/dead-state, then waits 30 seconds before creating the zombie entity.
+
+This is the first custom mechanic for which both the assembly behavior and the corresponding SDK field names have been mapped. It is now suitable to implement in the Android server port with a regression test for each of the four body variants.
