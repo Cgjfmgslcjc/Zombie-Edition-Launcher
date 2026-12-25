@@ -1,16 +1,16 @@
 # Android ARM64 game-code port
 
-This directory builds the two GoldSrc game-code shared libraries for the separate
-Zombie Edition Game Code APK. It is not the launcher and does not contain Xash3D.
+This directory builds the two GoldSrc game-code shared libraries and packages
+them inside the standalone launcher APK. It is not Xash3D and does not contain
+or link the engine itself.
 
 ## Build foundation
 
 CMake fetches the upstream `FWGS/hlsdk-portable` `mobile_hacks` branch at
-configure time and builds its server and client targets for the Android NDK ABI
-selected by the Gradle module. The game-code package currently restricts builds
-to `arm64-v8a`.
+configure time and builds its server and client targets for Android
+`arm64-v8a`.
 
-The output names are normalized to the exact files checked by the launcher:
+The resulting launcher APK contains:
 
 - `libhl.so` — server game DLL
 - `libclient.so` — client game DLL
@@ -57,20 +57,18 @@ implemented.
 
 ## Components
 
-- `../app/`: standalone launcher APK.
-- `../gamecode/`: separate ARM64 game-code APK containing the shared objects.
+- `../app/`: standalone launcher APK, including the ARM64 game-code libraries.
 - Xash3D FWGS: separately installed engine APK.
 - `zombie/`: user-provided original game data.
 
-The launcher obtains the game-code APK's `nativeLibraryDir` and passes it to
-Xash3D using the external game-library launch extras.
+The launcher passes its own `nativeLibraryDir` as `gamelibdir` and its own
+package name as `package`. Xash3D reads the directory through
+`XASH3D_GAMELIBDIR` and loads the game-code libraries from there.
 
 ## Build
 
-Build both APKs from the repository root:
-
 ```sh
-gradle :app:assembleRelease :gamecode:assembleRelease
+gradle :app:assembleRelease
 ```
 
 The native build downloads the upstream portable HLSDK during CMake
