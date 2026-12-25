@@ -5,6 +5,10 @@ on:
     branches: [main]
 permissions:
   contents: read
+
+concurrency:
+  group: zombie-edition-launcher-build
+  cancel-in-progress: true
 jobs:
   build-launcher:
     runs-on: ubuntu-latest
