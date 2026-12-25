@@ -166,3 +166,14 @@ The raw offsets were cross-checked against the 32-bit `entvars_t` layout in FWGS
 This confirms the subtype mapping directly against the FGD: Scientist=0, Barney=1, Human Grunt=2, Human Grunt with grenades=3. The conversion routine creates a new `monster_zombie` entity, sets its `body` selector, selects sequence 19, and dispatches its spawn. The mutation routine first makes the source entity non-moving/dead-state, then waits 30 seconds before creating the zombie entity.
 
 This is the first custom mechanic for which both the assembly behavior and the corresponding SDK field names have been mapped. It is now suitable to implement in the Android server port with a regression test for each of the four body variants.
+
+## 9. Additional exported entity registrations
+
+The server DLL's non-C++ export table contains 266 entity/API names. Beyond the obvious zombie and weapon registrations, the following mod-specific or non-stock candidates need to be accounted for in the port:
+
+- Projectiles/effects: `barnaclespit`, `feromone`, `zomspit`, `fireanddie`, `garg_stomp`.
+- Player items/weapons: `item_crabsuit`, `weapon_babycrab`, `weapon_barnaclegun`, `weapon_claws`, `weapon_hclaws`.
+- Zombie/creature variants: `monster_babycrab`, `monster_fast_zombie`, `monster_flyer`, `monster_mortar`, `monster_tentaclemaw`, `monster_zombie_barney`, `monster_zombie_dead`, `monster_zombie_grunt1`, `monster_zombie_grunt2`, `monster_zombie_scientist`.
+- Infested machinery: `monster_infested_miniturret`, `monster_infested_sentry`, `monster_infested_turret`.
+
+The SDK already provides many stock GoldSrc entity registrations, so the implementation should not duplicate all 266 exports. The next pass must diff these names against the portable SDK's `LINK_ENTITY_TO_CLASS` registrations, then implement the missing registrations and their behavior. The presence of the three `monster_infested_*` registrations also confirms that the port needs more than the zombie/player ability code.
