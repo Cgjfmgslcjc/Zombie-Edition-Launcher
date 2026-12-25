@@ -44,10 +44,12 @@ sequence 19, and Scientist-specific effects/framerate values after spawn,
 then removes the source NPC. The Barney helmet-creation helper and additional
 Grunt/Scientist initialization calls are still being reverse-engineered.
 
-Two original object-member writes remain unresolved and are intentionally not
-guessed: `this + 0x18c = 8` in Mutate, and `newEntity + 0x18 = 6` in the
-Barney/Scientist Create branches. The Spawn write `this + 0x290 = 0xf7` is
-mapped to `m_bloodColor = BLOOD_COLOR_RED` and is implemented by name.
+The original activity writes are mapped to `m_Activity`: Spawn uses
+`ACT_RESET` and Mutate uses `ACT_LEAP`. Grunt and Scientist Spawn also reset
+`m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`. The original
+`newEntity + 0x18 = 6` write in the Barney/Scientist Create branches and the
+EHANDLE assignment at `this + 0x100` remain unresolved. The blood-color write
+uses `BLOOD_COLOR_RED` and is implemented through `m_bloodColor`.
 
 This subsystem is wired to the custom NPC classnames, but still needs
 in-engine regression testing. A successful compile alone does not verify
