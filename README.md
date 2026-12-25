@@ -10,7 +10,7 @@ This repository contains the launcher overlay and reproducible build workflow. I
 - Uses the official Xash3D FWGS Android project and native engine
 - Checks the Half-Life base data and Zombie Edition game directory
 - Starts the mod directly with the correct `-game` argument
-- ARM64-first build target
+- ARM64-only build target\n- Original Windows PE DLLs are not Android libraries. A compatible Android game-code library is still required for full gameplay; the launcher cannot convert Windows DLLs.
 
 ## Game data layout
 
@@ -26,7 +26,7 @@ Place the data under the Xash3D data directory, normally:
     └── ...
 ```
 
-The mod directory is detected by its `liblist.gam` and a directory name containing `zombie`. The launcher allows the data root to be changed in its settings field.
+The mod directory is detected by a directory name containing `zombie` and the expected game DLL/data markers. If `liblist.gam` is absent, the launcher creates temporary metadata in its private cache; it does not edit the original mod files. The launcher allows the data root to be changed in its settings field.
 
 ## Build
 
