@@ -21,6 +21,8 @@ jobs:
           git -C engine checkout 519608b769a895f5aa1a635c5a74ffda0761af2a
           git -C engine submodule update --init --recursive
           git -C engine submodule update --init --checkout 3rdparty/nanogl 3rdparty/gl4es/gl4es
+          git clone --depth 1 --branch SDL2 https://github.com/libsdl-org/SDL.git engine/3rdparty/SDL
+          git clone --depth 1 --branch mobile-hacks https://github.com/FWGS/hlsdk-portable.git engine/3rdparty/hlsdk-portable
 
       - name: Apply launcher overlay
         run: python3 scripts/apply_overlay.py engine
