@@ -1,0 +1,77 @@
+# Zombie Edition DLL reverse-engineering — initial findings
+
+Input archive: `ZombieEd11.rar`  
+Extracted game-data root: `zombie/`  
+Archive entries: 288  
+Target: Android ARM64, Xash3D FWGS
+
+## 1. Binary identity
+
+| File | Size | Format | Build timestamp | SHA-256 |
+|---|---:|---|---|---|
+| `dlls/hl.dll` | 1,093,687 bytes | PE32, Intel x86 (32-bit) | 2008-11-22 14:59:50 UTC | `0b1cbc9788f513626b3e45c5e9ca1d1bf5148f77d90665b85b868919deb506d7` |
+| `cl_dlls/client.dll` | 421,888 bytes | PE32, Intel x86 (32-bit) | 2008-11-22 11:43:50 UTC | `3eac040e7096ce7b1a51fc76c4b44e1fcbb36b38135e37fea8de4d547a1e6925` |
+
+Both are Windows 32-bit binaries. Neither can be loaded by an Android ARM64 process. Renaming them to `.so` would not convert their machine code, ABI, imports, or calling conventions.
+
+## 2. Server DLL findings
+
+- Imports only `KERNEL32.dll` at the PE import-table level.
+- Exposes 520 named exports.
+- The export table contains the GoldSrc server entry points `GiveFnptrsToDll`, `GetEntityAPI`, and `GetEntityAPI2`.
+- Crucially, many C++ symbols remain exported with Microsoft decorated names even though the PE header says ordinary debug symbols are stripped. These names reveal class and method structure and are useful reverse-engineering anchors.
+
+Confirmed Zombie Edition-specific symbols include:
+
+- `CZombieBarney::CreateBZombie` and `CZombieBarney::Mutate`
+- `CZombieGrunt1::CreateG1Zombie` and `CZombieGrunt1::Mutate`
+- `CZombieGrunt2::CreateG2Zombie` and `CZombieGrunt2::Mutate`
+- `CZombieScientist::CreateZombie` and `CZombieScientist::Mutate`
+- `Czomspit::Animate` and `Czomspit::Touch`
+- `CBasePlayer::HClawsTouch`
+
+The entity/class strings include `monster_fast_zombie`, `monster_zombie`, `monster_zombie_barney`, `monster_zombie_grunt1`, `monster_zombie_grunt2`, `monster_zombie_scientist`, `weapon_babycrab`, `weapon_barnaclegun`, `weapon_claws`, and `weapon_hclaws`.
+
+This confirms that the server DLL is not merely stock Half-Life: it contains custom zombie NPC classes, mutation logic, spit behavior, and player claw handling in addition to a large portion of the normal Half-Life entity set.
+
+## 3. Client DLL findings
+
+- Imports `USER32.dll`, `WINMM.dll`, `vgui.dll`, `WSOCK32.dll`, and `KERNEL32.dll`.
+- Exposes 456 named exports.
+- GoldSrc client interface exports are present, including `Initialize`, `HUD_Init`, `HUD_Redraw`, `HUD_UpdateClientData`, `HUD_VidInit`, `HUD_AddEntity`, `HUD_CreateEntities`, `HUD_TempEntUpdate`, `HUD_StudioEvent`, and `HUD_GetStudioModelInterface`.
+- The client has a substantial exported VGUI C++ symbol surface and imports the Windows VGUI DLL. This is a major portability area: the Windows client UI dependency cannot simply be carried over to Android.
+
+The Android client should be rebuilt against the Xash3D/HLSDK portable interfaces, with the Zombie Edition HUD, weapon viewmodels, client effects, and message handlers reimplemented or adapted. It must not depend on the original Windows VGUI binary.
+
+## 4. Game metadata and assets
+
+The archive includes `liblist.gam`; it was present and is not missing.
+
+- Title: Half-Life: Zombie Edition
+- Developer: Fornever Team
+- Version: 1.01
+- Type: `singleplayer_only`
+- Start map: `zem1.bsp`
+- Server library key: `gamedll "dlls/hl.dll"`
+- Legacy Linux key: `gamedll_linux "dlls/hl_i386.so"`
+
+The archive contains 25 BSP maps, 45 top-level MDL models, 86 sound files, and 42 top-level SPR sprites. It includes the custom WADs, HUD sprite definitions, model assets, sounds, maps, and configuration files needed to reproduce the mod's presentation and gameplay.
+
+The referenced `hl_i386.so` is not supplied in this archive. Even if it were, an i386 Linux library would still not be loadable in an ARM64 Android process.
+
+## 5. Porting strategy
+
+Use the portable GoldSrc SDK as the ABI and engine-interface foundation, not as a claim that the original mod source has been recovered.
+
+1. Map the server exports and decorated symbols to SDK classes and interfaces.
+2. Disassemble high-value custom server functions and compare their call patterns with the matching HLSDK base implementations.
+3. Reimplement custom NPCs, weapons, player abilities, map entities, and game rules in portable C++.
+4. Build the server game library for `arm64-v8a` with Android NDK and validate it against Xash3D.
+5. Reconstruct the client separately: first the required HUD/message API, then weapon prediction/viewmodels, effects, and VGUI-dependent screens.
+6. Package the resulting game-code libraries separately from both the launcher and the Xash3D engine. The launcher should only pass the game directory and game-code package/library path to the installed engine.
+
+The first milestone is a working ARM64 server library with the custom Zombie Edition entity registrations and core single-player flow. The client library follows as a separate milestone; the final playable build requires both sides.
+
+## 6. Current limitation
+
+This is an initial static analysis, not a complete decompilation. The binaries are available and their PE structure, imports, exported names, and game-specific strings have been inspected. Function-level pseudocode recovery and behavior mapping still need to be done. No original source code is inferred to exist merely because exported symbols reveal class names.
