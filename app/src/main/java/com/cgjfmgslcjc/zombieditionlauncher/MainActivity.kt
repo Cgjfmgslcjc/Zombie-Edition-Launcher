@@ -169,12 +169,11 @@ class MainActivity : AppCompatActivity() {
         false
     }
 
-    private fun findGameCodeLibraryDir(): File? = try {
-        val app = packageManager.getApplicationInfo(GAMECODE_PACKAGE, 0)
-        val dir = File(app.nativeLibraryDir)
-        if (File(dir, "libhl.so").isFile && File(dir, "libclient.so").isFile) dir else null
-    } catch (_: PackageManager.NameNotFoundException) {
-        null
+    private fun findGameCodeLibraryDir(): File? {
+        // Game-code .so files are packaged in this launcher APK. Xash3D
+        // remains a separate app and loads them through XASH3D_GAMELIBDIR.
+        val dir = File(applicationInfo.nativeLibraryDir)
+        return if (File(dir, "libhl.so").isFile && File(dir, "libclient.so").isFile) dir else null
     }
 
     private fun openEnginePageOrLaunch() {
@@ -216,7 +215,7 @@ class MainActivity : AppCompatActivity() {
         if (libs == null) {
             MaterialAlertDialogBuilder(this)
                 .setTitle("缺少 Android ARM64 游戏逻辑库")
-                .setMessage("需要先安装 Zombie Edition Game Code 插件 APK，其中应包含 libhl.so 和 libclient.so。")
+                .setMessage("当前启动器 APK 中应包含 libhl.so 和 libclient.so；请重新安装完整版本。")
                 .setPositiveButton(android.R.string.ok, null)
                 .show()
             return
@@ -230,7 +229,7 @@ class MainActivity : AppCompatActivity() {
                 putExtra("basedir", root.absolutePath)
                 putExtra("argv", "-game ${mod.name} -console -log")
                 putExtra("gamelibdir", libs.absolutePath)
-                putExtra("package", GAMECODE_PACKAGE)
+                putExtra("package", packageName)
                 putExtra("usevolume", false)
             })
         } catch (_: ActivityNotFoundException) {
@@ -294,7 +293,6 @@ class MainActivity : AppCompatActivity() {
         private const val REQUEST_STORAGE = 4102
         private const val ENGINE_PACKAGE = "su.xash.engine"
         private const val ENGINE_ACTIVITY = "su.xash.engine.XashActivity"
-        private const val GAMECODE_PACKAGE = "com.cgjfmgslcjc.zombiedition.gamecode"
         private const val ENGINE_URL = "https://github.com/FWGS/xash3d-fwgs/releases"
     }
 }
