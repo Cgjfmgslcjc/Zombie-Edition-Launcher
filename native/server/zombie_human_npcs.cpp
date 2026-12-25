@@ -25,12 +25,12 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 72.0f);
-        ResetSourceBodygroups();
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn also initializes three class-specific fields and an
-        // EHANDLE at this+0x100; those helper effects are not yet mapped.
+        // Original Spawn also clears three class fields, performs model-attachment
+        // initialization, and assigns an EHANDLE at this+0x100; not all of
+        // those helper effects are reproduced yet.
         BeginZombieConversion();
     }
 };
@@ -42,12 +42,11 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f);
-        ResetSourceBodygroups();
         SetBodygroup(1, 5);
         SetBodygroup(1, 2);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn also initializes three class-specific fields.
+        // Original Spawn also performs class-field and model-attachment initialization.
         BeginZombieConversion();
     }
 };
@@ -61,8 +60,8 @@ public:
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
         ResetSourceBodygroups();
         SetSourceSkinAndBody();
-        // Original Spawn initializes a vector-like field and an EHANDLE at
-        // this+0x100; their SDK member identities are not yet confirmed.
+        // Original Spawn also performs model-attachment initialization and assigns
+        // an EHANDLE at this+0x100; those helper effects are not yet mapped.
         BeginZombieConversion();
     }
 };
