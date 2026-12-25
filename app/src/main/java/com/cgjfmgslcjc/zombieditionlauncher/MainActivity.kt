@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var launchButton: Button
     private var validRoot: File? = null
     private var validMod: File? = null
+    private var gameLibDir: File? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -142,10 +143,13 @@ class MainActivity : AppCompatActivity() {
         lines += if (modValid) "✓ Zombie Edition 1.01 数据已找到" else "✗ Zombie Edition 数据不完整"
         lines += "目录：\${root.absolutePath}"
         lines += "原版 Windows x86 DLL：\${if (modValid) "已找到（不可直接加载）" else "未找到"}"
-        lines += "Android ARM64 游戏逻辑库：待集成"
+        gameLibDir = findGameCodeLibraryDir()
+        val libsReady = gameLibDir != null
+        lines += if (libsReady) "✓ Android ARM64 游戏逻辑库已安装" else "✗ Android ARM64 游戏逻辑库尚未安装"
+        lines += if (isEngineInstalled()) "✓ Xash3D FWGS 引擎已安装" else "✗ 尚未安装 Xash3D FWGS 引擎"
         status.text = lines.joinToString("\n")
         status.setOnClickListener(null)
-        launchButton.isEnabled = baseValid && modValid && isEngineInstalled()
+        launchButton.isEnabled = baseValid && modValid && isEngineInstalled() && libsReady
     }
 
     private fun showInvalidData(message: String) {
@@ -160,6 +164,14 @@ class MainActivity : AppCompatActivity() {
         true
     } catch (_: PackageManager.NameNotFoundException) {
         false
+    }
+
+    private fun findGameCodeLibraryDir(): File? = try {
+        val app = packageManager.getApplicationInfo(GAMECODE_PACKAGE, 0)
+        val dir = File(app.nativeLibraryDir)
+        if (File(dir, "libhl.so").isFile && File(dir, "libclient.so").isFile) dir else null
+    } catch (_: PackageManager.NameNotFoundException) {
+        null
     }
 
     private fun openEnginePageOrLaunch() {
@@ -193,8 +205,17 @@ class MainActivity : AppCompatActivity() {
     private fun launchGame() {
         val root = validRoot ?: return
         val mod = validMod ?: return
+        val libs = gameLibDir ?: findGameCodeLibraryDir()
         if (!isEngineInstalled()) {
             showEngineMissing()
+            return
+        }
+        if (libs == null) {
+            MaterialAlertDialogBuilder(this)
+                .setTitle("缺少 Android ARM64 游戏逻辑库")
+                .setMessage("需要先安装 Zombie Edition Game Code 插件 APK，其中应包含 libhl.so 和 libclient.so。")
+                .setPositiveButton(android.R.string.ok, null)
+                .show()
             return
         }
         // Xash3D's exported XashActivity accepts these extras. The engine app
@@ -254,6 +275,7 @@ class MainActivity : AppCompatActivity() {
         private const val REQUEST_STORAGE = 4102
         private const val ENGINE_PACKAGE = "su.xash.engine"
         private const val ENGINE_ACTIVITY = "su.xash.engine.XashActivity"
+        private const val GAMECODE_PACKAGE = "com.cgjfmgslcjc.zombiedition.gamecode"
         private const val ENGINE_URL = "https://github.com/FWGS/xash3d-fwgs/releases"
     }
 }
