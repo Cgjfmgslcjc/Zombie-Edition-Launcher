@@ -21,8 +21,9 @@ state, then schedule their Mutate callback.
 The Spawn routines set the source entity's solid type to 3
 (`SOLID_BBOX`), movement type to 4 (`MOVETYPE_STEP`), clear effects and
 sequence, set health and max health to 8, set blood color to `BLOOD_COLOR_RED`
-(247), and set `deadflag=1`. They then write the class-specific skin/body
-values, play `zombify_begin`, and schedule the corresponding Mutate callback.
+(247), and set `deadflag=1`. They also set the model-specific initial hull
+and bodygroups, then write the class-specific skin/body values, play
+`zombify_begin`, and schedule the corresponding Mutate callback.
 
 **Correction to the earlier notes:** Barney's first-stage delay is 5 seconds,
 not 15. The Scientist source has `skin=2` and `body=4`; the value 4 is not
