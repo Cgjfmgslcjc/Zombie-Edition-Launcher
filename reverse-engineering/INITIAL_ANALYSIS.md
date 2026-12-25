@@ -111,3 +111,22 @@ The exported `CZombieBarney::Mutate`, `CZombieGrunt1::Mutate`, `CZombieGrunt2::M
 `CBasePlayer::HClawsTouch` is a substantial custom collision/touch handler, not a thin wrapper around the stock zombie melee attack. It checks player/entity state, compares entity relationships, reads player movement/trace data, and branches into additional hit handling. It needs its own reconstruction and tests.
 
 These are initial assembly-level observations only. Exact semantics of the internal offsets and indirect calls still need cross-referencing with the matching SDK structures and surrounding functions before implementing them.
+
+### Custom class method map
+
+The following method names are explicitly present in the server DLL's exported C++ symbols:
+
+| Class | Recoverable methods |
+|---|---|
+| `CZombieBarney` | `Mutate`, `CreateBZombie` |
+| `CZombieGrunt1` | `Mutate`, `CreateG1Zombie` |
+| `CZombieGrunt2` | `Mutate`, `CreateG2Zombie` |
+| `CZombieScientist` | `Mutate`, `CreateZombie` |
+| `CClaws` | `ShootAgain`, `Smack`, `SwingAgain` |
+| `CHClaws` | `Smack`, `SwingAgain` |
+| `CBarnacleGun` | `ShootAgain` |
+| `CBabyCrab` | `BabyLeapTouch` |
+| `CFeromone` | `Animate` |
+| `Czomspit` | `Animate`, `Touch` |
+
+This separates the custom implementation into mutation/zombie conversion, player claw weapons, barnacle weapon behavior, baby-headcrab movement, pheromone entity logic, and spit projectile logic. The methods' internal semantics still need to be recovered from their call graphs and data references.
