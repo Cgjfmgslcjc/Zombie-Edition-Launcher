@@ -15,5 +15,6 @@
     </application>
     <queries>
         <package android:name="su.xash.engine" />
+        <package android:name="com.cgjfmgslcjc.zombiedition.gamecode" />
     </queries>
 </manifest>
