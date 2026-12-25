@@ -1,0 +1,51 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout launcher
+        uses: actions/checkout@v4
+
+      - name: Checkout pinned Xash3D FWGS engine
+        run: |
+          git clone --recursive https://github.com/FWGS/xash3d-fwgs.git engine
+          git -C engine checkout 519608b769a895f5aa1a635c5a74ffda0761af2a
+          git -C engine submodule update --init --recursive
+          git -C engine submodule update --init --checkout 3rdparty/nanogl 3rdparty/gl4es/gl4es
+
+      - name: Apply launcher overlay
+        run: python3 scripts/apply_overlay.py engine
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK
+        run: sdkmanager "ndk;29.0.14206865"
+
+      - name: Build ARM64 release APK
+        working-directory: engine/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleRelease -Pandroid.injected.build.abi=arm64-v8a
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Zombie-Edition-Launcher-arm64
+          path: engine/android/app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
