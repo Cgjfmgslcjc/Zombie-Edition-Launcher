@@ -20,9 +20,9 @@ state, then schedule their Mutate callback.
 
 The Spawn routines set the source entity's solid type to 3
 (`SOLID_BBOX`), movement type to 4 (`MOVETYPE_STEP`), clear effects and
-sequence, set health and max health to 8, and set `deadflag=1`. They then
-write the class-specific skin/body values, play `zombify_begin`, and schedule
-the corresponding Mutate callback.
+sequence, set health and max health to 8, set blood color to `BLOOD_COLOR_RED`
+(247), and set `deadflag=1`. They then write the class-specific skin/body
+values, play `zombify_begin`, and schedule the corresponding Mutate callback.
 
 **Correction to the earlier notes:** Barney's first-stage delay is 5 seconds,
 not 15. The Scientist source has `skin=2` and `body=4`; the value 4 is not
@@ -48,7 +48,10 @@ All four Mutate methods perform the same transition:
 6. Schedule the class-specific Create callback 30 seconds later.
 
 The field at `this + 0x18c` is still unresolved. The port deliberately does
-not write an unexplained magic value into a guessed SDK member.
+not write an unexplained magic value into a guessed SDK member. The separate
+Spawn write at `this + 0x290` is mapped to `CBaseMonster::m_bloodColor`:
+its value `0xf7` matches the SDK's `BLOOD_COLOR_RED` constant (247), and the
+port sets the named field.
 
 ## 3. Create callbacks
 
@@ -67,8 +70,10 @@ After the helper returns, the original code sets the zombie body and sequence:
 | `CreateG1Zombie` | 2 | Human Grunt |
 | `CreateG2Zombie` | 3 | Human Grunt with grenades |
 
-All four set `pev->sequence = 19`. The Scientist branch additionally
-performs `pev->effects |= 0x20` and sets `pev->framerate = 0.0f`.
+All four set `pev->sequence = 19`, then call the removal helper on the source
+NPC. The removal helper calls `UpdateOnRemove`, sets `FL_KILLME`, and clears
+its next-think time. The Scientist branch additionally performs
+`pev->effects |= 0x20` and sets `pev->framerate = 0.0f`.
 
 The Barney and Scientist Create routines also write 6 to the returned entity
 object at offset `+0x18`. That object-member write has not yet been mapped
