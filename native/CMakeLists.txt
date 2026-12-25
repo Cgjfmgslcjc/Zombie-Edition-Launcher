@@ -32,23 +32,13 @@ if(NOT HLSDK_GRUNT_CONTENT MATCHES "ZOMBIE_EDITION_GRUNT_HOOKS")
     set(HLSDK_GRUNT_HOOKS [=[
 /* ZOMBIE_EDITION_GRUNT_HOOKS */
 #include "zombie_conversion.h"
-class CZombieGrunt1 : public CHGrunt
+class CZombieGrunt1
+    : public CZombieHumanConversion<CHGrunt, 1, 2, -1, 2, false>
 {
-public:
-    void Killed(entvars_t *attacker, int gib) override
-    {
-        pev->takedamage = DAMAGE_NO;
-        ZombiePort_ConvertGrunt1(ENT(pev));
-    }
 };
-class CZombieGrunt2 : public CHGrunt
+class CZombieGrunt2
+    : public CZombieHumanConversion<CHGrunt, 1, 2, -1, 3, false>
 {
-public:
-    void Killed(entvars_t *attacker, int gib) override
-    {
-        pev->takedamage = DAMAGE_NO;
-        ZombiePort_ConvertGrunt2(ENT(pev));
-    }
 };
 LINK_ENTITY_TO_CLASS(monster_zombie_grunt1, CZombieGrunt1)
 LINK_ENTITY_TO_CLASS(monster_zombie_grunt2, CZombieGrunt2)
