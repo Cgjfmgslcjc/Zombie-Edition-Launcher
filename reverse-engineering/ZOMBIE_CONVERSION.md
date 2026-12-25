@@ -45,14 +45,15 @@ All four Mutate methods perform the same transition:
 2. Play the `zombify_continues` sentence.
 3. Set `pev->deadflag = 2` (`DEAD_DEAD`).
 4. Set `pev->movetype = 0` (`MOVETYPE_NONE`).
-5. Write the class-member field at `this + 0x18c` to 8.
+5. Set the class activity field at `this + 0x18c` to 8 (`ACT_LEAP`).
 6. Schedule the class-specific Create callback 30 seconds later.
 
-The field at `this + 0x18c` is still unresolved. The port deliberately does
-not write an unexplained magic value into a guessed SDK member. The separate
-Spawn write at `this + 0x290` is mapped to `CBaseMonster::m_bloodColor`:
-its value `0xf7` matches the SDK's `BLOOD_COLOR_RED` constant (247), and the
-port sets the named field.
+The original DLL's `CBaseMonster` layout is 0x2c bytes larger than the
+portable SDK layout at these members. The offset correspondence maps
+`this + 0x18c` to `m_Activity`; the Spawn value 0 maps to `ACT_RESET`, and
+the Mutate value 8 maps to `ACT_LEAP`. The separate Spawn write at
+`this + 0x290` has value `0xf7`, matching `BLOOD_COLOR_RED` (247); the port
+sets `m_bloodColor` by name.
 
 ## 3. Create callbacks
 
