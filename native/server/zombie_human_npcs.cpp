@@ -25,6 +25,7 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 72.0f);
+        ResetZombieHumanMonsterState();
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
@@ -42,6 +43,7 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f);
+        ResetZombieHumanMonsterState();
         SetBodygroup(1, 5);
         SetBodygroup(1, 2);
         SetBodygroup(2, 2);
@@ -58,6 +60,7 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
+        ResetZombieHumanMonsterState();
         SetSourceSkinAndBody();
         // Original Spawn also performs model-attachment initialization and assigns
         // an EHANDLE at this+0x100; those helper effects are not yet mapped.
