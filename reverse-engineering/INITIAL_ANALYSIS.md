@@ -188,3 +188,9 @@ The server DLL references the following distinctive assets, which are also prese
 - Spit effects: `sprites/bigspit.spr`, `sprites/mommaspit.spr`, `sprites/tinyspit.spr`.
 
 These names help associate the recovered entity registrations with their intended models and effects, and provide a concrete asset checklist for the ARM64 port.
+
+### Two-stage zombification timing
+
+A second disassembly pass found the routines immediately preceding the four `Mutate` methods. These are the actual first-stage triggers: they set `deadflag=1`, write the source `skin` marker, invoke the `zombify_begin` sentence identifier, and schedule the class-specific `Mutate` callback. The delays differ by source type: Barney 15 seconds, both Grunt variants 1 second, Scientist 3 seconds. The `Mutate` callback then invokes `zombify_continues` and schedules the final `Create*` callback 30 seconds later.
+
+The raw `skin` field values are Barney=1, Grunt1=2, Grunt2=2, Scientist=4. The final zombie body selector remains Barney=1, Grunt1=2, Grunt2=3, Scientist=0. This distinction matters: the temporary source-entity skin marker is not the same as the resulting zombie's body selector.
