@@ -30,5 +30,5 @@ target_include_directories(server PRIVATE
 )
 
 # Keep the Android ABI/library names stable for the launcher's nativeLibraryDir.
-set_target_properties(server PROPERTIES OUTPUT_NAME hl PREFIX "lib")
-set_target_properties(client PROPERTIES OUTPUT_NAME client PREFIX "lib")
+set_target_properties(server PROPERTIES OUTPUT_NAME hl_android_arm64 PREFIX "lib")
+set_target_properties(client PROPERTIES OUTPUT_NAME client_android_arm64 PREFIX "lib")
