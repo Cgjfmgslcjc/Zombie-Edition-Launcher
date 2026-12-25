@@ -36,6 +36,16 @@ protected:
 
         // The original Spawn routines also write this+0x18c = 0. Its member
         // identity is still unresolved and is intentionally not guessed.
+    }
+
+    void ResetSourceBodygroups()
+    {
+        for (int group = 0; group < 4; ++group)
+            SetBodygroup(group, 0);
+    }
+
+    void BeginZombieConversion()
+    {
         SENTENCEG_PlayRndSz(ENT(pev), "zombify_begin",
                             1.0f, ATTN_NORM, 0, PITCH_NORM);
         SetThink(&CZombieHumanConversion::Mutate);
