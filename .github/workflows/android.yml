@@ -1,11 +1,10 @@
-name: Android packages
+name: Android launcher
 on:
   workflow_dispatch:
   push:
     branches: [main]
     paths:
       - 'app/**'
-      - 'gamecode/**'
       - 'native/**'
       - 'settings.gradle.kts'
       - 'build.gradle.kts'
@@ -33,12 +32,10 @@ jobs:
           packages: platform-tools
       - name: Install Android build packages
         run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "cmake;3.22.1" "ndk;27.2.12479018"
-      - name: Build launcher and ARM64 game-code packages
-        run: gradle --no-daemon :app:assembleRelease :gamecode:assembleRelease
+      - name: Build launcher with ARM64 game code
+        run: gradle --no-daemon :app:assembleRelease
       - uses: actions/upload-artifact@v4
         with:
-          name: Zombie-Edition-Android
-          path: |
-            app/build/outputs/apk/release/*.apk
-            gamecode/build/outputs/apk/release/*.apk
+          name: Zombie-Edition-Launcher
+          path: app/build/outputs/apk/release/*.apk
           if-no-files-found: error
