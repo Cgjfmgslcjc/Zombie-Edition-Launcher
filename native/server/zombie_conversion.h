@@ -35,12 +35,6 @@ protected:
         // identity is still unresolved and is intentionally not guessed.
     }
 
-    void ResetSourceBodygroups()
-    {
-        for (int group = 0; group < 4; ++group)
-            SetBodygroup(group, 0);
-    }
-
     void SetSourceSkinAndBody()
     {
         pev->skin = SourceSkin;
