@@ -81,21 +81,32 @@ with enough certainty and is not currently reproduced.
 
 ## 4. Android port implementation
 
-The ARM64 server port uses a shared template that derives from the portable
-NPC base class and overrides Spawn, Mutate, and Create:
+The original entity registration stubs allocate approximately `0x2c8` bytes
+for the Barney and Scientist variants and `0x2d0` bytes for the Grunt variants.
+Those sizes are substantially smaller than the stock `CBarney`, `CScientist`,
+and `CHGrunt` classes. The port therefore registers all four as custom
+`CBaseMonster`-based entities rather than incorrectly inheriting the stock NPC
+classes.
 
-- Barney wrapper derives from portable `CBarney`.
-- Grunt wrappers derive from `CHGrunt`; because the SDK declares that class
-  privately inside `hgrunt.cpp`, CMake injects the two thin derived wrappers
-  immediately after its class declaration.
-- Scientist wrapper derives from portable `CScientist`.
+The shared template applies the recovered model, source hull, skin/body,
+health, red blood color, and spawn-time conversion callbacks. Models and
+initial hulls are:
 
-The wrappers use spawn-time conversion, not Killed hooks. They retain the
-portable base NPC Spawn setup, then apply the recovered Zombie Edition state
-and timing. The Create path uses `CBaseEntity::Create`, then applies the
-recovered body/sequence/effects values after DispatchSpawn, matching the
-observed call order.
+| Entity | Model | Initial max Z |
+|---|---|---:|
+| Barney | `models/barney.mdl` (also precaches `models/barney_helmet.mdl`) | 72 |
+| Grunt 1 | `models/hgrunt.mdl` | 72 |
+| Grunt 2 | `models/hgrunt.mdl` | 36 |
+| Scientist | `models/scientist.mdl` | 72 |
 
-This is the first custom server subsystem wired to the recovered Zombie
-Edition classnames. It still requires an in-engine regression pass for all
-four variants. A successful compile alone does not verify runtime behavior.
+The Mutate stage changes all four to the recovered 36-unit max-Z hull. The
+Create path uses `CBaseEntity::Create`, then applies the recovered
+body/sequence/effects values after DispatchSpawn, and removes the source NPC.
+
+Some additional Spawn helper calls are not yet reproduced: the Barney helmet
+creation helper, and the Grunt/Scientist initialization helpers at the
+original call sites. Their exact effects still need to be mapped. The
+unresolved object-member writes described above also remain outstanding.
+This is a first custom server subsystem, not a claim of complete Zombie
+Edition behavior. It requires an in-engine regression pass for all four
+variants.
