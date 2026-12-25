@@ -65,7 +65,7 @@ gradle_path.write_text(gradle, encoding="utf-8")
 strings_path = app / "src/main/res/values/strings.xml"
 strings = strings_path.read_text(encoding="utf-8")
 strings = re.sub(
-    r'<string\s+name="app_name">.*?</string>',
+    r'<string\s+name="app_name"[^>]*>.*?</string>',
     '<string name="app_name">Zombie Edition Launcher</string>',
     strings,
     count=1,
