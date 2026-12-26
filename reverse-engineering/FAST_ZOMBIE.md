@@ -2360,3 +2360,38 @@ This is consistent with the recovery chain from `FZombieExposed`:
 the Fast Zombie falls back to a health-dependent cover schedule, uses
 the custom route subsystem to reposition, then restores jump capability
 and faces the target.
+
+
+## 66. Cover task 0x47 selects a cover point and starts route mode 0x40
+
+The deeper tail of helper `0x5B780` resolves the previously
+unidentified route transition in base StartTask task `0x47`.
+
+Helper `0x5B780` evaluates up to five candidate cover positions:
+1. Builds candidate positions from the monster's current origin,
+   enemy-relative geometry and a global direction/offset vector.
+2. Performs hull/position traces through engine helper `0xA1000`.
+3. Calls the Fast Zombie virtual position validator at slot
+   `+0x1B4` with the candidate.
+4. Calls movement probe slot `+0x140`; only result 2 is accepted.
+5. For an accepted candidate, calls
+   `0x57710(this, 4, 0, &candidate)`.
+
+Helper `0x57710` sets:
+- `this+0x238 = 4` (`ACT_RUN`);
+- `this+0x228 = 0`;
+- `this+0x220 = 0x40`;
+- `this+0x22c = candidate position`;
+- then calls route initializer `0x57560`.
+
+The `0x40` route-initializer branch delegates to helper
+`0x58A90` using the stored destination vector. This is a direct
+destination-based route, distinct from mode 1's linked
+`m_pGoalEnt` chain.
+
+Therefore cover task `0x47` does not merely calculate a cover point:
+it searches several candidates, validates the geometry, and starts a
+custom route in RUN mode toward the first accepted point. This connects
+the exposed-recovery cover schedule to the same custom movement
+executor used by the landing schedule, but through route mode `0x40`
+rather than mode 1.
