@@ -429,42 +429,41 @@ name-based lookup; it does not establish which external caller requests
 `FZombieJump` by name.
 ## 16. Follow-up corrections: animation branch and task 0x5b
 
-The frame comparison in the `RunTask(0x5e)` branch was rechecked against the
-actual x87 status flags and the constant at `0x100ba490`. That address is a
-zero-valued float at the operand width used by the instruction. The branch
-direction is therefore:
+The frame comparison in the Fast Zombie `RunTask(0x5e)` branch was rechecked
+against the x87 status flags and the zero-valued float constant at
+`0x100ba490`. The branch direction is:
 
 - `pev->frame <= 0.0`: resolve and set sequence `fly_up`.
 - `pev->frame > 0.0`: resolve and set sequence `fly_down`, then write
   zero to `pev->frame`.
 
-This corrects the branch direction stated in the preceding section. The
-sequence reset helper is called in either path.
+The sequence-reset helper is called in either path.
 
-The raw task ID `0x5b` also has an executable branch in the original
-binary, outside the fast-zombie vtable. The branch is at RVA `0x0002450F`,
-inside a larger method whose entry is RVA `0x00024030`; that method accepts
-task IDs 1–3 and `0x5b`. For `0x5b`
-it copies the vector at `this + 0x25c` (the separate target/direction
-vector, not `m_vecJumpVelocity`), calls the same helper `0x0005A770`
-that computes `pev->ideal_yaw`, converts
-`pev->yaw_speed` to an integer, and invokes the virtual at vtable offset
-`+0x118` (the `ChangeYaw(int)` slot). It then clears an auxiliary
-integer at `this + 0x344` when `this + 0x74` is nonzero and delegates
-to the base task runner.
+Task `0x5b` is not handled by the Fast Zombie's custom `RunTask` override.
+The override only intercepts `0x26` and `0x5e`; all other IDs, including
+`0x5b`, are delegated to the original base `CBaseMonster::RunTask` at
+RVA `0x00084D50`.
 
-This is strong evidence that task `0x5b` is a vector-facing/turning task,
-not a generic wait. Its exact original enum identifier/name is still not
-recovered, and the RVA `0x0002450F` handler's class ownership has not yet
-been proven to be the fast-zombie class. The Fast Zombie schedule tables do
-contain `0x5b`, so the behavioral match is relevant, but the port should
-retain the raw ID until the class/vtable relationship is confirmed.
+The base method's dispatch accepts IDs 1 through `0x5b` and has a dedicated
+jump-table target for `0x5b` at RVA `0x0008509D`. That branch:
 
-The field at `this + 0x238` is read by the yaw helper and is copied into
-`this + 0x184` by other class logic. The observed values 11 and 12 select
-special coordinate-subtraction branches. This supports a relationship to
-the monster's activity/state selection, but does not yet justify assigning
-a portable member name; it remains documented as a raw field.
+1. Checks the integer field at `this + 0x220`; if nonzero, it returns
+   without completing the task.
+2. Tests condition bit `0x40000000` at `this + 0xfc`.
+3. If that condition bit is clear, writes `4` to `this + 0x194`.
+4. Calls the base task-state helper at RVA `0x000574F0`.
+
+This establishes that `0x5b` is a base-runner task in the original binary,
+not the vector-facing task suggested by the unrelated method at RVA
+`0x00024030`. The latter method has a separate vtable reference and is not
+the Fast Zombie's `RunTask` implementation. The exact symbolic enum name
+for original task ID `0x5b` remains unresolved; do not equate it with the
+current portable SDK's `LAST_COMMON_TASK` or infer a name from its numeric
+position.
+
+The vector read by Fast Zombie `RunTask(0x5e)` at `this + 0x25c` remains
+a separate target/direction vector. The save table identifies the actual
+`m_vecJumpVelocity` at `this + 0x2d4`.
 
 ## 17. Activity-field cross-check
 
