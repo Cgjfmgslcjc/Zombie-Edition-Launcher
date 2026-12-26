@@ -1574,3 +1574,61 @@ The float at `0x100BA4A4` is `0.1f`. RVA `0x57800` uses it when
 forming intermediate candidate positions from adjacent route points.
 The exact geometric intent of the weighting is not assigned a symbolic
 name yet; retain the literal 0.1 multiplier in a faithful reimplementation.
+
+
+## 46. Route movement task executor at RVA 0x24A50
+
+The caller around RVA `0x24A50` is the per-task movement executor that
+consumes the custom route records. This connects the route planner to
+actual monster movement.
+
+### Entry and failure handling
+
+- Calls `0x57530` to test whether the custom route has no active
+  current record or no active movement mode.
+- If the helper reports unavailable/completed, it logs a diagnostic
+  and sets `COND_TASK_FAILED` (`0x40000000`) in `this+0xfc`.
+- Otherwise, it compares the movement deadline at `this+0x17c`
+  against global time. If the deadline has not expired, it returns
+  without advancing the route.
+
+### Movement toward the current route point
+
+When the movement timer permits another update:
+
+1. Reads the current route record at
+   `this+0x1ac + (this+0x224)*0x10`.
+2. Reads the monster's current origin from pev `+0x08`.
+3. Computes the 3D displacement and distance to the route point.
+4. Builds a normalized movement direction; zero-length displacement
+   falls back to the vertical unit vector in the observed code path.
+5. Computes the desired movement distance from the frame interval and
+   the custom movement speed at `this+0x6c`.
+6. Uses the Fast Zombie vtable movement probe at `+0x140` (RVA
+   `0x585C0`) to test the candidate movement segment.
+7. On an accepted probe result (2), updates route timing/progress and
+   continues through the movement state checks.
+8. If the probe does not accept the segment, it asks the vtable
+   movement-state method at `+0x154` to resolve the failure/alternate
+   movement state.
+
+The routine also checks entity/relationship state and elapsed time
+before allowing the current route step to continue. It does not simply
+teleport the monster to the waypoint; it validates a movement segment
+and schedules the next progress interval.
+
+### Shared route subsystem confirmed
+
+The custom route subsystem therefore consists of distinct layers:
+
+- `0x57560`: initialize route records according to movement mode.
+- `0x57800`: validate/rebuild route records and candidate points.
+- `0x24A50`: execute movement along the current route point and
+  manage its timer/failure state.
+- `0x57530`: report whether a current route operation is still active.
+- `0x574F0`: clear route state after completion/failure.
+
+This is a complete structural connection between the landing schedule's
+task `0x49` (route setup) and task `0x5b` (wait for route completion).
+The exact task enum names and some movement-probe result meanings
+remain unresolved.
