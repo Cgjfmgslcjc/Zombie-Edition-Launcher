@@ -666,3 +666,55 @@ This resolves the first half of `FZombieJumpAttack`:
 - Task `0x3d, 48.0`: configure failure schedule as `FZombieJumpLand`.
 - Task `0x5e, 0`: enter the Fast Zombie's custom jump-attack task path;
   its per-frame behavior is handled by `RunTask(0x5e)`.
+
+
+## 23. Confirmed Fast Zombie producer for the +0x25c target vector
+
+The earlier uncertainty about the producer can now be narrowed substantially.
+The Fast Zombie vtable contains the pointer `0x10020D80` at vtable byte
+offset `0x2c` (slot 11). This is the same routine that writes
+`this+0x25c`, `+0x260`, and `+0x264`.
+
+Inside RVA `0x20D80`:
+
+- It first calls virtual slot `+0x88` as an eligibility check.
+- It examines the supplied entity/trace arguments.
+- On one valid-target branch, it copies a three-float point from the
+  supplied object at `+0x08` into the Fast Zombie's `this+0x25c`.
+- On the alternate branch, it constructs a point from the monster origin
+  plus a scaled direction vector, then stores that point in the same
+  three-float field.
+- It calls `0x5A770` with the stored point to update ideal yaw.
+- It sets condition bits `0x100` and/or `0x200` based on the supplied
+  distance/angle value.
+
+This proves that RVA `0x20D80` is present in the Fast Zombie vtable and
+is a genuine producer of the vector consumed by `RunTask(0x5e)`. The
+symbolic C++ method name and the exact caller that supplies its arguments
+are still not established. The previous statement that no direct Fast
+Zombie vtable connection existed is superseded by this vtable evidence.
+
+## 24. Corrected frame threshold in RunTask(0x5e)
+
+The frame comparison in Fast Zombie `RunTask` RVA `0x32770` uses the
+64-bit floating-point constant at `0x100BA490`, which decodes to
+`0.8`, not zero.
+
+- It compares `pev->frame` (`pev + 0x128`) against `0.8`.
+- If frame is less than or equal to 0.8, it resolves and assigns sequence
+  `fly_up`.
+- If frame is greater than 0.8, it resolves and assigns sequence
+  `fly_down`, then explicitly resets `pev->framerate` (`pev + 0x130`)
+  to zero.
+- Both branches then call the sequence/activity update helpers and the
+  virtual method at vtable offset `+0x1A8` when the associated entity
+  pointer at `this+0x74` is non-null.
+
+This supersedes the earlier note that used a zero frame threshold and
+reversed the sequence branch interpretation.
+
+After the sequence handling, the task checks the entity flags at
+`pev + 0x1A4`: if `FL_ONGROUND` (bit `0x200`) is set and the
+task-failure condition bit `0x40000000` is clear, it writes `4` to
+`this+0x194`. This is the observed task-failure/state transition gate;
+the symbolic member name at `+0x194` remains unconfirmed.
