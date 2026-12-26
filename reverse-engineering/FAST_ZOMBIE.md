@@ -1082,11 +1082,9 @@ match its layout:
 | `+0x10c` | `solid` | Spawn writes 3 (`SOLID_SLIDEBOX`) |
 | `+0x1a4` | `flags` | code tests/clears `FL_ONGROUND` |
 
-This mapping also matches the original Spawn code: it writes `3` to
-pev `movetype` (MOVETYPE_WALK) only if interpreted by raw value, and
-writes `3` to pev `solid` at the adjacent offset. The known monster
-Spawn setup separately establishes its intended STEP movement; the
-exact instruction ordering should be retained when implementing.
+This mapping also matches the original Spawn code: it writes `0` to
+pev `movetype` (`+0x108`) and `3` to pev `solid` (`+0x10c`).
+Do not substitute the later task-time movement values into Spawn.
 
 ### Correct StartTask(3) behavior
 
