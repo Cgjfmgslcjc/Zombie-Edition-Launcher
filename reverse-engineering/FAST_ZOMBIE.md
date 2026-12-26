@@ -1901,3 +1901,49 @@ entry.
 This confirms that the custom route buffer is a cached copy of a live
 goal-entity chain, and that the chain pointer and route index advance
 together as the monster progresses through the landing route.
+
+
+## 56. Correct the exact precondition for landing task 0x49
+
+The base StartTask branch at RVA `0x85A14` was re-read with the
+correct task record and EHANDLE calling convention. Its distance check
+does **not** compare against the task's `flData`.
+
+Exact behavior:
+
+1. Resolve the handle at `this+0x114` to an entity.
+2. Read that entity's origin and the monster's current origin.
+3. Calculate full 3D Euclidean distance.
+4. Compare the distance against the literal float `1.0`
+   (`0x100BA4A8`).
+5. If distance is greater than 1.0, take the task-failure path.
+6. If distance is <= 1.0, copy the target entity's origin into
+   `this+0x22c` and call
+   `0x57760(this, 3, 0x40000000)`.
+7. If route initialization fails, set `COND_TASK_FAILED`.
+
+This corrects section 38's statement that the distance check compares
+against task `flData` and an unspecified threshold. For
+`FZombieJumpLand`, task `(0x49, 0)` uses the fixed 1.0-unit
+arrival threshold.
+
+The route initializer then selects mode 1 and copies the linked goal
+entity chain from `this+0x08` into the 8-entry route buffer. Thus
+task 0x49 only begins this route phase after the current target handle
+is within 1 unit of the monster.
+
+## 57. Mode-1 route flags and linked path nodes
+
+The mode-1 route initializer writes `0x10` into each record's flags
+DWORD, then adds `0x80` to the final record when the linked goal
+entity chain ends. In the movement updater, flags with base value
+`0x10` cause `this+0x08` to advance through the entity's virtual
+`+0xcc` method.
+
+The original DLL also contains the entity class strings
+`path_track` and `path_corner`, and the diagnostic
+`Bad sequence of path_tracks from %s`. This is consistent with the
+goal chain being used for path-track navigation, but the exact runtime
+class of every node in the Fast Zombie's `m_pGoalEnt` chain has not
+yet been proven. Keep the implementation based on the observed
+linked-entity interface rather than hardcoding only `path_track`.
