@@ -2211,3 +2211,49 @@ named schedule lookup: "FZombieJump"
 This establishes how the otherwise-unreferenced `FZombieJump`
 descriptor participates in the actual launch flow: it is resolved by
 name, then its final task transitions into numeric Schedule type 47.
+
+
+## 63. Jump attack and landing have a staged failure-schedule chain
+
+The numeric schedule IDs at the two `TASK_SET_FAIL_SCHEDULE`-like
+operations can be resolved through the existing GetScheduleOfType map
+and the stock schedule enum.
+
+### Jump attack failure
+
+`FZombieJumpAttack` begins with `(0x3d, 48)`.
+- 48 decimal = schedule type `0x30`.
+- Fast Zombie `GetScheduleOfType(0x30)` returns
+  `FZombieJumpLand`.
+
+Thus any task failure during the jump-attack schedule transfers to
+the landing schedule.
+
+### Landing failure before route completion
+
+`FZombieJumpLand` begins with `(0x3d, 45)`.
+- 45 decimal = schedule type `0x2d`.
+- Fast Zombie `GetScheduleOfType(0x2d)` returns
+  `FZombieExposed`.
+
+This is the early fallback while the landing schedule is being set up.
+
+### Landing failure after the final task
+
+The final landing task is `(0x3d, 22)`.
+- 22 decimal = stock `SCHED_MELEE_ATTACK1` in the portable HLSDK
+  schedule enum.
+- Schedule type `0x16` is not overridden by Fast Zombie, so it falls
+  back to the base monster schedule implementation.
+
+The fallback progression is therefore:
+
+```text
+FZombieJumpAttack failure
+  -> FZombieJumpLand
+       early failure -> FZombieExposed
+       after final fallback override -> SCHED_MELEE_ATTACK1
+```
+
+This is an intentional staged recovery policy rather than one fixed
+failure schedule for the entire jump/landing sequence.
