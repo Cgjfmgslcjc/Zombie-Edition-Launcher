@@ -55,6 +55,7 @@ GitHub Actions 构建一个包含启动器和 ARM64 游戏逻辑库的 APK，产
 
 See [initial DLL analysis](reverse-engineering/INITIAL_ANALYSIS.md),
 [human-to-zombie conversion findings](reverse-engineering/ZOMBIE_CONVERSION.md),
+the [fast-zombie disassembly notes](reverse-engineering/FAST_ZOMBIE.md),
 and [native port status](native/README.md).
 
 The original DLLs are behavioral references. The Android libraries are rebuilt
