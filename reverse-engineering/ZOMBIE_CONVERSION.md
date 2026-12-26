@@ -105,10 +105,7 @@ The Mutate stage changes all four to the recovered 36-unit max-Z hull. The
 Create path uses `CBaseEntity::Create`, then applies the recovered
 body/sequence/effects values after DispatchSpawn, and removes the source NPC.
 
-Some additional Spawn helper calls are not yet reproduced: the Barney helmet
-creation helper, and the Grunt/Scientist initialization helpers at the
-original call sites. Their exact effects still need to be mapped. The
-unresolved object-member writes described above also remain outstanding.
+The Grunt1 and Scientist Spawn helper calls are now mapped: they reset the three monster-state fields, initialize all four bone controllers, and clear the `m_hEnemy` handle. Grunt2 does not call these helpers. Barney precaches `models/barney_helmet.mdl` but the inspected Spawn routine does not create a separate helmet entity. The unresolved object-member writes described above remain outstanding.
 This is a first custom server subsystem, not a claim of complete Zombie
 Edition behavior. It requires an in-engine regression pass for all four
 variants.
