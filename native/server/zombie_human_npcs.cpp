@@ -10,7 +10,7 @@ class CZombieBarney
 public:
     void Spawn() override
     {
-        SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f);
+        SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f, gSkillData.barneyHealth);
         SetBodygroup(1, 1);
         SetSourceSkinAndBody();
         // Original Spawn calls a separate Barney-helmet entity helper here.
@@ -24,7 +24,7 @@ class CZombieGrunt1
 public:
     void Spawn() override
     {
-        SpawnZombieHuman("models/hgrunt.mdl", nullptr, 72.0f);
+        SpawnZombieHuman("models/hgrunt.mdl", nullptr, 72.0f, 8.0f);
         ResetZombieHumanMonsterState();
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
@@ -42,7 +42,7 @@ class CZombieGrunt2
 public:
     void Spawn() override
     {
-        SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f);
+        SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f, 8.0f);
         ResetZombieHumanMonsterState();
         SetBodygroup(1, 5);
         SetBodygroup(1, 2);
@@ -59,7 +59,7 @@ class CZombieScientist
 public:
     void Spawn() override
     {
-        SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f);
+        SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f, 8.0f);
         ResetZombieHumanMonsterState();
         SetSourceSkinAndBody();
         // Original Spawn also performs model-attachment initialization and assigns
