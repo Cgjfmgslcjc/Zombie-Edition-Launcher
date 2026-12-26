@@ -293,39 +293,27 @@ read as a double at `0x100bade0` and added directly to global engine time
 in `StartTask` task 3.
 
 
-## 12. Schedule task IDs matched against the portable HLSDK enum
+## 12. Task-enum compatibility warning
 
-The task IDs stored in the original schedule tables were compared with the
-shared task enum in `FWGS/hlsdk-portable/dlls/schedule.h`. The common entries
-line up numerically, including `TASK_WAIT_FOR_MOVEMENT = 0x59` and
-`LAST_COMMON_TASK = 0x5a`. This provides a reliable mapping for the shared
-tasks, while values at and above `0x5a` must be treated as the fast-zombie
-class's extension range rather than assigned stock meanings.
+The raw task IDs in the original schedule tables were compared with
+`FWGS/hlsdk-portable/dlls/schedule.h`. The current portable header is **not
+safe to use as a direct symbolic decoder for this binary**: its shared enum
+assigns IDs 1, 2, and 3 to generic wait tasks, while the original fast-zombie
+`StartTask` explicitly dispatches those same IDs to the left-slash,
+right-slash, and leap-launch behaviors documented above. The numeric overlap
+is therefore a version/enum compatibility issue, not proof that those
+original tasks have the portable SDK meanings.
 
-| Raw ID | Shared enum mapping |
-|---:|---|
-| `0x01` | `TASK_WAIT` |
-| `0x02` | `TASK_WAIT_FACE_ENEMY` |
-| `0x08` | `TASK_GET_PATH_TO_ENEMY` |
-| `0x13` | `TASK_WALK_PATH` |
-| `0x1f` | `TASK_FACE_HINTNODE` |
-| `0x24` | `TASK_MELEE_ATTACK1` |
-| `0x26` | `TASK_RELOAD` |
-| `0x3b` | `TASK_SET_FAIL_SCHEDULE` |
-| `0x3c` | `TASK_CLEAR_FAIL_SCHEDULE` |
-| `0x3d` | `TASK_PLAY_SEQUENCE` |
-| `0x3f` | `TASK_PLAY_SEQUENCE_FACE_TARGET` |
-| `0x46` | `TASK_FIND_LATERAL_COVER_FROM_ENEMY` |
-| `0x47` | `TASK_FIND_NODE_COVER_FROM_ENEMY` |
-| `0x49` | `TASK_FIND_FAR_NODE_COVER_FROM_ENEMY` |
-| `0x56` | `TASK_TURN_RIGHT` |
-| `0x57` | `TASK_REMEMBER` |
-| `0x59` | `TASK_WAIT_FOR_MOVEMENT` |
+Consequently, no symbolic names from the current portable `schedule.h` are
+assigned to the original schedule-table IDs in this document. In particular:
 
-The original schedule tables also use `0x5a`, `0x5b`, and `0x5e`.
-These are not shared tasks: `0x5a` is the shared enum boundary
-(`LAST_COMMON_TASK`), and `0x5b` and `0x5e` are beyond it. Their
-class-specific symbolic names and handlers still need to be recovered from
-the fast-zombie task dispatch. In particular, the custom `0x5e` task is
-handled by the fast-zombie `RunTask` override and appears in
-`FZombieJumpAttack`; it must not be substituted with a stock task.
+- `0x5a`, `0x5b`, and `0x5e` are present in the original schedule data;
+  the first is the portable header's `LAST_COMMON_TASK` boundary, while the
+  latter two exceed it. This comparison alone does not establish their
+  original symbolic names.
+- `0x5e` is confirmed to be custom-handled by the original fast-zombie
+  `RunTask` method and appears in `FZombieJumpAttack`.
+- The original class's complete task enum must be recovered from its own
+  binary's dispatch logic and task-table references before C++ schedule
+  definitions are written. Do not copy task names by numeric index from the
+  current portable header.
