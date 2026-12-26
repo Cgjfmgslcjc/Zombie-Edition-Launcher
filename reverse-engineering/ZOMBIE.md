@@ -181,3 +181,86 @@ The override only special-cases raw task ID `0x26` by routing it to helper `0x94
 4. Finish `GetSchedule` state/condition logic at RVA `0xA9C30`.
 5. Trace the think callback at RVA `0xA97F0` and its related helpers.
 6. Implement the class in native ARM64 C++ only after its behavior is mapped.
+
+
+## HandleAnimEvent — RVA 0xA8A30: event 0x4E and event 0
+
+The handler first calls helper `0x940C0` with the event structure.
+
+### Event 0x4E
+
+When `pEvent->event == 0x4E`:
+- Checks custom state `this+0x348`.
+- If that field is zero, calls `0x57E0(this, 1, 4)` and
+  `0x5810(this, 2)`.
+- Calls helpers `0xA8370` and `0xA9F30`.
+- Delegates to base `CBaseMonster::HandleAnimEvent` at RVA
+  `0x853F0`.
+
+The event ID and its special handling are confirmed. Its exact model
+event label and gameplay name are not yet known. The associated
+`zo_nade_*` / `zombie_nade_arm*` sounds make a grenade/arming
+animation a plausible lead, but that interpretation is not yet proven.
+
+### Event 0
+
+When the event value is zero, the handler:
+1. Calls helper `0xA05D0` with `pev->angles`.
+2. Reads three floats from the skill-data structure at
+   `0x100F1954 + 0x28`, `+0x2C`, and `+0x30`, scaling them by
+   the constant at `0x100BA850`.
+3. Builds a candidate point by subtracting that vector from the
+   stored vector `this+0x25C..0x264`.
+4. Calls custom route helper `0x58A90` with that point.
+5. If route initialization succeeds and the task-failed condition is
+   clear, marks the current task complete (`this+0x194 = 4`);
+   otherwise sets `COND_TASK_FAILED` (`0x40000000`).
+
+This is a route/task transition driven by animation event value zero.
+Do not assign a symbolic event name until the model event table is
+inspected.
+
+## Initial think callback — RVA 0xA97F0
+
+Spawn installs this callback for the first think. It:
+
+1. Sets `pev->nextthink = gpGlobals->time + 0.1`.
+2. Reads `pev->body` and dispatches body values 1–4 through helper
+   `0x57E0` to configure model bodygroups/related state.
+3. For body value 3, sets `this+0x354 = 1`.
+4. Calls virtual slot `+0x198` with the extra stack value 24.
+   As with the Fast Zombie class, the callee's method body must be
+   checked before treating that extra value as a schedule argument.
+5. Sets the next think time to `gpGlobals->time + 1.0`.
+6. Calls helper `0xA9A60` to initialize the class's sound/member
+   pointer tables.
+7. Replaces its think callback with common AI think RVA `0x59DA0`
+   and calls helper `0x95D50`.
+
+The initial callback is therefore a one-time body/state initialization
+stage before handing control to the common monster AI think loop.
+
+## Normal Zombie attack damage and reaction details
+
+The custom StartTask branches confirm the following:
+
+- Task 1 and task 2 both call the monster hull-attack helper at RVA
+  `0x219C0` with a 70-unit range and `DMG_SLASH`.
+- They use `sk_zombie_dmg_one_slash`, converted from float to integer
+  by `0xAA320`.
+- For a victim with `FL_MONSTER | FL_CLIENT`, both apply
+  `punchangle.x = 5`; task 1 sets `punchangle.z = -18`, while
+  task 2 sets `punchangle.z = +18`.
+- Their knockback vector uses skill-data components at offsets
+  `+0x40`, `+0x44`, and `+0x48), scaled by the float at
+  `0x100BA4AC). The vector's semantic field names are not yet
+  identified.
+- Task 3 uses `sk_zombie_dmg_both_slash`, the same 70-unit hull
+  attack and `DMG_SLASH`, applies `punchangle.x = 5`, and builds
+  its victim velocity change from skill-data components
+  `+0x28`, `+0x2C`, and `+0x30), scaled by
+  `0x100BAD44`. It also chooses from the zombie attack sound tables.
+
+These are separate attack paths and should remain separate in a native
+implementation; do not collapse the two one-slash variants into one
+attack without preserving their opposite lateral punch reactions.
