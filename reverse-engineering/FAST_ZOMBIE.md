@@ -108,18 +108,23 @@ The exact meaning of every threshold and custom condition bit is still being
 mapped. The Android port should not replace these checks with a simple
 distance-only jump condition.
 
-## 5. Task handlers and custom AI hooks
+## 5. StartTask, RunTask, and animation events
 
-The disassembly contains separate task handlers around RVAs
-`0x00032730` and `0x00032770` (the task argument begins with its integer task
-ID). The first recognizes task IDs `0x25` and `0x5e`, updates monster
-activity/state for the first case, and handles the custom task separately.
-The second recognizes `0x26` and `0x5e`; its custom path consumes the stored
-`m_vecJumpVelocity` and applies the leap-related movement operation. Both
-handlers fall back to their base implementations for unrecognized task IDs.
-The custom task ID `0x5e` is also present in the `FZombieJumpAttack` schedule.
-The exact symbolic name of that custom task is not present in the recovered
-string table.
+The class vtable confirms the following virtual methods:
+
+| Method | RVA | Recovered behavior |
+|---|---:|---|
+| `StartTask` | `0x00031D30` | Handles the fast-zombie's task transitions and jump launch. |
+| `HandleAnimEvent` | `0x00032730` | Recognizes animation-event IDs `0x25` and `0x5e`; updates monster activity/state for the first and handles the custom event separately. |
+| `RunTask` | `0x00032770` | Recognizes task IDs `0x26` and `0x5e`; the custom path consumes `m_vecJumpVelocity` and applies leap-related movement. |
+
+`StartTask`'s task-ID-3 branch sets `MOVETYPE_FLY`, clears `FL_ONGROUND`,
+copies the calculated launch vector at `this + 0x2d4` into `pev->velocity`, and
+sets the next-jump time. Its other two special task branches still need their
+full state transitions mapped. The `RunTask` and `HandleAnimEvent` handlers
+fall back to their corresponding base methods for unrecognized values. The
+custom task ID `0x5e` appears in the `FZombieJumpAttack` schedule; its symbolic
+name is not present in the recovered string table.
 
 A further custom routine begins at RVA `0x000325F0`. It first calls a base
 monster routine and then updates fast-zombie-specific state, including a
@@ -197,3 +202,10 @@ The task-list lengths recovered from the ten schedule structures are:
 | `FZombieJump` | 3 |
 | `FZombieJumpAttack` | 2 |
 | `FZombieJumpLand` | 10 |
+
+## 9. Additional vtable-confirmed methods
+
+- `Classify` at RVA `0x00031D00` returns `7` (`CLASS_ALIEN_MONSTER`).
+- `SetYawSpeed` at RVA `0x00031D10` writes `360.0` to `pev->yaw_speed`.
+- `StartTask` at RVA `0x00031D30` owns the launch transition described above.
+- The vtable places `PrescheduleThink`, both range-attack checks, `HandleAnimEvent`, `RunTask`, `GetScheduleOfType`, and `GetSchedule` at the RVAs documented in the preceding sections. This confirms their virtual roles rather than relying only on code-shape guesses.
