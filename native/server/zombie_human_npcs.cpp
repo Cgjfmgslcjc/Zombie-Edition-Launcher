@@ -5,7 +5,7 @@
 #include "zombie_conversion.h"
 
 class CZombieBarney
-    : public CZombieHumanConversion<5, 1, -1, 1, false>
+    : public CZombieHumanConversion<5, 1, -1, 1, CLASS_HUMAN_PASSIVE, false>
 {
 public:
     void Spawn() override
@@ -19,7 +19,7 @@ public:
 };
 
 class CZombieGrunt1
-    : public CZombieHumanConversion<1, 2, -1, 2, false>
+    : public CZombieHumanConversion<1, 2, -1, 2, CLASS_HUMAN_PASSIVE, false>
 {
 public:
     void Spawn() override
@@ -37,7 +37,7 @@ public:
 };
 
 class CZombieGrunt2
-    : public CZombieHumanConversion<1, 2, -1, 3, false>
+    : public CZombieHumanConversion<1, 2, -1, 3, CLASS_HUMAN_PASSIVE, false>
 {
 public:
     void Spawn() override
@@ -54,7 +54,7 @@ public:
 };
 
 class CZombieScientist
-    : public CZombieHumanConversion<3, 2, 4, 0, true>
+    : public CZombieHumanConversion<3, 2, 4, 0, CLASS_NONE, true>
 {
 public:
     void Spawn() override
