@@ -4,7 +4,6 @@
 #include "util.h"
 #include "basemonster.h"
 #include "activity.h"
-#include "skill.h"
 
 // Shared conversion callbacks for the four custom Zombie Edition human
 // entities. These are CBaseMonster-based classes, not the stock Barney,
@@ -41,6 +40,8 @@ protected:
         m_LastHitGroup = 0;
         m_MonsterState = MONSTERSTATE_NONE;
         m_IdealMonsterState = MONSTERSTATE_NONE;
+        InitBoneControllers();
+        m_hEnemy = NULL;
     }
 
     void SetSourceSkinAndBody()
