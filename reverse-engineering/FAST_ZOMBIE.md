@@ -2007,3 +2007,57 @@ The mode selection is:
 - RUN sequence available: `this+0x238 = 4` (`ACT_RUN`).
 
 The previous sentence identifying value 4 as ACT_FLY is withdrawn.
+
+
+## 59. Identify +0x254 as m_afCapability and decode JumpLand capability tasks
+
+The member at `this+0x254` is the inherited
+`CBaseMonster::m_afCapability` bitmask, not a separate custom route
+flag field.
+
+Evidence:
+- Fast Zombie Spawn initializes it to raw `0x2340`.
+- In the portable HLSDK capability definitions,
+  `0x2340 = bits_CAP_MELEE_ATTACK1 (0x2000) |
+  bits_CAP_DOORS_GROUP (0x340)`.
+- The original code uses the member in the same bit-test/OR/AND
+  patterns as the SDK capability mask.
+
+### JumpLand tasks 0x59 and 0x5a
+
+The base StartTask handlers:
+- `0x59`: OR integer-converted `flData` into `m_afCapability`.
+- `0x5a`: clear integer-converted `flData` bits from
+  `m_afCapability`.
+
+Their uses in `FZombieJumpLand` now decode as:
+
+| Task | Data | Capability effect |
+|---|---:|---|
+| `0x59` | `-2147483648.0` | Set high bit `0x80000000` |
+| `0x5a` | `-2147483648.0` | Clear high bit `0x80000000` |
+| `0x59` | `2.0` | Set `bits_CAP_JUMP` (`0x2`) |
+
+The stock SDK names `bits_CAP_JUMP = 1<<1` and
+`bits_CAP_CLIMB = 1<<5`.
+
+### Meaning of the custom high capability bit
+
+Both Fast Zombie range-attack checks test `m_afCapability & 0x80000000`
+when the enemy distance exceeds 128 units. If the bit is clear, the
+range attack is rejected; if set, the range check proceeds to the
+enemy/trajectory trace validation.
+
+Thus the high bit is a custom long-range attack permission used by
+Fast Zombie. Its original symbolic name is unknown; keep it as a
+version-specific capability bit rather than inventing a C++ identifier.
+
+### Route cleanup capability change
+
+Helper `0x574F0` clears bit `0x20` from `m_afCapability`, which is
+the stock `bits_CAP_CLIMB`. It also clears route state and sets
+`this+0x238 = 1` (`ACT_IDLE`).
+
+This replaces the earlier generic description of `+0x254` as
+unidentified custom flags: it is the monster's capability mask, with
+one additional Zombie Edition high bit.
