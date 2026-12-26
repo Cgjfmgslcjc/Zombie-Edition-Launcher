@@ -1127,3 +1127,55 @@ replace the entire vector with the calculated jump vector. This is
 consistent with a vector whose first component is also used as a
 boolean-like validity marker at certain points in the AI lifecycle; it
 does not justify changing the field's type to bool.
+
+
+## 33. Think's final per-frame calls: bone controller and frame advance
+
+The two helpers at the end of Think RVA `0xA0B0` are now identified
+from their actual engine-facing behavior.
+
+### Helper RVA 0x5650
+
+- Resolves the entity's studio model through the engine model interface.
+- Passes the model/controller metadata, controller index and requested
+  value to helper RVA `0x5F20`.
+- `0x5F20` locates the requested bone controller in the model
+  controller table, converts the requested value into the controller's
+  0–255 range, clamps it, and writes the byte into
+  `pev->controller[index]` (pev offset `+0x13c`).
+
+Therefore Think's call:
+`0x5650(-(this+0x2dc + this+0x2c8), 0)`
+updates a studio bone-controller value. The exact controller index is
+read from the Fast Zombie instance's member at `this+0x68`; its
+symbolic name and corresponding model bone/controller label remain
+unverified.
+
+### Helper RVA 0x52E0
+
+This helper updates the animation fields:
+- `pev+0x130`: frame
+- `pev+0x134`: animtime
+- `pev+0x138`: framerate
+
+It compares the supplied interval against the animation timing state,
+clamps/advances the frame, and updates animtime. Think calls it with
+`0.1`, so this is the Fast Zombie's per-think animation frame-advance
+step.
+
+This explains why `this+0x2dc` and `this+0x2c8` are combined before
+the call to `0x5650`: the result is an animated controller input, not
+a direct movement vector or a request to change the schedule.
+
+### Combined Think behavior now established
+
+The end of Think performs:
+1. Compute the controller value from `-(+0x2dc + +0x2c8)`.
+2. Apply it to the configured studio bone controller.
+3. Advance the model animation using a 0.1-second interval.
+
+The member at `this+0x2dc` is therefore used as a controller baseline
+in Think, even though the save table also includes it as the Z component
+of the 12-byte `m_vecJumpVelocity` vector. This is another observed
+reuse of the same storage across AI/animation phases; preserve the raw
+member and its phase-specific accesses.
