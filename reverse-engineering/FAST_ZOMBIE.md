@@ -527,3 +527,37 @@ than hardwiring it into the port.
 The first task in `FZombieJumpAttack` remains raw ID `0x3d` with
 `flData = 48.0`. Its original base-task dispatch still needs to be mapped;
 the portable SDK's numeric task enum is not a safe substitute.
+
+
+## 20. Reassessment of the +0x25c vector producer and task 0x3d
+
+The previous section's tentative attribution of the vector producer to RVA
+`0x20D80` needs a stricter qualification.
+
+- RVA `0x20D80` is a shared routine with many call sites across the DLL.
+  Its internal path includes code that can write a vector at `this+0x25c`
+  and then call `0x5A770` to update ideal yaw.
+- A call-site search found no direct call to `0x20D80` from the Fast
+  Zombie methods around RVAs `0x31D00–0x32Axx`.
+- Therefore it is **not established** that this shared routine produces
+  the Fast Zombie's `+0x25c` value during `FZombieJumpAttack`. The
+  earlier claim that it was the confirmed producer is withdrawn.
+
+A separate dispatch inconsistency was exposed while tracing the first
+`FZombieJumpAttack` task:
+
+- Fast Zombie's `StartTask` override at RVA `0x31D30` handles raw IDs
+  1, 2, and 3; all other IDs are passed to RVA `0x5AB50`.
+- The routine at `0x5AB50` has explicit dispatch for task IDs in the
+  1000–1010 range and several IDs above 2000. A raw value of `0x3d`
+  does not match those cases and reaches its fallback diagnostic path.
+- Yet the schedule data previously decoded as `FZombieJumpAttack`
+  contained task ID `0x3d` with parameter `48.0`, followed by
+  `0x5e`. These observations do not yet form a consistent execution
+  path if `0x3d` is passed unchanged to this StartTask implementation.
+
+Consequently, the semantics of `0x3d` and the exact producer of
+`+0x25c` remain unresolved. The next step is to verify the schedule
+structure layout and the task-ID representation at the point where the
+current task is loaded, rather than assigning a guessed symbolic name or
+assuming that the decoded raw table value is passed unchanged.
