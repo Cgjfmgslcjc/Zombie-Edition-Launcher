@@ -729,3 +729,84 @@ listed above. The common-enum mapping is therefore recorded as a
 strong structural match, but the original binary's exact task-start
 dispatch path remains an open issue. Do not implement these tasks
 solely from enum-name coincidence until that path is traced.
+
+
+## 79. Verify ZombieVictoryDance sequence indices against the actual model
+
+The original archive's `zombie/models/zombie.mdl` was extracted and
+its 77 sequence descriptors were parsed directly (GoldSrc MDL v10).
+The sequence labels used by `ZombieVictoryDance` are:
+
+| Sequence index | Model sequence label | FPS | Frames |
+|---:|---|---:|---:|
+| 0 | `idle1` | 15 | 31 |
+| 17 | `limp_leg_idle` | 8 | 15 |
+| 19 | `limp_leg_walk` | 15 | 22 |
+| 65 | `sit_to_stand` | 30 | 91 |
+
+This independently confirms that the `0x3f` task data values in
+`ZombieVictoryDance` are sequence indices, not Activity IDs. In
+particular, sequence 65 is `sit_to_stand`, not a victory-dance
+activity. The schedule's name must not be used to rename the model
+sequence or infer a different animation.
+
+### Sequence 38 used by RiseAndFall
+
+The same model table identifies sequence 38 as `kick_punch_wall`
+(14 FPS, 66 frames). Therefore the two `(0x3f, 38)` entries in
+`RiseAndFall` request sequence 38 facing the target, subject to
+confirmation of the original task-dispatch path.
+
+## 80. Model animation events for grenade arming
+
+The `arm_grenade` sequence is model sequence 68:
+- 25 FPS;
+- 17 frames;
+- event 0x0 at frame 8;
+- event 0xB at frame 16.
+
+The base monster animation-event handler at RVA `0x853F0` dispatches
+event 0xA to RVA `0x85CEE` and event 0xB to RVA `0x85DEE`.
+The sequence's actual event list therefore gives a concrete route from
+the model animation to these base handler branches.
+
+### Event 0xA — use linked target/goal route
+
+RVA `0x85CEE`:
+1. Clears the existing custom route with `0x574F0`.
+2. Checks the handle at `this+0x16c`.
+3. If valid, calls `0x57760(this, this+0x238, 1.0)` to start
+   route handling using the current custom movement mode.
+4. On success, emits the sentence/string at VA `0x100EA4D4`.
+5. On failure or missing handle, emits the diagnostic at
+   `0x100EA4B8`.
+
+The exact symbolic identity of the handle at `+0x16c` and the
+two sentence/diagnostic strings are still being mapped.
+
+### Event 0xB — calculate a destination and validate a route
+
+RVA `0x85DEE`:
+1. Reads the Zombie's angle basis.
+2. Reads the skill-data vector at `0x100F1954 + 0x28..0x30).
+3. Scales each component by the float at `0x100BAD20`.
+4. Subtracts the transformed vector from the stored target vector
+   `this+0x25c..0x264`.
+5. Calls `0x58A90` to validate the resulting destination.
+6. On failure, emits the diagnostic string at VA `0x100EA498`.
+
+This event is a route-destination validation step. It does not
+directly spawn a grenade or headcrab. The model event name is only
+identified by its sequence placement (`arm_grenade`); do not
+conflate it with the separate Zombie-specific event 0x4E that creates
+`monster_headcrab`.
+
+## 81. Correct task ID mapping and current uncertainty
+
+Section 78 records the portable SDK numeric task-name correspondence.
+The actual Zombie model and schedule data now support sequence indices
+for tasks `0x3d` and `0x3f`. However, the base StartTask call chain
+still needs to be traced before treating every portable enum name as
+the exact original DLL implementation. Keep the distinction between
+verified schedule data, model sequence labels, and unresolved task
+dispatch explicit.
