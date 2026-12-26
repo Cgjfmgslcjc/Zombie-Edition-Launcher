@@ -36,7 +36,7 @@ spawn-time conversion callbacks. The registered custom classnames are:
   resulting body 0.
 
 These entities begin conversion during Spawn; they do not use Killed hooks. Their recovered Classify results are also preserved: Barney and both grunt variants return `CLASS_HUMAN_PASSIVE`, while Scientist returns `CLASS_NONE`.
-Spawn applies the model, source hull, red blood color, health, and recovered
+Spawn applies the model, source hull, `SOLID_SLIDEBOX`, red blood color, and recovered
 skin/body values. Mutate applies the observed 32×32×36 bounds, continuation
 sentence, dead state, and immobility, then waits 30 seconds. Create uses the
 portable `CBaseEntity::Create` helper, applies the recovered zombie body,
