@@ -125,4 +125,4 @@ The custom class vtables share the same portable `CBaseMonster` methods except f
 | Grunt 2 | 3 | `CLASS_HUMAN_PASSIVE` |
 | Scientist | 0 | `CLASS_NONE` |
 
-The Android wrappers must preserve these per-variant classification results; this affects how other monsters classify and select the source NPC while it is in its conversion state.
+The Android wrappers preserve these per-variant classification results in `CZombieHumanConversion::Classify`; this affects how other monsters classify and select the source NPC while it is in its conversion state.
