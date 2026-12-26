@@ -73,9 +73,9 @@ The class save/restore metadata also exposes these custom members:
 
 - `m_iFrustration`
 - `m_iTargetRanderamt` (spelling as stored in the binary)
-- `m_vecJumpVelocity`
-- `m_flNextJump`
-- `m_flDiviation` (spelling as stored in the binary)
+- `m_vecJumpVelocity` (save-table offset `0x2d4`)
+- `m_flNextJump` (save-table offset `0x2d0`)
+- `m_flDiviation` (spelling as stored in the binary; save-table offset `0x2cc`)
 
 This establishes that the fast zombie is not simply a reskinned stock zombie:
 it has dedicated jump, landing, hunt, hide, and cover schedules, plus saved
@@ -387,11 +387,11 @@ than a direct velocity application.
    `this + 0x194`. The exact member name for this field is retained as
    unresolved rather than assigning it a task-status name from inference.
 
-The vector at `this + 0x25c` is saved under the binary member name
-`m_vecJumpVelocity`, but this particular task consumes it as a target
-coordinate for yaw calculation. It must not be aliased to the independently
-calculated launch vector at `this + 0x2d4`, which `StartTask` copies into
-`pev->velocity`.
+The vector at `this + 0x25c` is a separate target/direction vector consumed
+by the yaw calculation; it is not the saved `m_vecJumpVelocity` member.
+The original save table identifies `m_vecJumpVelocity` at `this + 0x2d4`,
+which is also the vector produced by the range-attack checks and copied by
+`StartTask` into `pev->velocity`.
 
 The corresponding `HandleAnimEvent` behavior is also now explicit:
 
@@ -443,11 +443,13 @@ direction is therefore:
 This corrects the branch direction stated in the preceding section. The
 sequence reset helper is called in either path.
 
-The raw task ID `0x5b` also has an executable handler in the original
-binary, outside the fast-zombie-specific `StartTask` override. At RVA
-`0x0002450F`, the handler accepts task IDs 1–3 and `0x5b`; for `0x5b`
-it copies the vector at `this + 0x25c`, calls the same helper
-`0x0005A770` that computes `pev->ideal_yaw`, converts
+The raw task ID `0x5b` also has an executable branch in the original
+binary, outside the fast-zombie vtable. The branch is at RVA `0x0002450F`,
+inside a larger method whose entry is RVA `0x00024030`; that method accepts
+task IDs 1–3 and `0x5b`. For `0x5b`
+it copies the vector at `this + 0x25c` (the separate target/direction
+vector, not `m_vecJumpVelocity`), calls the same helper `0x0005A770`
+that computes `pev->ideal_yaw`, converts
 `pev->yaw_speed` to an integer, and invokes the virtual at vtable offset
 `+0x118` (the `ChangeYaw(int)` slot). It then clears an auxiliary
 integer at `this + 0x344` when `this + 0x74` is nonzero and delegates
@@ -473,3 +475,20 @@ The portable SDK `activity.h` defines activity values 11 and 12 as `ACT_STRAFE_L
 The surrounding binary code also reads `this + 0x238`, compares it with `this + 0x184`, and copies it into `this + 0x184` when they differ. In the portable `CBaseMonster` declaration, `m_Activity` and `m_IdealActivity` are consecutive `Activity` members. Independently, the fast-zombie visibility routine compares `this + 0x180` with 4 (`ACT_RUN`), supporting the mapping `this + 0x180` = `m_Activity` and `this + 0x184` = `m_IdealActivity` for this class layout.
 
 This makes `this + 0x238` an activity-valued field that feeds the base `m_IdealActivity`; its exact original member name is still not recovered. The yaw helper's special handling for `ACT_STRAFE_LEFT` and `ACT_STRAFE_RIGHT` is consistent with selecting a facing direction while the monster is strafing. Keep the raw offset in the port until the custom member's declaration or save metadata identifies its name.
+
+
+## 18. Save-table offsets: authoritative member mapping
+
+The original class save table near VA `0x100de220` stores each custom member's type, name pointer, byte offset, and element count. Reading those descriptors directly confirms the following offsets (the names preserve the binary's spelling):
+
+| Member | Save-table type | Offset | Count |
+|---|---:|---:|---:|
+| `m_flDiviation` | `FIELD_FLOAT` (0) | `0x2cc` | 1 |
+| `m_flNextJump` | `FIELD_TIME` (15) | `0x2d0` | 1 |
+| `m_vecJumpVelocity` | `FIELD_VECTOR` (7) | `0x2d4` | 1 |
+| `m_iTargetRanderamt` | `FIELD_INTEGER` (10) | `0x2f4` | 1 |
+| `m_iFrustration` | `FIELD_INTEGER` (10) | `0x2f8` | 1 |
+
+This is the authoritative mapping for the named saved members and supersedes any earlier offset inferred only from code use. In particular, `this + 0x25c` is read as a vector by `RunTask(0x5e)`, but it is not the save-table member `m_vecJumpVelocity`; its own symbolic name remains unknown. The launch vector at `this + 0x2d4` is the one populated by the two range-check methods and consumed by `StartTask` task ID 3.
+
+The `0x5b` branch described above is inside a different method entry (`RVA 0x24030`), not the Fast Zombie's `RunTask` override (`RVA 0x32770`). The Fast Zombie schedule data does contain raw task ID `0x5b`, but the available evidence does not establish that the unrelated method owns its dispatch for this class. Keep the task's symbolic name and class-specific implementation unresolved.
