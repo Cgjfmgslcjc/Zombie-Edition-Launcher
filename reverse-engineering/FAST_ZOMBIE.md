@@ -108,14 +108,18 @@ The exact meaning of every threshold and custom condition bit is still being
 mapped. The Android port should not replace these checks with a simple
 distance-only jump condition.
 
-## 5. Animation events and custom AI hooks
+## 5. Task handlers and custom AI hooks
 
-The disassembly contains separate event handlers around RVAs
-`0x00032730` and `0x00032770`. They recognize event values
-`0x25`, `0x26`, and `0x5e`. One handler updates monster activity/state
-for the claw event; the other consumes the previously calculated jump vector
-and applies the leap-related movement operation. The remaining event behavior
-and the exact SDK virtual-slot mapping are still being resolved.
+The disassembly contains separate task handlers around RVAs
+`0x00032730` and `0x00032770` (the task argument begins with its integer task
+ID). The first recognizes task IDs `0x25` and `0x5e`, updates monster
+activity/state for the first case, and handles the custom task separately.
+The second recognizes `0x26` and `0x5e`; its custom path consumes the stored
+`m_vecJumpVelocity` and applies the leap-related movement operation. Both
+handlers fall back to their base implementations for unrecognized task IDs.
+The custom task ID `0x5e` is also present in the `FZombieJumpAttack` schedule.
+The exact symbolic name of that custom task is not present in the recovered
+string table.
 
 A further custom routine begins at RVA `0x000325F0`. It first calls a base
 monster routine and then updates fast-zombie-specific state, including a
@@ -157,12 +161,12 @@ The schedule table pointers can now be matched to their embedded names:
 | `0x100de2e0` | `FZombieExposed` |
 | `0x100de338` | `FZombieTakeCoverFromEnemy` |
 | `0x100de398` | `FZombieTakeCoverFromEnemy2` |
-| `0x100de3e8` | `FZombieHide` |
-| `0x100de420` | `FZombieHunt` |
-| `0x100de450` | `FZombieJump` |
-| `0x100de480` | `FZombieJumpAttack` |
-| `0x100de4a8` | `FZombieJumpLand` |
-| `0x100de510` | `FZombieTakeCoverFromBestSound` |
+| `0x100de3e8` | `FZombieTakeCoverFromBestSound` |
+| `0x100de420` | `FZombieHide` |
+| `0x100de450` | `FZombieHunt` |
+| `0x100de480` | `FZombieJump` |
+| `0x100de4a8` | `FZombieJumpAttack` |
+| `0x100de510` | `FZombieJumpLand` |
 
 This maps all ten embedded custom schedule names to concrete schedule tables.
 
@@ -178,3 +182,18 @@ The following custom-member offsets are directly used by the recovered routines:
 The range-check routines also write a separate vector at `this + 0x2d4`;
 its exact member identity is not yet established, so it is deliberately not
 aliased to `m_vecJumpVelocity` in the port notes.
+
+The task-list lengths recovered from the ten schedule structures are:
+
+| Schedule | Task count |
+|---|---:|
+| `FZombieFail` | 4 |
+| `FZombieExposed` | 4 |
+| `FZombieTakeCoverFromEnemy` | 8 |
+| `FZombieTakeCoverFromEnemy2` | 9 |
+| `FZombieTakeCoverFromBestSound` | 7 |
+| `FZombieHide` | 4 |
+| `FZombieHunt` | 3 |
+| `FZombieJump` | 3 |
+| `FZombieJumpAttack` | 2 |
+| `FZombieJumpLand` | 10 |
