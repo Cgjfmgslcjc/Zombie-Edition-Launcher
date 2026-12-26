@@ -35,7 +35,7 @@ spawn-time conversion callbacks. The registered custom classnames are:
   `models/scientist.mdl`, 3-second first stage, source skin 2/body 4,
   resulting body 0.
 
-These entities begin conversion during Spawn; they do not use Killed hooks.
+These entities begin conversion during Spawn; they do not use Killed hooks. Their recovered Classify results are also preserved: Barney and both grunt variants return `CLASS_HUMAN_PASSIVE`, while Scientist returns `CLASS_NONE`.
 Spawn applies the model, source hull, red blood color, health, and recovered
 skin/body values. Mutate applies the observed 32×32×36 bounds, continuation
 sentence, dead state, and immobility, then waits 30 seconds. Create uses the
@@ -44,7 +44,7 @@ sequence 19, and Scientist-specific effects/framerate values after spawn,
 then removes the source NPC. The Barney helmet-creation helper and additional
 Grunt/Scientist initialization calls are still being reverse-engineered.
 
-The original activity writes are mapped to `m_Activity`: Spawn uses
+The original `Classify` virtual is implemented per variant (`CLASS_HUMAN_PASSIVE` for Barney/Grunts, `CLASS_NONE` for Scientist). The original activity writes are mapped to `m_Activity`: Spawn uses
 `ACT_RESET` and Mutate uses `ACT_LEAP`. Grunt and Scientist Spawn also reset
 `m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`. The original
 `newEntity + 0x18 = 6` write in the Barney/Scientist Create branches and the
