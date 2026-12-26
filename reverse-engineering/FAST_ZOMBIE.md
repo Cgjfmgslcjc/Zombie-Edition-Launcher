@@ -1970,8 +1970,8 @@ Base StartTask task `0x13` calls
   `this+0x238 = 4`.
 - If task-failed is clear, mark the task complete.
 
-So the landing route selects one of two custom movement/activity modes
-depending on whether the model actually supports the flight activity.
+So the landing route selects WALK or RUN as its custom movement/activity
+mode depending on whether the model actually supports the RUN activity.
 This is not an arbitrary numeric mode choice.
 
 ### Landing task 0x1f / helper 0x85380
@@ -1991,3 +1991,19 @@ sequence, the helper leaves the current ideal activity unchanged.
 This resolves the raw activity values `0x10` and `0x0f` in section
 39 and explains the landing schedule's final turn toward the stored
 target vector.
+
+
+### Correction to section 58: task 0x13 checks ACT_RUN, not ACT_FLY
+
+The portable HLSDK activity enum was re-counted from its zero-based
+definition:
+- `ACT_WALK = 3`
+- `ACT_RUN = 4`
+- `ACT_FLY = 5`
+
+Therefore `LookupActivity(4)` in task `0x13` checks for `ACT_RUN`.
+The mode selection is:
+- no RUN sequence: `this+0x238 = 3` (`ACT_WALK`);
+- RUN sequence available: `this+0x238 = 4` (`ACT_RUN`).
+
+The previous sentence identifying value 4 as ACT_FLY is withdrawn.
