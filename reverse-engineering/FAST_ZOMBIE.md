@@ -1311,3 +1311,91 @@ Do not label `0x3b`, `0x59`, or `0x5a` using current SDK enum names.
 
 The landing schedule's final `0x3d,22` overwrites the failure schedule
 with type 22 after the preceding landing tasks have run.
+
+
+## 37. Landing task 0x5b is a wait-for-custom-route completion gate
+
+The base `RunTask` branch for raw task ID `0x5b` at RVA
+`0x8509D` can now be described precisely:
+
+1. If `this+0x220` is nonzero, return without completing the task.
+2. Otherwise, if `COND_TASK_FAILED` (`0x40000000`) is clear, write
+   `TASKSTATUS_COMPLETE = 4` to `this+0x194`.
+3. Call helper `0x574F0` to clear the custom movement state.
+
+Helper `0x574F0` calls `0x57520`, which clears `this+0x1ac` and
+`this+0x224`; it then clears `this+0x220`, clears bit `0x20` in
+`this+0x254`, and sets `this+0x238 = 1`.
+
+The state setup helper family confirms that `+0x220` represents an
+active custom movement/route operation:
+- `0x57760` stores its first argument in `+0x238`, second argument
+  in `+0x228`, sets `+0x220 = 1`, then calls `0x57560`.
+- `0x57790` stores mode/state in `+0x238`, flags in `+0x228`,
+  sets `+0x220 = 0x20`, copies a supplied destination vector to
+  `+0x22c`, then calls `0x57560`.
+- `0x57530` checks the current custom route entry using
+  `+0x224` and the route array rooted at `+0x1ac`; it reports
+  unavailable/completed when there is no active entry or no active
+  movement state.
+
+Thus task `0x5b` is a completion wait for the custom movement/route
+operation, not an ordinary animation task. Its exact original enum
+name remains unknown, but its behavior is established.
+
+## 38. Landing task 0x49 starts a custom movement operation
+
+Base StartTask task `0x49` dispatches to RVA `0x85A14`. The branch:
+
+1. Resolves the target handle at `this+0x114`.
+2. Reads the target origin and computes planar distance from the
+   monster's current origin.
+3. Compares that distance with the task's `flData` and a fixed
+   threshold; if the test fails, it follows the failure/condition path
+   at RVA `0x85490`.
+4. Copies the target's three-dimensional origin into
+   `this+0x22c`.
+5. Calls helper `0x57760(this, 3, 0x40000000)`.
+
+Helper `0x57760` sets:
+- `this+0x238 = 3` (custom movement mode/state);
+- `this+0x228 = 0x40000000` (associated flags);
+- `this+0x220 = 1` (operation active);
+- then calls `0x57560` to initialize/process the custom route.
+
+The helper's own writes prove that task `0x49` starts a custom
+movement operation toward the copied target point. The precise meaning
+of the distance threshold and the route mode's symbolic name are not
+yet established.
+
+## 39. Landing task 0x1f aims at the stored target vector and chooses a turn activity
+
+Base StartTask task `0x1f` dispatches to RVA `0x85966`. It copies
+`this+0x25c..0x264` to a temporary vector, calls `0x5A770` to update
+ideal yaw, then calls helper `0x85380`.
+
+Helper `0x85380`:
+- calls `0x5A880` to calculate the angular difference between current
+  yaw and ideal yaw;
+- compares the result with fixed angle thresholds;
+- calls helper `0x5410` with activity-like values `0x10` or `0x0f`;
+- when the helper succeeds, writes the selected value to
+  `this+0x184` (`m_IdealActivity`).
+
+This is an aim/turn preparation task using the Fast Zombie's stored
+target vector. It does not itself launch a jump or set velocity.
+The exact symbolic task enum for raw `0x1f` remains unresolved.
+
+### Landing schedule implications
+
+The previously opaque tail of `FZombieJumpLand` now has a coherent
+behavioral sequence:
+- task `0x49` starts a custom route/movement operation toward a target
+  point;
+- task `0x5b` waits until that custom operation is no longer active,
+  then clears its route state;
+- task `0x1f` updates ideal yaw toward the stored target vector and
+  chooses an appropriate turn activity.
+
+The schedule still includes other tasks and a final failure-schedule
+override; those remain independently preserved as raw IDs.
