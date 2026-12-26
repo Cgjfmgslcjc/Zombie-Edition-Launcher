@@ -1264,3 +1264,50 @@ schedule's first task `(0x3d,45)` therefore installs failure schedule
 are still being mapped individually; do not assign guessed symbolic
 names to `0x3b`, `0x59`, `0x49`, `0x13`, `0x5a`, `0x5b`,
 or `0x1f`.
+
+
+## 36. First landing-schedule task IDs mapped to their base StartTask effects
+
+The base `StartTask` jump table at RVA `0x853F0` was indexed using
+the original task IDs from `FZombieJumpLand`. The following effects are
+directly visible in the selected branches:
+
+| JumpLand task | Data | Base StartTask target | Confirmed effect |
+|---|---:|---:|---|
+| `0x3d` | 45 | `0x864D5` | Converts data to integer and stores it in `this+0x294` (failure schedule type) |
+| `0x3b` | 1 | `0x85C48` | Converts data to integer and stores it in `this+0x184` (ideal activity) |
+| `0x59` | `-2147483648.0` | `0x8547A` | Converts data to an integer bit mask and ORs it into `this+0x254` |
+| `0x5a` | `-2147483648.0` | `0x8549F` | Converts data to an integer bit mask and clears those bits from `this+0x254` |
+
+The paired `0x59` / `0x5a` operations set and then clear the same
+bit-mask value in the custom member at `this+0x254`. For the supplied
+data, the float-to-int helper is asked to convert the signed
+`-2147483648.0` sentinel; the resulting machine-level mask should be
+preserved exactly rather than replaced with a guessed named condition.
+
+The base StartTask dispatch table is version-specific: these raw IDs do
+not line up reliably with the current portable SDK's shared-task enum.
+Do not label `0x3b`, `0x59`, or `0x5a` using current SDK enum names.
+
+### Remaining JumpLand tasks
+
+- `0x49` (data 0): resolves the current target handle, queries target
+  virtual methods at vtable byte offsets `+0x1b8` and `+0x1b0`,
+  passes target/monster origin vectors to helper `0x5B780`, and sets
+  `this+0x17c` to current time plus task data when the helper succeeds.
+  Exact symbolic task name remains unknown.
+- `0x13` (data 0): calls helper `0x05410` with value 4, updates
+  `this+0x238` to 4 or 3 according to its return, and may mark task
+  status `this+0x194 = 4` when the task-failure bit is clear.
+- `0x1f` (data 0): enters the base StartTask branch at RVA `0x85966`,
+  which uses the monster's stored vector at `this+0x25c` and continues
+  through shared target/route helpers. Its exact symbolic task name
+  remains unresolved.
+- `0x5b` (data 0): is outside the base StartTask dispatch range
+  (`0x01..0x5a`). Its execution in the landing schedule therefore
+  relies on the engine's task dispatch/failure behavior or an alternate
+  path; do not assume it is handled by base StartTask. Its base
+  RunTask branch at RVA `0x8509D` is separately confirmed.
+
+The landing schedule's final `0x3d,22` overwrites the failure schedule
+with type 22 after the preceding landing tasks have run.
