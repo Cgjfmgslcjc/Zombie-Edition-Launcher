@@ -594,3 +594,39 @@ must explain how this stored task ID is handled, because the Fast Zombie
 `0x3d` to `0x5AB50`, whose inspected dispatch does not contain a case
 for `0x3d`. No task-ID remapping has been observed yet. Do not silently
 replace `0x3d` with a guessed portable-HLSDK task constant.
+
+
+## 22. Corrected virtual-method mapping: StartTask and HandleAnimEvent were swapped
+
+A re-check of the call targets and diagnostic strings exposed an important
+method-label error in the earlier vtable analysis.
+
+- Fast Zombie RVA `0x31D30` calls RVA `0x5AB50` for unhandled IDs.
+  The latter prints the literal diagnostic
+  `"Unhandled animation event %d for %s\n"`. Therefore `0x31D30`
+  is the Fast Zombie's `HandleAnimEvent` override, and `0x5AB50`
+  is the base animation-event handler—not base `StartTask`.
+- Fast Zombie RVA `0x32730` handles task-like IDs `0x25` and `0x5e`,
+  and delegates other IDs to RVA `0x853F0`. The latter is the base
+  task-start dispatcher, so `0x32730` is `StartTask`.
+- Fast Zombie RVA `0x32770` handles IDs `0x26` and `0x5e`, and
+  delegates other IDs to RVA `0x84D50`, the base task-run dispatcher.
+  Thus `0x32770` is `RunTask`.
+
+This corrects the earlier labels in the vtable notes:
+`StartTask = 0x32730`, `RunTask = 0x32770`,
+`HandleAnimEvent = 0x31D30`.
+The previously reported RVA `0x31D30` cases 1, 2, and 3 are animation
+events, not StartTask task IDs. Its left/right slash traces therefore
+belong to the animation-event path.
+
+### Consequence for FZombieJumpAttack task 0x3d
+
+The apparent dispatch contradiction is resolved: `0x3d` is passed by
+Fast Zombie `StartTask` at RVA `0x32730` to base StartTask RVA
+`0x853F0`, whose dispatch table covers task IDs 1 through `0x5a`.
+The prior claim that `0x3d` fell into the default diagnostic branch
+of `0x5AB50` was based on the swapped method labels and is withdrawn.
+
+The exact base StartTask jump-table target for task `0x3d` still needs
+to be decoded to identify what the `48.0` parameter does.
