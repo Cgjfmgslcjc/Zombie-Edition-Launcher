@@ -264,3 +264,53 @@ The custom StartTask branches confirm the following:
 These are separate attack paths and should remain separate in a native
 implementation; do not collapse the two one-slash variants into one
 attack without preserving their opposite lateral punch reactions.
+
+
+## Headcrab throw path — helper RVA 0xA9F30
+
+The special event path calls helper `0xA9F30`. Its behavior is now
+identified from the entity classname passed to the engine:
+
+1. Return immediately if `this+0x348` is already nonzero.
+2. Set `this+0x348 = 1` and clear `this+0x2C0`.
+3. Read the Zombie's origin and build a spawn point just above/
+   forward of the Zombie.
+4. Create an entity with classname `monster_headcrab`.
+5. Generate a launch velocity using three engine random-float calls:
+   - X component: 200–300;
+   - Y component: -100–100;
+   - Z component: -100–100.
+6. Copy the generated vector to the new entity's `pev->velocity`.
+
+This establishes a one-shot headcrab launch action. The guard at
+`this+0x348` prevents the same Zombie from repeatedly spawning
+headcrabs through this path. The animation event's precise model-side
+label is still unknown, but the runtime effect is confirmed.
+
+The preceding helper `0xA8370` prepares an additional custom entity/
+effect from a skill-data-derived vector and sets `this+0x35C` to
+`0xC0000000` after success. Its constructed object's exact class
+and purpose are still unresolved; do not merge it with the confirmed
+`monster_headcrab` creation in `0xA9F30`.
+
+## Nade-mode attack sound selection
+
+The sound helper at RVA `0xA9120` selects between two attack sound
+tables according to `this+0x354`:
+
+- `this+0x354 != 0`: choose from
+  `zombie/zo_nade_attack1.wav` and
+  `zombie/zo_nade_attack2.wav`.
+- `this+0x354 == 0`: choose from
+  `zombie/zo_attack1.wav` and
+  `zombie/zo_attack2.wav`.
+
+The sound helper at RVA `0xA91C0` selects from
+`zombie/zombie_nade_arm1.wav` through
+`zombie_nade_arm3.wav`. StartTask task 10 sets
+`this+0x35C = 1.0` and calls this helper, linking that task to the
+nade-arming sound path.
+
+This confirms that the normal Zombie has a distinct nade-mode attack
+sound set. The exact gameplay meaning of the `+0x354` mode flag and
+the full sequence leading into it are still being traced.
