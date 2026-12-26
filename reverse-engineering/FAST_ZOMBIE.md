@@ -1844,3 +1844,60 @@ The callback indices match `enginefuncs_t` in
 `FWGS/hlsdk-portable/engine/eiface.h`, and
 `WALKMOVE_CHECKONLY = 2` matches
 `FWGS/hlsdk-portable/common/const.h`.
+
+
+## 54. JumpLand route mode 1 copies the entity goal chain into route records
+
+The mode-1 branch of route initializer RVA `0x57560` (selected when
+`this+0x220 == 1`) has now been traced:
+
+1. Read the first linked goal entity from `this+0x08`.
+2. For each entity, up to eight records:
+   - copy its `pev->origin` (pev `+0x08..+0x10`) into the route
+     record's first 12 bytes at `this+0x1a0 + index*0x10`;
+   - initialize the record flags DWORD at `+0x1ac + index*0x10`
+     to `0x10`;
+   - call that entity's virtual method at vtable byte offset
+     `+0xcc` to obtain the next linked goal entity;
+   - if there is no next entity, set bit `0x80` in the current
+     record's flags to mark the terminal entry.
+3. Stop when the chain ends or eight records have been copied.
+
+The object member at `this+0x08` is the CBaseEntity goal-entity
+pointer (`m_pGoalEnt`) in the portable HLSDK base layout. The
+`+0xcc` virtual method is confirmed as the chain-advance operation
+because its return value becomes the next entity pointer; its exact
+symbolic method name is not yet proven.
+
+### Consequence for the landing task 0x49
+
+Task `0x49` calls `0x57760(this, 3, 0x40000000)`, which selects
+route mode 1 and invokes `0x57560`. The route used by the landing
+schedule is therefore not generated from arbitrary world navigation
+nodes at this point: it copies an already-established linked goal
+entity chain into the custom 8-entry route buffer.
+
+The movement executor then consumes those copied positions, tests each
+segment with `pfnWalkMove(..., WALKMOVE_CHECKONLY)`, and advances
+along accepted segments using `pfnMoveToOrigin`.
+
+## 55. Route progress advances the linked goal chain at waypoint boundaries
+
+Helper RVA `0x588E0`, called by the route movement executor after
+a movement slice, checks the current route record's flags at
+`this+0x1ac + index*0x10`.
+
+When the current record's base type (after masking terminal bit
+`0x80`) is `0x10`, it advances the linked goal entity pointer:
+- reads `this+0x08` (`m_pGoalEnt`);
+- calls that entity's vtable method at byte offset `+0xcc`;
+- stores the returned next entity back into `this+0x08`.
+
+It then evaluates the current and following route-record flags,
+updates the current route index `this+0x224`, and updates the movement
+deadline `this+0x17c` when an accepted route segment has a timing
+entry.
+
+This confirms that the custom route buffer is a cached copy of a live
+goal-entity chain, and that the chain pointer and route index advance
+together as the monster progresses through the landing route.
