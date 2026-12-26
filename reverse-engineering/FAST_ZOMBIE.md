@@ -2574,3 +2574,85 @@ setting a failure schedule under the portable enum.
 
 Do not implement the earlier schedule behavior summaries until the
 original task dispatcher and task completion paths are reconciled.
+
+
+## 70. Critical correction: RVA 0x853F0 is HandleAnimEvent, not StartTask or RunTask
+
+A fresh control-flow check against both class vtables and call sites
+establishes that RVA `0x853F0` is the common
+`CBaseMonster::HandleAnimEvent(MonsterEvent_t*)` implementation.
+
+Evidence:
+- Fast Zombie's `HandleAnimEvent` override at RVA `0x32730`
+  delegates unhandled model events to `0x853F0`.
+- Normal Zombie's `HandleAnimEvent` override at RVA `0xA8A30`
+  also delegates unhandled model events to `0x853F0`.
+- The function reads the first DWORD of the supplied
+  `MonsterEvent_t` as an event number and dispatches values 1 through
+  `0x5b` through an event jump table at `0x10086528`.
+
+This means the earlier sections that interpreted branches inside
+`0x853F0` (including RVAs `0x8509D`, `0x85552`,
+`0x85588`, `0x85662`, and `0x85754`) as StartTask or RunTask
+handlers were incorrect. Those addresses are animation-event handlers.
+
+### Withdrawn task interpretations
+
+The following previous claims are withdrawn:
+- Section 60's claim that the `0x49` schedule task is handled by
+  the branch at `0x85A14` and starts the linked-goal route.
+- Section 62's claim that `FZombieJump` task `0x3c` installs
+  schedule type 47 and automatically transitions to
+  `FZombieJumpAttack`.
+- Section 63's mapping of `0x3d` entries to failure-schedule
+  transitions.
+- Section 64's attribution of `0x3d` and `0x3c` branches to
+  failure and schedule switching.
+- Sections 65–68's attribution of branches at `0x85662` and
+  `0x85754` to schedule tasks `0x4b` and `0x47`.
+- The previous identification of the base handler at RVA
+  `0x8509D` as `CBaseMonster::RunTask(0x5b)`. It is animation
+  event `0x5b` in the common HandleAnimEvent jump table.
+
+The observed route/navigation code at those addresses is real, but
+its trigger is a model animation event, not the similarly numbered
+schedule task. Keep the event ID and task ID namespaces separate.
+
+### What remains valid
+
+- The raw custom schedule descriptors and task arrays previously
+  extracted remain valid.
+- Fast Zombie's own `RunTask` override at RVA `0x32770`
+  still explicitly special-cases task IDs `0x26` and `0x5e`.
+- Fast Zombie's own `HandleAnimEvent` override at RVA
+  `0x32730` still has its separate custom event `0x5e` branch.
+- The common HandleAnimEvent event `0x5b` and the schedule task
+  `0x5b` are separate uses of the same numeric value.
+- The route helpers `0x57560`, `0x57800`, `0x24A50`,
+  `0x574F0`, and the engine movement calls remain valid findings;
+  only the previous attribution of their callers to schedule-task
+  IDs is withdrawn.
+
+## 71. Verify Fast Zombie model events before attributing common event paths
+
+The original `models/fastzombie.mdl` (GoldSrc MDL v10) contains
+11 sequences. Its event table contains only these event IDs:
+
+| Sequence | Model label | Event IDs |
+|---:|---|---|
+| 2 | `attack_left` | `0x01` |
+| 3 | `attack_right` | `0x02` |
+| 4 | `death_during_run` | `0x7d1` |
+| 5 | `die_backwards` | `0x7d1` |
+| 6 | `die_simple` | `0x7d1` |
+| 7 | `jump1` | `0x03` |
+
+No sequence in this model emits common animation events `0x47`,
+`0x4b`, or `0x5b`. Therefore those common event branches cannot
+be assumed to be part of Fast Zombie's normal model-driven behavior.
+Their call source would need separate proof (e.g. scripted event
+dispatch or another model).
+
+This model-event audit also reinforces that the custom event `0x5e`
+handled by Fast Zombie's override is not present in this model's
+embedded event list; its invocation source remains unresolved.
