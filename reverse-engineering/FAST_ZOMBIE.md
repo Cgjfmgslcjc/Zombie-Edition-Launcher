@@ -1947,3 +1947,47 @@ goal chain being used for path-track navigation, but the exact runtime
 class of every node in the Fast Zombie's `m_pGoalEnt` chain has not
 yet been proven. Keep the implementation based on the observed
 linked-entity interface rather than hardcoding only `path_track`.
+
+
+## 58. Identify activity lookup and the exact landing turn choices
+
+Helper RVA `0x5410` is the original model-activity lookup routine.
+It calls engine `pfnGetModelPtr` (enginefuncs offset `0x128`,
+table address `0x100F1848`) and then helper `0x5A70`, which scans
+the model's sequence/activity table and returns a matching sequence
+index or `-1`.
+
+This identifies two previously raw activity-selection paths:
+
+### Landing task 0x13
+
+Base StartTask task `0x13` calls
+`LookupActivity(ACT_FLY = 4)`.
+
+- If the model has no ACT_FLY sequence (`-1`), set custom mode
+  `this+0x238 = 3`.
+- If the model has ACT_FLY, set custom mode
+  `this+0x238 = 4`.
+- If task-failed is clear, mark the task complete.
+
+So the landing route selects one of two custom movement/activity modes
+depending on whether the model actually supports the flight activity.
+This is not an arbitrary numeric mode choice.
+
+### Landing task 0x1f / helper 0x85380
+
+Helper `0x85380` obtains the yaw difference from helper `0x5A880`
+and selects a turn activity only when the difference reaches 45 degrees:
+
+- yaw difference <= -45 degrees: look up `ACT_TURN_RIGHT = 16`;
+- yaw difference >= +45 degrees: look up `ACT_TURN_LEFT = 15`;
+- between -45 and +45 degrees: do not replace the current ideal
+  activity through this helper.
+
+If the model has the selected activity sequence, its activity ID is
+written to `this+0x184` (`m_IdealActivity`). If the model lacks the
+sequence, the helper leaves the current ideal activity unchanged.
+
+This resolves the raw activity values `0x10` and `0x0f` in section
+39 and explains the landing schedule's final turn toward the stored
+target vector.
