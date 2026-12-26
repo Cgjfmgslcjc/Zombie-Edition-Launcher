@@ -493,3 +493,37 @@ The original class save table near VA `0x100de220` stores each custom member's t
 This is the authoritative mapping for the named saved members and supersedes any earlier offset inferred only from code use. In particular, `this + 0x25c` is read as a vector by `RunTask(0x5e)`, but it is not the save-table member `m_vecJumpVelocity`; its own symbolic name remains unknown. The launch vector at `this + 0x2d4` is the one populated by the two range-check methods and consumed by `StartTask` task ID 3.
 
 The `0x5b` task in Fast Zombie schedules is dispatched by the original base `CBaseMonster::RunTask` implementation after the Fast Zombie override falls through. The separate method at RVA `0x24030` is unrelated and must not be used to infer the Fast Zombie task's behavior.
+
+
+## 19. Producer of the separate target vector at +0x25c
+
+A cross-reference pass found a routine at RVA `0x00020D80` that writes the
+three-component vector at `this + 0x25c`. This is separate from the Fast
+Zombie's range-check launch vector `m_vecJumpVelocity` at `+0x2d4`.
+
+The relevant path is:
+
+1. The routine validates the monster's current health/state and invokes a
+   virtual eligibility check at vtable offset `+0x88`.
+2. It reads the enemy handle at `this + 0x100`. When an enemy is present,
+   it obtains an enemy target point through a virtual call at vtable offset
+   `+0xEC` and builds a target point from that result.
+3. In the alternate branch it constructs a target point from the enemy's
+   origin plus a fixed, gravity-scaled offset.
+4. It writes the resulting three floats to `this + 0x25c`, then passes
+   that vector to helper RVA `0x0005A770`, which derives
+   `pev->ideal_yaw`.
+5. It compares the resulting angular/dot value against two constants and
+   sets condition bits `0x100` and/or `0x200` in `this + 0xfc`.
+
+This identifies a real producer for the target/direction vector used by
+Fast Zombie `RunTask(0x5e)`: the vector is not the launch velocity and is
+not synthesized by the `0x5e` task itself. However, the current cross-
+references do not yet prove that RVA `0x20D80` is invoked on the Fast Zombie
+instance in the exact `FZombieJumpAttack` path. Treat the producer/consumer
+relationship as a strong candidate pending call-chain confirmation, rather
+than hardwiring it into the port.
+
+The first task in `FZombieJumpAttack` remains raw ID `0x3d` with
+`flData = 48.0`. Its original base-task dispatch still needs to be mapped;
+the portable SDK's numeric task enum is not a safe substitute.
