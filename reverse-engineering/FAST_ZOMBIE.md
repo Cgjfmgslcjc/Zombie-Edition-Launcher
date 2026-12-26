@@ -291,3 +291,41 @@ Additional entry gates recovered from the two functions:
 The launch cooldown is **3.0 seconds**, not 2.125 seconds. This value is
 read as a double at `0x100bade0` and added directly to global engine time
 in `StartTask` task 3.
+
+
+## 12. Schedule task IDs matched against the portable HLSDK enum
+
+The task IDs stored in the original schedule tables were compared with the
+shared task enum in `FWGS/hlsdk-portable/dlls/schedule.h`. The common entries
+line up numerically, including `TASK_WAIT_FOR_MOVEMENT = 0x59` and
+`LAST_COMMON_TASK = 0x5a`. This provides a reliable mapping for the shared
+tasks, while values at and above `0x5a` must be treated as the fast-zombie
+class's extension range rather than assigned stock meanings.
+
+| Raw ID | Shared enum mapping |
+|---:|---|
+| `0x01` | `TASK_WAIT` |
+| `0x02` | `TASK_WAIT_FACE_ENEMY` |
+| `0x08` | `TASK_GET_PATH_TO_ENEMY` |
+| `0x13` | `TASK_WALK_PATH` |
+| `0x1f` | `TASK_FACE_HINTNODE` |
+| `0x24` | `TASK_MELEE_ATTACK1` |
+| `0x26` | `TASK_RELOAD` |
+| `0x3b` | `TASK_SET_FAIL_SCHEDULE` |
+| `0x3c` | `TASK_CLEAR_FAIL_SCHEDULE` |
+| `0x3d` | `TASK_PLAY_SEQUENCE` |
+| `0x3f` | `TASK_PLAY_SEQUENCE_FACE_TARGET` |
+| `0x46` | `TASK_FIND_LATERAL_COVER_FROM_ENEMY` |
+| `0x47` | `TASK_FIND_NODE_COVER_FROM_ENEMY` |
+| `0x49` | `TASK_FIND_FAR_NODE_COVER_FROM_ENEMY` |
+| `0x56` | `TASK_TURN_RIGHT` |
+| `0x57` | `TASK_REMEMBER` |
+| `0x59` | `TASK_WAIT_FOR_MOVEMENT` |
+
+The original schedule tables also use `0x5a`, `0x5b`, and `0x5e`.
+These are not shared tasks: `0x5a` is the shared enum boundary
+(`LAST_COMMON_TASK`), and `0x5b` and `0x5e` are beyond it. Their
+class-specific symbolic names and handlers still need to be recovered from
+the fast-zombie task dispatch. In particular, the custom `0x5e` task is
+handled by the fast-zombie `RunTask` override and appears in
+`FZombieJumpAttack`; it must not be substituted with a stock task.
