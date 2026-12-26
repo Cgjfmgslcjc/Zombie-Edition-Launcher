@@ -11,8 +11,8 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f, 8.0f);
-        SetBodygroup(1, 1);
         SetBodygroup(2, 2);
+        SetBodygroup(1, 1);
         SetSourceSkinAndBody();
         BeginZombieConversion();
     }
