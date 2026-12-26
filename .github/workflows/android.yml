@@ -1,15 +1,8 @@
 name: Android launcher
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'app/**'
-      - 'native/**'
-      - 'settings.gradle.kts'
-      - 'build.gradle.kts'
-      - 'gradle.properties'
-      - '.github/workflows/android.yml'
+  # APK builds are intentionally manual while the port is incomplete.
+  # Re-enable push builds only after the complete gameplay port is ready.
 permissions:
   contents: read
 concurrency:
