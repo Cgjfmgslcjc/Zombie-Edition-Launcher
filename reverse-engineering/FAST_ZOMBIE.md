@@ -1060,3 +1060,72 @@ layout is matched, describe both as writes to raw pev offset `+0x108`.
 
 The save-table type remains `FIELD_VECTOR`; do not collapse the field
 to a boolean or redirect it to pev velocity.
+
+
+## 32. Exact entvars_t offset mapping: restore the velocity interpretation
+
+The previous sections 28–31 incorrectly mapped the GoldSrc pev offsets.
+This was caused by shifting the vector-field offsets by 0x0c. The
+portable HLSDK `engine/progdefs.h` `entvars_t` declaration was checked
+field-by-field, and the observed Zombie Edition writes independently
+match its layout:
+
+| pev offset | entvars_t field | Validation in this DLL |
+|---:|---|---|
+| `+0x08` | `origin.x` | Think writes candidate X |
+| `+0x0c` | `origin.y` | Think writes candidate Y |
+| `+0x20` | `velocity.x` | StartTask(3) copies the jump vector here |
+| `+0x2c` | `basevelocity.x` | Think copies a global vector here |
+| `+0x68` | `punchangle.x` | slash event applies hit reaction |
+| `+0x70` | `punchangle.z` | slash event applies hit reaction |
+| `+0x108` | `movetype` | Spawn writes 3; StartTask(3) writes 6; Think writes 5 |
+| `+0x10c` | `solid` | Spawn writes 3 (`SOLID_SLIDEBOX`) |
+| `+0x1a4` | `flags` | code tests/clears `FL_ONGROUND` |
+
+This mapping also matches the original Spawn code: it writes `3` to
+pev `movetype` (MOVETYPE_WALK) only if interpreted by raw value, and
+writes `3` to pev `solid` at the adjacent offset. The known monster
+Spawn setup separately establishes its intended STEP movement; the
+exact instruction ordering should be retained when implementing.
+
+### Correct StartTask(3) behavior
+
+Fast Zombie `StartTask` RVA `0x32730`, task ID 3:
+1. Calls helper `0xA05E0` with pev angles at `+0x50`.
+2. Writes `6` to pev `movetype` (`+0x108`), i.e. `MOVETYPE_TOSS`
+   under the HLSDK constants.
+3. Clears `FL_ONGROUND` in pev flags at `+0x1a4`.
+4. Copies all 12 bytes of `this+0x2d4..0x2dc` to pev velocity
+   `+0x20..+0x28`.
+5. Sets `m_flNextJump = current time + 3.0`.
+
+Thus the original does copy `m_vecJumpVelocity` into `pev->velocity`.
+The withdrawal in sections 29 and 31 was incorrect and is superseded.
+
+### Correct Think candidate mutation
+
+In Think RVA `0xA0B0`, the accepted candidate entity is modified as
+follows:
+- `pev+0x108 = 5`: `MOVETYPE_FLY`.
+- `pev+0x20..+0x28`: copied from global vector at
+  `0x100F16F0..0x100F16F8` (candidate velocity).
+- `pev+0x2c..+0x34`: copied from the same global vector
+  (candidate basevelocity).
+- `pev+0x08` and `pev+0x0c`: candidate origin X/Y are replaced with
+  the Fast Zombie's origin X/Y. This path does not write candidate Z.
+
+The earlier claims that `pev+0x20` is `oldorigin`,
+`pev+0x2c` is `velocity`, or `pev+0x108` is a mins component are
+withdrawn. Section 31's claim that StartTask(3) does not set velocity
+is also withdrawn.
+
+### Meaning of the +0x2d4 state test
+
+The save table and both range-check methods establish
+`this+0x2d4..+0x2dc` as a 12-byte vector. Think checks its first
+component for nonzero as a readiness gate, and some no-candidate paths
+write only that first component to 0 or 1. Successful range checks then
+replace the entire vector with the calculated jump vector. This is
+consistent with a vector whose first component is also used as a
+boolean-like validity marker at certain points in the AI lifecycle; it
+does not justify changing the field's type to bool.
