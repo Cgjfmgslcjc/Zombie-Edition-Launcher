@@ -219,23 +219,25 @@ and 3; other values are passed to the base `StartTask`.
 
 | Task ID | Embedded sentence | Confirmed operations |
 |---:|---|---|
-| 1 | `"Slash left!\\n"` | Emits the sentence, obtains a target through the shared helper path, and writes the target's entity-variable fields at offsets `+0x70` and `+0x68` to `-18.0` and `5.0` respectively before continuing through the common attack-task completion path. |
-| 2 | `"Slash right!\\n"` | Emits the sentence, uses the same target/helper path, and writes those fields to `18.0` and `5.0` respectively before the common completion path. |
+| 1 | `"Slash left!\\n"` | Performs a 70-unit hull attack using slash damage `int(skillDataValue + 10.0)`. If the victim has `FL_MONSTER` or `FL_CLIENT`, applies punch angles `z=+18, x=5` and adds `gpGlobals->v_right * 100` to victim velocity. |
+| 2 | `"Slash right!\\n"` | Performs the same 70-unit hull attack and damage calculation. If the victim has `FL_MONSTER` or `FL_CLIENT`, applies punch angles `z=-18, x=5` and subtracts `gpGlobals->v_right * 100` from victim velocity. |
 | 3 | no slash sentence | Calls the position helper with the entity origin plus `0x50`, sets `MOVETYPE_FLY`, clears `FL_ONGROUND`, copies the precomputed vector at `this + 0x2d4` to `pev->velocity`, and sets `m_flNextJump` to engine time plus the recovered constant. |
 
 The strings are confirmed in the original data section at
-`0x100de66c` and `0x100de67c`. Task 1 is the left slash and task 2 is the
-right slash, based on the actual sentence references and signed values written
-by each branch. The two destination entity-variable offsets have not yet been
-mapped to named `entvars_t` members, so the port must not assign semantic
-names to them solely from these writes.
+`0x100de66c` and `0x100de67c`. The disassembly shows that task 1 is the
+left slash and task 2 is the right slash. The earlier interpretation of
+`+0x70` and `+0x68` as unnamed entity fields was incorrect: those offsets
+belong to the victim's `entvars_t` punch-angle vector in the HLSDK layout.
+The third vector component is written at `+0x70` (z), and the first at
+`+0x68` (x).
 
-Both slash branches test the helper's returned entity and inspect flag bits
-`0x28` in its `entvars` flags before applying the side-specific values. If
-the helper returns no entity, or the flag test fails, execution follows the
-shared fallback/completion path rather than applying the side-specific writes.
-This confirms that tasks 1 and 2 are not simple animation-only tasks: they
-perform a target-dependent left/right attack setup.
+Both branches test the returned victim's flags with mask `0x28`
+(`FL_MONSTER | FL_CLIENT`) before applying the punch-angle and lateral
+knockback effects. The attack helper receives a 70-unit distance, slash
+damage formed by converting the global skill-data float plus 10.0 to an
+integer, and damage type `4` (`DMG_SLASH`). A missing victim skips the
+victim effects and follows the miss-sound path. These are complete melee
+attack tasks, not merely animation setup.
 
 The task-3 launch branch adds exactly **3.0 seconds** to global engine time
 for `m_flNextJump`. The referenced double-precision constant at
@@ -317,3 +319,38 @@ assigned to the original schedule-table IDs in this document. In particular:
   binary's dispatch logic and task-table references before C++ schedule
   definitions are written. Do not copy task names by numeric index from the
   current portable header.
+
+
+## 13. Confirmed custom schedule-type dispatch
+
+The byte lookup table at `0x10032A58` and its indirect jump table at
+`0x10032A34` map the original `GetScheduleOfType` input values to these
+custom schedules. The input range is 8 through 48; values not listed below
+fall back to the base implementation.
+
+| Original schedule type | Returned schedule | Additional condition |
+|---:|---|---|
+| `0x08` | `FZombieHide` | Only when the monster-state field at `this + 0x18c` equals 2; otherwise base fallback. |
+| `0x09` | `FZombieHunt` | Unconditional custom return. |
+| `0x12` | `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2` | Selects between the two by comparing `pev->health` with the binary's 30.0 threshold. |
+| `0x13` | `FZombieTakeCoverFromBestSound` | Unconditional custom return. |
+| `0x17` | `FZombieJumpAttack` | Unconditional custom return. |
+| `0x29` | `FZombieFail` | Only when the monster-state field equals 2; otherwise base fallback. |
+| `0x2d` | `FZombieExposed` | Unconditional custom return. |
+| `0x2e` | `FZombieJumpAttack` | Unconditional custom return. |
+| `0x2f` | `FZombieJumpAttack` | Unconditional custom return. |
+| `0x30` | `FZombieJumpLand` | Unconditional custom return. |
+
+The ten schedule structures include `FZombieJump`, but this dispatcher
+contains no case returning its table at `0x100de480`. Its selection path
+must therefore be found elsewhere (or through a schedule pointer retained
+outside this dispatcher) before assigning it a schedule-type number.
+
+The `GetSchedule` override at RVA `0x32870` uses these values directly:
+it requests `0x30` or `0x2e` in the special movement/attack state path,
+`0x13` in the enemy/sound condition path, `0x16` when the corresponding
+condition bit is present, and `0x09` in the alternate enemy-state path.
+Because `0x16` is not a custom case in the dispatcher, it deliberately
+falls back to the base schedule implementation. The state and condition
+fields are retained as raw offsets/bits here; their exact semantic names
+remain unverified.
