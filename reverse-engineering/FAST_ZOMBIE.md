@@ -1516,3 +1516,61 @@ by this processor. Its exact C++ name and return-value enum are not
 yet identified, so return value 2 is described only as the observed
 accepted result. The precise geometric meaning of constant
 `0x100BA4A4` is also left unresolved pending direct data decoding.
+
+
+## 44. Correct the route-filter description and identify the vtable movement probe
+
+A direct disassembly of helper RVA `0x577E0` shows that it is not a
+geometric or height validator. It is a route-record flag filter.
+
+For its single DWORD argument:
+- It masks off bit `0x80` from the low byte.
+- It rejects the record when the remaining value equals `0x10`.
+- It also rejects the record when bit `0x100` is set.
+- Otherwise it returns 1.
+
+Therefore section 40's statement that `0x577E0` itself checks
+movement/height constraints is withdrawn. Geometric/movement validation
+is performed by the virtual probe at vtable byte offset `+0x140`.
+
+### Fast Zombie virtual slot +0x140
+
+The Fast Zombie vtable entry at byte offset `+0x140` points to RVA
+`0x585C0`. This method receives two 3D position pointers plus
+additional scalar/flag arguments. It:
+
+- computes the displacement between the two supplied points;
+- derives a normalized/directional representation through engine math
+  helpers `0xA11C0` and `0xA11D0`;
+- checks the monster's ground/movement flags;
+- performs additional distance and movement-state checks;
+- returns an integer result consumed by route code.
+
+Both `0x57800` and `0x58A90` treat return value 2 as the accepted
+route/movement result. The method is therefore the actual movement
+probe used by the route planner, rather than `0x577E0`.
+
+The exact symbolic C++ name and enum meanings of return values 0/1/2
+remain unverified.
+
+## 45. Route processing is also used by the general movement update
+
+The call-site scan shows RVA `0x57800` is not exclusive to
+`FZombieJumpLand`. It is called from:
+- RVA `0x24D7E` and `0x24F21`, within a larger movement/update
+  routine that also advances route progress and updates the movement
+  timer at `this+0x17c`;
+- RVA `0x58B83` and `0x58BD8`, inside route initialization/
+  validation helper `0x58A90`;
+- RVA `0x59A2F`, another route-related path.
+
+The route subsystem is consequently a shared custom navigation layer
+used by multiple AI behaviors. The landing schedule's `0x49` and
+`0x5b` tasks are clients of that subsystem, not the entire subsystem.
+
+### Route smoothing constant
+
+The float at `0x100BA4A4` is `0.1f`. RVA `0x57800` uses it when
+forming intermediate candidate positions from adjacent route points.
+The exact geometric intent of the weighting is not assigned a symbolic
+name yet; retain the literal 0.1 multiplier in a faithful reimplementation.
