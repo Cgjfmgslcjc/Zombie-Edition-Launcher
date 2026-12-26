@@ -21,6 +21,7 @@ The Spawn routine confirms:
 | `pev->movetype` | `4` (`MOVETYPE_STEP`) |
 | `pev->effects` | `0` |
 | `pev->health` | `60.0` |
+| `pev->friction` | `1.0` |
 | Blood color | `0xC3` (`BLOOD_COLOR_GREEN`) |
 | `m_flFieldOfView` | `-0.7` |
 | `m_Activity` | `ACT_RESET` |
@@ -49,10 +50,7 @@ the custom object data. Their exact virtual-slot names and the complete
 attack execution path remain to be mapped before implementing the fast zombie's
 combat behavior.
 
-The additional custom routine beginning at RVA `0x000325F0` also remains
-unmapped. No Android fast-zombie class has been registered yet; the current
-portable SDK's stock `monster_zombie` is a separate entity and must not be
-mistaken for this class.
+The custom routine beginning at RVA `0x000325F0` is the fast-zombie `PrescheduleThink` override: it calls the base implementation, then updates the target render alpha. No Android fast-zombie class has been registered yet; the current portable SDK's stock `monster_zombie` is a separate entity and must not be mistaken for this class.
 
 
 ## 3. Recovered custom state and schedule identifiers
@@ -132,3 +130,21 @@ must be implemented as its own `CFZombie`-equivalent class, including the
 recovered schedules, leap checks, animation-event handlers, and saved custom
 state. Registering the classname with only the stock `CZombie` AI would
 produce a misleading partial implementation and is intentionally deferred.
+
+## 7. Hard-difficulty transparency behavior
+
+The `PrescheduleThink` override at RVA `0x000325F0` contains a separate stealth/visibility behavior:
+
+- It starts with a target render amount of 255 (fully opaque).
+- Only on skill level 3 does it consider fading. It requires a valid enemy handle, the fast zombie's own `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the enemy's `FL_ONGROUND` bit to be set.
+- When those conditions hold, the target render amount becomes 20.
+- The current `pev->renderamt` moves toward the target in steps of 50 per preschedule update. When fading down from exactly 255, it plays `debris/beamstart1.wav` once at the transition.
+- It sets `pev->rendermode` to 2 (`kRenderTransTexture`) while performing this alpha behavior.
+
+This is a real custom behavior in the original class, not a stock-zombie property. The class-state field at `this + 0x180` still needs an exact portable member mapping before the behavior is copied into C++.
+
+## 8. Custom schedule dispatch
+
+The method beginning at RVA `0x00032870` is the fast zombie's `GetSchedule` override. It selects dedicated jump schedules when its movement/activity state and conditions require them, including schedule-type values `0x2e`, `0x30`, `0x13`, `0x16`, and `0x09`; otherwise it falls back to the base monster schedule logic. It also tracks a custom frustration counter at `this + 0x2f8` when selected condition bits are present.
+
+The schedule-type dispatcher begins at RVA `0x00032990` and returns pointers to the class's custom schedule tables. Its full enum-to-schedule mapping still needs to be matched against the schedule data tables before implementation.
