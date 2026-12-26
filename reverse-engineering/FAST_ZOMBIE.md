@@ -2438,3 +2438,55 @@ variant, distinct from task `0x47`'s local multi-candidate geometric
 cover search. The exact semantic units of the 384.0 parameter and the
 784.0 method return remain raw numeric inputs until the graph helper's
 complete parameter contract is recovered.
+
+
+## 68. Task 0x4b is a bounded navigation-graph cover-node search
+
+The full body of Fast Zombie slot `+0x1b0` / RVA `0x5A0F0` shows
+that task `(0x4b, 384)` performs a graph-node search rather than a
+single visibility test.
+
+### Graph data
+
+The method requires these global navigation structures:
+- `0x100F2060`: navigation graph object/interface;
+- `0x100F2064`: associated graph data pointer;
+- `0x100F206C`: node-record array;
+- `0x100F2078`: node count.
+
+Node records are traversed with an 88-byte stride. The function obtains
+nearest/relevant node indices through helpers `0x658B0` and
+`0x64F20`, then iterates graph nodes and compares their positions
+against the enemy/monster-relative search point.
+
+### Search distance bound
+
+The call inputs include:
+- task data `384.0`;
+- Fast Zombie virtual slot `+0x1b8`, which returns `784.0`.
+
+The method halves the 784.0 value to 392.0 and clamps the supplied
+384.0 bound against it. The effective search distance cap is therefore
+384.0 units for this schedule entry.
+
+### Candidate acceptance
+
+For each graph node within the accepted distance range, the method:
+1. Builds a candidate position from the node record.
+2. Runs an engine hull trace through `0xA1000`.
+3. Rejects blocked candidates.
+4. Calls the Fast Zombie slot `+0x1b4` (which returns 1).
+5. Calls `0x57710(this, 4, 0, &candidate)` to start route mode
+   `0x40` in `ACT_RUN` toward the selected node.
+6. Returns success when route initialization succeeds.
+
+This confirms the distinction between the two cover tasks:
+- `0x47`: local geometric candidate generation (up to five points)
+  through helper `0x5B780`;
+- `0x4b`: search the global navigation-node graph, bounded to
+  384 units, then route to an accepted node.
+
+The graph's exact node type names and the ranking/cost interpretation
+of helpers `0x658B0` / `0x64F20` remain unresolved, but the
+384-unit search cap and route-mode transition are directly supported
+by the code.
