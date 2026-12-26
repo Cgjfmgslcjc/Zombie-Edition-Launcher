@@ -314,3 +314,29 @@ nade-arming sound path.
 This confirms that the normal Zombie has a distinct nade-mode attack
 sound set. The exact gameplay meaning of the `+0x354` mode flag and
 the full sequence leading into it are still being traced.
+
+
+### Correction: thrown headcrab launch vector component ordering
+
+The headcrab spawn point is now confirmed more precisely:
+- X and Y are copied from the Zombie's origin.
+- Z is the Zombie's origin Z plus `65.0` units
+  (float at `0x100D0E50`).
+
+The three calls to engine `pfnRandomFloat` use ranges:
+- one component: 200.0 to 300.0;
+- two components: -100.0 to 100.0 each.
+
+The values are assembled into the new headcrab's `pev->velocity`.
+The exact component-to-range ordering is left unresolved because the
+stack-local data is reused during the final vector copy; do not encode
+the earlier provisional X/Y/Z ordering as fact.
+
+### Nade-mode flag origin
+
+The initial think callback sets `this+0x354 = 1` when
+`pev->body == 3`. The attack sound selector `0xA9120` then chooses
+the `zo_nade_attack*` table rather than the normal `zo_attack*`
+table. This links body value 3 to the class's nade-mode sound state.
+The model body's visual meaning and whether all body-3 instances
+always use the headcrab throw event still need confirmation.
