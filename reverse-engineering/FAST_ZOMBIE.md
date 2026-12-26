@@ -1200,3 +1200,67 @@ by the override.
 This identifies the method despite the unexplained extra stack values:
 the method body itself has no stack-argument reads and returns the
 ideal-state value in `this+0x190`.
+
+
+## 34. Critical correction: RunTask(0x5e) selects flight animation from vertical velocity, not frame
+
+The instruction at RVA `0x327D7` reads `[pev+0x28]`. In the
+confirmed GoldSrc `entvars_t` layout, this is `velocity.z`, not
+`frame` (frame is at `pev+0x130`).
+
+The comparison against `0.8` therefore means:
+
+- `velocity.z > 0.8`: select sequence `fly_up`.
+- `velocity.z <= 0.8`: select sequence `fly_down`, then explicitly
+  set `pev->framerate = 0`.
+
+This is a flight-direction animation choice based on vertical velocity.
+All earlier statements that this branch compares `pev->frame`, or that
+the threshold is a frame-position threshold, are withdrawn.
+
+The remainder of custom RunTask(0x5e) is unchanged:
+- Copy the target/direction vector at `this+0x25c` into a temporary
+  vector and call `0x5A770` to update ideal yaw.
+- Read `pev->yaw_speed` at `+0xb0`, convert it through
+  `0xAA320`, and call virtual `ChangeYaw` at vtable byte offset
+  `+0x118`.
+- If the associated entity pointer at `this+0x74` is non-null, update
+  the flight sequence and activity.
+- When `FL_ONGROUND` is set and condition bit `0x40000000` is clear,
+  write `4` to `this+0x194`, allowing the task runner to advance.
+
+Also, the initial compare in custom RunTask RVA `0x32770` sends task
+ID `0x26` directly to base `CBaseMonster::RunTask` at RVA
+`0x84D50`. Only task ID `0x5e` is handled by the custom flight branch;
+the prior wording that both IDs are custom-handled is inaccurate.
+
+## 35. Verified jump launch and landing loop
+
+The Fast Zombie custom `StartTask` is RVA `0x31D30` (vtable slot 66).
+Its task ID 3 branch is the actual jump-launch operation:
+
+1. Calls helper `0xA05E0` with `pev->angles` at `+0x50`.
+2. Sets `pev->movetype = 6` (`MOVETYPE_TOSS`).
+3. Clears `FL_ONGROUND`.
+4. Copies the full `m_vecJumpVelocity` (`this+0x2d4..0x2dc`)
+   into `pev->velocity` (`pev+0x20..0x28`).
+5. Sets `m_flNextJump` to current time + 3.0 seconds.
+
+The custom jump-attack schedule is:
+`FZombieJumpAttack = [(0x3d, 48), (0x5e, 0)]`.
+
+- Task `0x3d` is the base StartTask operation that stores failure
+  schedule type 48 in `this+0x294`.
+- Task `0x5e` is the custom RunTask flight controller. It continuously
+  turns toward `this+0x25c`, selects `fly_up`/ `fly_down` from
+  vertical velocity, and completes after the entity is grounded.
+- The task-failure/ground transition uses the existing condition bit
+  `0x40000000` and writes `4` to `this+0x194` when the landing
+  completion gate passes.
+
+Schedule type `0x30` resolves to `FZombieJumpLand`. The landing
+schedule's first task `(0x3d,45)` therefore installs failure schedule
+45 before the remaining landing tasks execute. The remaining raw tasks
+are still being mapped individually; do not assign guessed symbolic
+names to `0x3b`, `0x59`, `0x49`, `0x13`, `0x5a`, `0x5b`,
+or `0x1f`.
