@@ -237,8 +237,8 @@ shared fallback/completion path rather than applying the side-specific writes.
 This confirms that tasks 1 and 2 are not simple animation-only tasks: they
 perform a target-dependent left/right attack setup.
 
-The task-3 launch branch also writes the cooldown from a floating-point
-constant added to global engine time. The exact numeric value is retained in
-the instruction stream's referenced data constant; it should be decoded and
-cross-checked against the range-check cooldown before being hardcoded in the
-port.
+The task-3 launch branch adds exactly **2.125 seconds** to global engine time
+for `m_flNextJump`. The referenced double-precision constant at
+`0x100bade0` decodes to 2.125. This is the launch-task cooldown assignment;
+the separate entry-time checks in the two range-attack methods still need to
+be traced to determine whether they impose any additional timing constraints.
