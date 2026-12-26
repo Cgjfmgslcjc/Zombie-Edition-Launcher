@@ -2146,3 +2146,68 @@ requests the literal `FZombieJump` has not yet been identified.
 
 Do not implement `FZombieJump` as a numeric Schedule type. It is a
 named custom schedule in the original DLL.
+
+
+## 62. FZombieJump is the launch bridge into FZombieJumpAttack
+
+The three raw tasks in the named `FZombieJump` schedule now resolve:
+
+```text
+FZombieJump:
+  (0x56, 0)
+  (0x3f, 7)
+  (0x3c, 47)
+```
+
+### Task 0x56 — reset custom movement state
+
+Base StartTask target RVA `0x85552`:
+- if `m_IdealActivity` equals the custom mode at `this+0x238`,
+  call virtual slot `+0x150` and replace the ideal activity with its
+  return value (Fast Zombie's implementation returns `ACT_IDLE = 1`);
+- call `0x574F0` to clear custom route state, clear the
+  `bits_CAP_CLIMB` capability bit, and reset custom mode to
+  `ACT_IDLE`.
+
+### Task 0x3f — set HOP activity
+
+Base StartTask target RVA `0x85588` converts `flData = 7.0` to an
+integer and writes it to `m_IdealActivity`. In the HLSDK activity enum,
+7 is `ACT_HOP`.
+
+### Task 0x3c — switch to Schedule type 47
+
+Base StartTask target RVA `0x855C6`:
+1. Converts `flData = 47.0` to integer 47.
+2. Calls Fast Zombie `GetScheduleOfType(47)`.
+3. The GetScheduleOfType case `0x2f` returns descriptor
+   `FZombieJumpAttack`.
+4. Calls helper `0x84A80` to install that schedule as the current
+   schedule, reset task index/status, clear conditions, and clear the
+   task-failure schedule override.
+
+Therefore `FZombieJump` is a short launch bridge: it resets movement,
+requests the HOP activity, and then switches directly into
+`FZombieJumpAttack`. It is not itself the schedule that performs the
+full jump trajectory.
+
+### Complete jump schedule chain
+
+The original flow is now:
+
+```text
+named schedule lookup: "FZombieJump"
+  -> reset route/activity (0x56)
+  -> set ACT_HOP (0x3f, 7)
+  -> SetSchedule(47)
+       -> GetScheduleOfType(0x2f)
+       -> FZombieJumpAttack
+            -> set failure schedule 48
+            -> custom jump-flight task 0x5e
+                 -> landing/failure path
+                      -> FZombieJumpLand
+```
+
+This establishes how the otherwise-unreferenced `FZombieJump`
+descriptor participates in the actual launch flow: it is resolved by
+name, then its final task transitions into numeric Schedule type 47.
