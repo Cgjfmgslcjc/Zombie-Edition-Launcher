@@ -23,7 +23,7 @@ The Spawn routines set the source entity's solid type to 3
 sequence, set blood color to `BLOOD_COLOR_RED`
 (247), and set `deadflag=1`. They also set the model-specific initial hull
 and bodygroups, then write the class-specific skin/body values, play
-`zombify_begin`, and schedule the corresponding Mutate callback. Barney health is copied from `gSkillData.barneyHealth`; both Grunt variants and Scientist use 8 health points. The Grunt/Scientist Spawn routines explicitly copy health to max-health.
+`zombify_begin`, and schedule the corresponding Mutate callback. All four variants set health to 8 and copy it into max-health.
 
 **Correction to the earlier notes:** Barney's first-stage delay is 5 seconds,
 not 15. The Scientist source has `skin=2` and `body=4`; the value 4 is not
@@ -126,3 +126,15 @@ The custom class vtables share the same portable `CBaseMonster` methods except f
 | Scientist | 0 | `CLASS_NONE` |
 
 The Android wrappers preserve these per-variant classification results in `CZombieHumanConversion::Classify`; this affects how other monsters classify and select the source NPC while it is in its conversion state.
+
+## 6. Confirmed Spawn helper differences
+
+Further direct disassembly of the four Spawn routines confirms the following differences:
+
+- Barney sets bodygroups `(1,1)` and `(2,2)`. The earlier Android port omitted the second group; it is now included.
+- Grunt1 resets `m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`, initializes all four bone controllers to zero, and clears `m_hEnemy`.
+- Grunt2 does not call those Grunt1/Scientist helper routines. The earlier Android port incorrectly applied the state reset to Grunt2; that call has been removed.
+- Scientist performs the same three state resets, bone-controller initialization, and enemy-handle clearing as Grunt1.
+- All four source entities explicitly initialize health to 8 and copy it into max-health. Barney does not use `gSkillData.barneyHealth`.
+
+The remaining Barney-specific helmet helper is still unresolved. The Grunt/Scientist initialization described above is now represented by `InitBoneControllers()` and `m_hEnemy = NULL` in the Android implementation.
