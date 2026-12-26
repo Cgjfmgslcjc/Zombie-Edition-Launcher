@@ -1465,3 +1465,54 @@ The task `0x5b` branch at RVA `0x8509D` waits while
 marks the task complete (unless `COND_TASK_FAILED` is set), then calls
 `0x574F0` to clear the route list and associated state. This confirms
 the task's role as a wait-for-custom-route-completion gate.
+
+
+## 43. Route processor 0x57800: route-record filtering and movement probes
+
+The per-frame custom route processor at RVA `0x57800` has now been
+traced beyond its entry loop.
+
+### Route record format
+
+Each record is 16 bytes and begins at `this+0x1ac + index*0x10`.
+The first DWORD is a flags/type field; the next three DWORDs are a
+three-float position. The active index is `this+0x224`.
+
+The processor:
+- refuses to process an index >= 8;
+- counts remaining records and checks the record flags;
+- copies route points into temporary 16-byte records;
+- uses helper `0x577E0` to reject route entries that do not pass
+  movement/height constraints;
+- invokes the monster's virtual method at vtable byte offset
+  `+0x140` with candidate route records and temporary position data;
+- interprets return value 2 as the accepted/usable movement result;
+- marks accepted route records by clearing mask `0x180` and setting
+  bit `0x08`;
+- when a candidate is rejected, preserves/copies the original record
+  and continues evaluating later entries.
+
+The method also constructs interpolated/offset candidate positions
+from adjacent route points, using the constant at
+`0x100BA4A4`, before passing them through the same virtual movement
+probe. This is a geometric route validation/smoothing step, not a
+simple waypoint counter.
+
+### Route list rebuild and index reset
+
+After evaluating the remaining records, the processor rebuilds the
+route list in temporary storage, copies the accepted records back to
+`this+0x1ac`, clears unused trailing records, and resets
+`this+0x224 = 0`.
+
+This is why `0x57530` checks both the current route record and the
+active mode field `this+0x220`: route availability is determined by
+the rebuilt list and active custom movement mode together.
+
+### Evidence boundary
+
+The virtual method at slot `+0x140` is the movement/route probe used
+by this processor. Its exact C++ name and return-value enum are not
+yet identified, so return value 2 is described only as the observed
+accepted result. The precise geometric meaning of constant
+`0x100BA4A4` is also left unresolved pending direct data decoding.
