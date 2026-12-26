@@ -2100,3 +2100,49 @@ The schedule is not merely a landing animation. It combines:
 The exact original C++ enum names for raw task IDs `0x49`,
 `0x5b`, and `0x1f` are still not assigned, but their runtime effects
 are mapped sufficiently to implement their behavior directly.
+
+
+## 61. FZombieJump is registered for name-based schedule lookup
+
+The Fast Zombie vtable method at byte offset `+0x168` (RVA
+`0x32140`) is a schedule-name resolver, separate from
+`GetScheduleOfType`.
+
+It searches the ten-entry pointer array at `0x100DE524`. For each
+schedule descriptor it reads the name pointer at descriptor `+0x10`
+and compares it with the supplied string. If no custom schedule matches,
+it falls back to the common schedule-name table through helper
+`0x28360`.
+
+The ten custom descriptors in that registry are:
+- `FZombieFail`
+- `FZombieExposed`
+- `FZombieTakeCoverFromEnemy`
+- `FZombieTakeCoverFromEnemy2`
+- `FZombieTakeCoverFromBestSound`
+- `FZombieHide`
+- `FZombieHunt`
+- `FZombieJump`
+- `FZombieJumpAttack`
+- `FZombieJumpLand`
+
+This explains why `FZombieJump` is present in the class's custom
+schedule registry even though `GetScheduleOfType` has no case that
+returns its descriptor. It is retrievable by schedule name through
+the separate virtual resolver. Several generic AI call sites invoke
+this resolver with a caller-supplied string; the exact caller that
+requests the literal `FZombieJump` has not yet been identified.
+
+### Resolver mechanics
+
+- RVA `0x32140` passes the supplied name, custom schedule array
+  `0x100DE524`, and count 10 to helper `0x28380`.
+- Helper `0x28380` compares the input string with each
+  `Schedule_t::pName` at descriptor offset `+0x10`.
+- On match, it returns that schedule descriptor pointer.
+- If no custom schedule matches, RVA `0x32140` calls helper
+  `0x28360`, which performs the same lookup against the common
+  schedule-name registry.
+
+Do not implement `FZombieJump` as a numeric Schedule type. It is a
+named custom schedule in the original DLL.
