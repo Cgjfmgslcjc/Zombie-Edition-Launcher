@@ -342,9 +342,12 @@ fall back to the base implementation.
 | `0x30` | `FZombieJumpLand` | Unconditional custom return. |
 
 The ten schedule structures include `FZombieJump`, but this dispatcher
-contains no case returning its table at `0x100de480`. Its selection path
-must therefore be found elsewhere (or through a schedule pointer retained
-outside this dispatcher) before assigning it a schedule-type number.
+contains no case returning its table at `0x100de480`. Its lookup path is now
+identified: the class overrides `ScheduleFromName` at RVA `0x00032140`, scans
+the ten-entry schedule list at `0x100de524`, and falls back to the base
+`ScheduleFromName` when no custom name matches. `FZombieJump` is therefore
+reachable through schedule-name lookup; no `GetScheduleOfType` value is
+assigned to it by the recovered switch.
 
 The `GetSchedule` override at RVA `0x32870` uses these values directly:
 it requests `0x30` or `0x2e` in the special movement/attack state path,
@@ -354,3 +357,75 @@ Because `0x16` is not a custom case in the dispatcher, it deliberately
 falls back to the base schedule implementation. The state and condition
 fields are retained as raw offsets/bits here; their exact semantic names
 remain unverified.
+
+## 14. RunTask custom jump-attack transition and animation event
+
+A further instruction-level pass over `RunTask` (RVA `0x00032770`) resolves
+the custom task `0x5e` as an orientation and animation-transition path rather
+than a direct velocity application.
+
+1. The routine copies the saved vector at `this + 0x25c` to a temporary
+   `Vector` and passes it to helper RVA `0x0005A770`.
+2. That helper derives a direction relative to the entity's current
+   `pev->origin`, calls the engine's vector-to-yaw function, and writes the
+   result to `pev->ideal_yaw` (offset `+0xac`). A state value at
+   `this + 0x238` selects one of three component-subtraction paths; the
+   identity of that field and the semantic difference between those paths
+   remain unconfirmed.
+3. The task converts `pev->yaw_speed` to an integer and calls vtable offset
+   `+0x118`. This matches the `CBaseMonster::ChangeYaw(int)` virtual in
+   the portable SDK declaration. It is a turn-toward-target operation, not
+   a launch-velocity write.
+4. If the class field at `this + 0x74` is nonzero, the routine selects an
+   animation sequence from the current `pev->frame`: frame greater than
+   zero selects `fly_up`; frame equal to or below zero selects
+   `fly_down` and resets the frame to zero. It resolves the sequence by
+   name, runs the sequence-reset helper, then calls vtable offset
+   `+0x1a8` (the class's `SetYawSpeed()` override).
+5. When `pev->flags` contains `FL_ONGROUND` and condition bit
+   `0x40000000` at `this + 0xfc` is clear, the routine writes `4` to
+   `this + 0x194`. The exact member name for this field is retained as
+   unresolved rather than assigning it a task-status name from inference.
+
+The vector at `this + 0x25c` is saved under the binary member name
+`m_vecJumpVelocity`, but this particular task consumes it as a target
+coordinate for yaw calculation. It must not be aliased to the independently
+calculated launch vector at `this + 0x2d4`, which `StartTask` copies into
+`pev->velocity`.
+
+The corresponding `HandleAnimEvent` behavior is also now explicit:
+
+- Event `0x25` writes `4` to `this + 0x194` when condition bit
+  `0x40000000` is clear, then requests schedule type `0x2e`
+  (`FZombieJumpAttack`).
+- Event `0x5e` returns immediately and performs no additional operation.
+- Other event IDs fall back to the base `HandleAnimEvent`.
+
+## 15. Custom schedule-name lookup
+
+The virtual routine at RVA `0x00032140` is the fast-zombie
+`ScheduleFromName` override. It passes the requested name, the schedule
+pointer array at `0x100de524`, and a count of 10 to helper RVA
+`0x00028380`. That helper compares the requested string against each
+schedule's name and returns the matching table. If no custom schedule matches,
+the override delegates to the base `ScheduleFromName` routine at RVA
+`0x00028360`.
+
+The ten-entry array order is:
+
+1. `FZombieFail`
+2. `FZombieExposed`
+3. `FZombieTakeCoverFromEnemy`
+4. `FZombieTakeCoverFromEnemy2`
+5. `FZombieTakeCoverFromBestSound`
+6. `FZombieHide`
+7. `FZombieHunt`
+8. `FZombieJump`
+9. `FZombieJumpAttack`
+10. `FZombieJumpLand`
+
+This resolves the earlier `FZombieJump` gap: its table is included in the
+class's named-schedule lookup list, even though no recovered
+`GetScheduleOfType` switch case returns it directly. The evidence supports
+name-based lookup; it does not establish which external caller requests
+`FZombieJump` by name.
