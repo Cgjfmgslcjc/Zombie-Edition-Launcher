@@ -630,3 +630,39 @@ of `0x5AB50` was based on the swapped method labels and is withdrawn.
 
 The exact base StartTask jump-table target for task `0x3d` still needs
 to be decoded to identify what the `48.0` parameter does.
+
+
+### Task 0x3d decoded: set the task-failure schedule
+
+The base StartTask jump table at RVA `0x853F0` uses index
+`taskId - 1`. For task ID `0x3d` (index `0x3c`), the table resolves
+to RVA `0x864D5`.
+
+That handler performs:
+
+1. Read the task's `flData` float from task record `+0x04`.
+2. Convert it to an integer through helper RVA `0xAA320`.
+3. Store the integer at monster member `this + 0x294`.
+4. Check the task-failed condition bit `0x40000000` and continue the
+   common StartTask completion path.
+
+The consumer of `this+0x294` is visible in the schedule/task-failure
+handling code at RVA `0x84C35`: when the task-failed condition is set
+and the current/ideal schedule fields match, it reads `this+0x294`.
+If nonzero, it passes that value to virtual slot `+0x174`
+(`GetScheduleOfType`); if zero, it requests schedule type `0x29`.
+
+Therefore, for `FZombieJumpAttack` the first task
+`(0x3d, 48.0)` sets the task-failure schedule override to integer 48
+(`0x30`). Fast Zombie's `GetScheduleOfType(0x30)` returns
+`FZombieJumpLand`. This is not a jump-velocity or distance parameter:
+it selects the recovery/landing schedule if the jump-attack task fails.
+
+The field at `this+0x294` is consequently identified by behavior as the
+task-failure schedule override. Its exact original C++ member name has
+not yet been recovered.
+
+This resolves the first half of `FZombieJumpAttack`:
+- Task `0x3d, 48.0`: configure failure schedule as `FZombieJumpLand`.
+- Task `0x5e, 0`: enter the Fast Zombie's custom jump-attack task path;
+  its per-frame behavior is handled by `RunTask(0x5e)`.
