@@ -451,15 +451,19 @@ jump-table target for `0x5b` at RVA `0x0008509D`. That branch:
    without completing the task.
 2. Tests condition bit `0x40000000` at `this + 0xfc`.
 3. If that condition bit is clear, writes `4` to `this + 0x194`.
-4. Calls the base task-state helper at RVA `0x000574F0`.
+4. Calls the base task-state helper at RVA `0x000574F0`. That helper clears
+   `this + 0x220`, resets the auxiliary counters/fields at `this + 0x1ac`
+   and `this + 0x224`, sets the activity-valued field at `this + 0x238`
+   to 1, and clears bit `0x20` in the integer at `this + 0x254`.
 
 This establishes that `0x5b` is a base-runner task in the original binary,
 not the vector-facing task suggested by the unrelated method at RVA
 `0x00024030`. The latter method has a separate vtable reference and is not
 the Fast Zombie's `RunTask` implementation. The exact symbolic enum name
-for original task ID `0x5b` remains unresolved; do not equate it with the
-current portable SDK's `LAST_COMMON_TASK` or infer a name from its numeric
-position.
+for original task ID `0x5b` remains unresolved. Although the current portable
+SDK places `LAST_COMMON_TASK` at `0x5a`, the original binary's base runner
+explicitly dispatches `0x5b`; this is a version-specific task-table extension,
+not evidence that the numeric ID can be renamed using the current header.
 
 The vector read by Fast Zombie `RunTask(0x5e)` at `this + 0x25c` remains
 a separate target/direction vector. The save table identifies the actual
