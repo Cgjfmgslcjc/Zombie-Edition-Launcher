@@ -561,3 +561,36 @@ Consequently, the semantics of `0x3d` and the exact producer of
 structure layout and the task-ID representation at the point where the
 current task is loaded, rather than assigning a guessed symbolic name or
 assuming that the decoded raw table value is passed unchanged.
+
+
+## 21. Verifying the FZombieJumpAttack schedule record layout
+
+The schedule descriptor and its task array were re-read directly from the
+original DLL's data section. This confirms that the earlier `0x3d` value
+was not caused by starting the decode at the wrong address.
+
+For `FZombieJumpAttack`:
+
+- Descriptor address: `0x100DE4A8`.
+- Task-array pointer stored at descriptor `+0x00`: `0x100DE498`.
+- Task count at descriptor `+0x04`: `2`.
+- Name pointer at descriptor `+0x10`: `0x100DE55C` (`FZombieJumpAttack`).
+- The two task records are each 8 bytes:
+  - `0x100DE498`: `iTask = 0x3d`, `flData = 48.0f`.
+  - `0x100DE4A0`: `iTask = 0x5e`, `flData = 0.0f`.
+
+The adjacent `FZombieJump` descriptor at `0x100DE480` has a task count
+of 3 and points to its own task array at `0x100DE468`. This confirms the
+descriptor layout is consistent across these two schedules.
+
+The schedule getter returns the descriptor address `0x100DE4A8` for
+schedule types `0x17`, `0x2e`, and `0x2f`; it does not rewrite the task
+records. The stored `0x3d` is therefore genuinely present in the
+returned schedule data.
+
+The unresolved issue is now narrower: the task scheduler's execution path
+must explain how this stored task ID is handled, because the Fast Zombie
+`StartTask` override at `0x31D30` only intercepts IDs 1–3 and delegates
+`0x3d` to `0x5AB50`, whose inspected dispatch does not contain a case
+for `0x3d`. No task-ID remapping has been observed yet. Do not silently
+replace `0x3d` with a guessed portable-HLSDK task constant.
