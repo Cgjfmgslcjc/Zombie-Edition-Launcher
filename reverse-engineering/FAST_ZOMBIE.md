@@ -943,3 +943,66 @@ loosely. Using the standard GoldSrc `entvars_t` layout:
 
 This is a direct field-layout correction; the exact gameplay intent of
 the unusual candidate pev modifications is still not named.
+
+
+## 29. Reconcile +0x2d4: it is a vector with a separate boolean-like use
+
+A direct comparison of the Fast Zombie's range-check methods, Think
+callback, save table, and StartTask code clarifies the apparent overlap.
+
+### Range-check writes a full vector
+
+Both `CheckRangeAttack1` (RVA `0x32170`) and
+`CheckRangeAttack2` (RVA `0x32380`) calculate a three-component
+trajectory/displacement vector and write all 12 bytes at
+`this+0x2d4`, `+0x2d8`, and `+0x2dc`. They return true after the
+write. The save table independently declares this 12-byte member as
+`FIELD_VECTOR` named `m_vecJumpVelocity`.
+
+### StartTask(3) consumes all three components
+
+Fast Zombie `StartTask` is RVA `0x32730`. Its task-ID-3 branch:
+- calls helper `0xA05E0` with the entity's pev field at `+0x50`;
+- writes `6` to pev offset `+0x108`;
+- clears `FL_ONGROUND` in pev flags at `+0x1a4`;
+- copies all 12 bytes of `this+0x2d4` into pev offset `+0x20`;
+- sets `m_flNextJump = current time + 3.0`.
+
+The destination is **pev+0x20**, not pev+0x2c. Under the standard
+GoldSrc `entvars_t` layout this is the `oldorigin` vector, whereas
+`velocity` begins at `pev+0x2c`. Therefore the earlier statement that
+StartTask(3) copies `m_vecJumpVelocity` directly into `pev->velocity`
+is incorrect and is withdrawn. The exact reason the original code places
+this vector in `oldorigin` while setting pev+0x108 to 6 still needs
+further mapping; do not translate the destination to velocity.
+
+### Think uses the first component as a state test
+
+Think RVA `0xA0B0` checks the DWORD at `this+0x2d4` for zero/nonzero
+before accepting a candidate. In the no-candidate branch it writes
+`0` or `1` to that first DWORD while leaving the other two components
+untouched. This is a boolean-like use of the vector's X component, but
+does not invalidate the saved `FIELD_VECTOR` declaration or the
+range-check writes to all three components.
+
+The safe interpretation is that the original class reuses the first
+component as a state gate in this Think path, while the same 12-byte
+storage is populated as a vector by successful range checks. Whether
+this is intentional union/lifetime reuse or a compiler-level class
+layout artifact remains unresolved. Keep the raw 12-byte storage and
+preserve the exact write order; do not model it as a standalone bool.
+
+### The 0x23 virtual call is not yet a proven schedule request
+
+Think's height-mismatch branch pushes `0x23` and calls vtable byte
+offset `+0x198`. In the Fast Zombie vtable this slot points to RVA
+`0x5C500`. That method calls base RVA `0x84B20`, reads
+`this+0x18c`, tests monster condition bits, and updates/returns
+`this+0x190`. It does not visibly consume the stack argument `0x23`
+in its body.
+
+Therefore the earlier description of this operation as an established
+"request Schedule type 0x23" is too strong. The raw call is confirmed,
+but its semantic meaning and the reason the caller pushes `0x23`
+remain unresolved. Do not implement it as `GetScheduleOfType(0x23)`
+without further proof.
