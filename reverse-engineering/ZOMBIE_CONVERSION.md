@@ -78,8 +78,11 @@ its next-think time. The Scientist branch additionally performs
 `pev->effects |= 0x20` and sets `pev->framerate = 0.0f`.
 
 The Barney and Scientist Create routines also write 6 to the returned entity
-object at offset `+0x18`. That object-member write has not yet been mapped
-with enough certainty and is not currently reproduced.
+object at offset `+0x18`. The portable `CBaseEntity` layout places
+`m_pfnUse` at this offset (after `pev`, `m_pGoalEnt`, `m_pLink`, and
+`m_pfnThink`/`m_pfnTouch`), so this is a member-function-pointer write rather
+than an entvars field. The raw value 6 appears to be an encoded member-function
+pointer, but its target/encoding is not yet resolved and it is not reproduced.
 
 ## 4. Android port implementation
 
