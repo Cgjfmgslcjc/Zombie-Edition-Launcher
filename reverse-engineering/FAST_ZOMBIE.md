@@ -209,3 +209,36 @@ The task-list lengths recovered from the ten schedule structures are:
 - `SetYawSpeed` at RVA `0x00031D10` writes `360.0` to `pev->yaw_speed`.
 - `StartTask` at RVA `0x00031D30` owns the launch transition described above.
 - The vtable places `PrescheduleThink`, both range-attack checks, `HandleAnimEvent`, `RunTask`, `GetScheduleOfType`, and `GetSchedule` at the RVAs documented in the preceding sections. This confirms their virtual roles rather than relying only on code-shape guesses.
+
+
+## 10. Complete special-task dispatch in StartTask
+
+A fresh instruction-level pass over RVA `0x00031D30` resolves all three
+special task IDs. The dispatch compares the incoming task ID against 1, 2,
+and 3; other values are passed to the base `StartTask`.
+
+| Task ID | Embedded sentence | Confirmed operations |
+|---:|---|---|
+| 1 | `"Slash left!\\n"` | Emits the sentence, obtains a target through the shared helper path, and writes the target's entity-variable fields at offsets `+0x70` and `+0x68` to `-18.0` and `5.0` respectively before continuing through the common attack-task completion path. |
+| 2 | `"Slash right!\\n"` | Emits the sentence, uses the same target/helper path, and writes those fields to `18.0` and `5.0` respectively before the common completion path. |
+| 3 | no slash sentence | Calls the position helper with the entity origin plus `0x50`, sets `MOVETYPE_FLY`, clears `FL_ONGROUND`, copies the precomputed vector at `this + 0x2d4` to `pev->velocity`, and sets `m_flNextJump` to engine time plus the recovered constant. |
+
+The strings are confirmed in the original data section at
+`0x100de66c` and `0x100de67c`. Task 1 is the left slash and task 2 is the
+right slash, based on the actual sentence references and signed values written
+by each branch. The two destination entity-variable offsets have not yet been
+mapped to named `entvars_t` members, so the port must not assign semantic
+names to them solely from these writes.
+
+Both slash branches test the helper's returned entity and inspect flag bits
+`0x28` in its `entvars` flags before applying the side-specific values. If
+the helper returns no entity, or the flag test fails, execution follows the
+shared fallback/completion path rather than applying the side-specific writes.
+This confirms that tasks 1 and 2 are not simple animation-only tasks: they
+perform a target-dependent left/right attack setup.
+
+The task-3 launch branch also writes the cooldown from a floating-point
+constant added to global engine time. The exact numeric value is retained in
+the instruction stream's referenced data constant; it should be decoded and
+cross-checked against the range-check cooldown before being hardcoded in the
+port.
