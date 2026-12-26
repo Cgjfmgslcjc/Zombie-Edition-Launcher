@@ -427,3 +427,65 @@ The combined findings establish these distinct state paths:
 These are separate code paths. Their relationship in the original
 gameplay schedule still needs to be traced before implementing them
 as one unified state machine.
+
+
+## 71. GetSchedule: confirmed kill sentence and combat-state branch
+
+The GetSchedule override at RVA `0xA9C30` has a special speech
+branch before its monster-state dispatch.
+
+### Kill sentence
+
+When condition bit `0x00100000` is set and helper
+`0x94E90` returns true, the class invokes virtual slot
+`+0x188` with:
+
+- sentence group: `ZOM_KILL` (string VA `0x100EFB64`);
+- duration: 4.0;
+- volume: 1.0;
+- attenuation: 0.8.
+
+The argument shape and string establish this as a
+`CBaseMonster::PlaySentence`-style call. This is a Zombie-specific
+kill reaction, not a schedule transition.
+
+### Monster state 2
+
+When `m_MonsterState == 2`, the override checks condition bits:
+- `0x00100000` must be clear;
+- `0x00010000` must be set;
+- `0x00000100` must be set.
+
+If all three conditions hold, it requests schedule type
+`0x11` through virtual slot `+0x174`. Otherwise it delegates
+to the base schedule selection at RVA `0x866C0`.
+
+The numeric schedule type is retained because its symbolic
+interpretation must be checked against this exact original build's
+schedule enum.
+
+### Enemy/target branch for monster states 1 and 3
+
+For `m_MonsterState == 1` or `3`, the override examines the
+enemy/target handles at `this+0x100` and `this+0x114`.
+
+- If the first handle is valid, it resolves the entity and calls
+  virtual methods at byte offsets `+0x9C` and `+0x88` on it.
+- If the second method returns false, it invokes this Zombie's
+  virtual slot `+0x218` with argument 0, then falls back to the
+  base schedule selector.
+- If the target passes those checks, condition bit
+  `0x10000000` selects schedule type `0x2F`; otherwise it
+  selects type `0x0F`.
+- If the first handle path does not yield a target, the override
+  checks the second handle. A valid target that passes its checks
+  selects type `0x2E` when bit `0x10000000` is set.
+- The remaining state-1 path calls helper `0x95970`, checks
+  that `m_MonsterState` is still 1 and that condition mask
+  `0x00230010` is clear, then requires all three components of
+  `pev->view_ofs` to be nonzero before calling helper
+  `0xA8B80`. Otherwise it falls back to base GetSchedule.
+
+The exact semantic names of the custom target handles and the
+virtual target predicates are not assigned here; the branch conditions
+and requested schedule types are directly visible in the binary.
