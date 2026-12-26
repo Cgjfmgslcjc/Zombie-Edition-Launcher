@@ -774,3 +774,52 @@ and the semantic names of all four parameters remain unknown.
 The vtable entry proves the method belongs to the Fast Zombie's virtual
 interface. It does not by itself identify which AI schedule/task invokes
 it at runtime; the call path remains an open item.
+
+
+## 27. Fast Zombie's think callback and target-search helper
+
+The Fast Zombie Spawn path assigns its entity think callback to RVA
+`0x0000A0B0` (the callback pointer is written to the entity's think
+member at `this+0x1c`). This callback is part of the same custom logic
+that consumes the saved Fast Zombie fields.
+
+Evidence from the callback:
+
+- It reads `m_flDiviation` at `this+0x2cc` and compares it with the
+  current global time. When the value is active and has expired, it
+  performs a virtual call at target-entity vtable offset `+0x2c` and
+  sets `m_flNextJump` at `this+0x2d0` to `3.0`.
+- In a different path, it invokes helper RVA `0x0000A840`, passing an
+  output float pointer. This helper builds a candidate search volume
+  around the monster's origin (with a vertical offset), calls entity
+  search helper RVA `0x000A01F0`, and iterates the returned candidates.
+- Candidate filtering rejects the Fast Zombie itself, checks a virtual
+  relationship/eligibility method at offset `+0x120`, and rejects
+  candidates whose pev deadflag at `+0x170` is nonzero. It returns the
+  first candidate that passes.
+- The caller uses the returned candidate together with the custom
+  fields `this+0x2d4` and `this+0x2dc`; if a suitable candidate and
+  required state are present, it updates target-related state and
+  proceeds through the jump/attack preparation path. If not, it updates
+  the corresponding retry/approach state.
+
+The helper `0xA840` is therefore a candidate-entity search/filter,
+not the range-attack velocity constructor previously analyzed in the
+Fast Zombie range-check methods. Its exact symbolic method/helper name
+and the precise meaning of its output float remain unknown.
+
+### Relationship to the target vector at +0x25c
+
+The think callback contains a virtual call through an entity pointer's
+vtable offset `+0x2c`, but the call receiver is the resolved candidate/
+target entity, not unambiguously the Fast Zombie instance. It is not
+sufficient evidence that this call populates the Fast Zombie's own
+`+0x25c` vector. The confirmed facts remain:
+- RVA `0x20D80` writes its own instance's `+0x25c` vector.
+- Fast Zombie's vtable has RVA `0x20D80` at slot 11.
+- The exact runtime caller that invokes this method on the Fast Zombie
+  itself is still unresolved.
+
+Do not merge the candidate-search helper's output with
+`m_vecJumpVelocity` (`+0x2d4`) or the target/direction vector
+(`+0x25c`).
