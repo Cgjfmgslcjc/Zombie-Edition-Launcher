@@ -47,8 +47,9 @@ The original `Classify` virtual is implemented per variant (`CLASS_HUMAN_PASSIVE
 `ACT_RESET` and Mutate uses `ACT_LEAP`. Grunt1 and Scientist Spawn reset
 `m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`, call
 `InitBoneControllers()`, and clear `m_hEnemy`. Grunt2 does not run these
-helpers. The original `newEntity + 0x18 = 6` write in the Barney/Scientist
-Create branches remains unresolved. The blood-color write
+helpers. The original write at `newEntity + 0x18` maps to the `CBaseEntity::m_pfnUse`
+member-function pointer field; the meaning of its raw encoded value `6` still
+needs to be resolved before reproducing it. The blood-color write
 uses `BLOOD_COLOR_RED` and is implemented through `m_bloodColor`.
 
 The original fast-zombie implementation has been disassembled and documented in
