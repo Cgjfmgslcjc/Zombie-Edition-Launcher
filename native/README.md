@@ -41,14 +41,14 @@ skin/body values. Mutate applies the observed 32×32×36 bounds, continuation
 sentence, dead state, and immobility, then waits 30 seconds. Create uses the
 portable `CBaseEntity::Create` helper, applies the recovered zombie body,
 sequence 19, and Scientist-specific effects/framerate values after spawn,
-then removes the source NPC. The Barney helmet-creation helper and additional
-Grunt/Scientist initialization calls are still being reverse-engineered.
+then removes the source NPC. Barney precaches `models/barney_helmet.mdl` and sets both recovered bodygroups. Grunt1 and Scientist reset the three monster-state fields, initialize bone controllers, and clear `m_hEnemy`; Grunt2 does not run those helpers.
 
 The original `Classify` virtual is implemented per variant (`CLASS_HUMAN_PASSIVE` for Barney/Grunts, `CLASS_NONE` for Scientist). The original activity writes are mapped to `m_Activity`: Spawn uses
-`ACT_RESET` and Mutate uses `ACT_LEAP`. Grunt and Scientist Spawn also reset
-`m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`. The original
-`newEntity + 0x18 = 6` write in the Barney/Scientist Create branches and the
-EHANDLE assignment at `this + 0x100` remain unresolved. The blood-color write
+`ACT_RESET` and Mutate uses `ACT_LEAP`. Grunt1 and Scientist Spawn reset
+`m_LastHitGroup`, `m_MonsterState`, and `m_IdealMonsterState`, call
+`InitBoneControllers()`, and clear `m_hEnemy`. Grunt2 does not run these
+helpers. The original `newEntity + 0x18 = 6` write in the Barney/Scientist
+Create branches remains unresolved. The blood-color write
 uses `BLOOD_COLOR_RED` and is implemented through `m_bloodColor`.
 
 This subsystem is wired to the custom NPC classnames, but still needs
