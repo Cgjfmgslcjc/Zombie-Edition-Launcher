@@ -14,7 +14,6 @@ public:
         SetBodygroup(1, 1);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn calls a separate Barney-helmet entity helper here.
         BeginZombieConversion();
     }
 };
@@ -30,8 +29,8 @@ public:
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn resets monster state, initializes bone controllers,
-        // and clears the enemy handle; these operations are mirrored by the helper.
+        // The original Spawn resets monster state, initializes bone controllers,
+        // and clears the enemy handle; the helper mirrors those operations.
         BeginZombieConversion();
     }
 };
@@ -61,8 +60,8 @@ public:
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f, 8.0f);
         ResetZombieHumanMonsterState();
         SetSourceSkinAndBody();
-        // Original Spawn resets monster state, initializes bone controllers,
-        // and clears the enemy handle; these operations are mirrored by the helper.
+        // The original Spawn resets monster state, initializes bone controllers,
+        // and clears the enemy handle; the helper mirrors those operations.
         BeginZombieConversion();
     }
 };
