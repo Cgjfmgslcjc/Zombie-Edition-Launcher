@@ -2395,3 +2395,46 @@ custom route in RUN mode toward the first accepted point. This connects
 the exposed-recovery cover schedule to the same custom movement
 executor used by the landing schedule, but through route mode `0x40`
 rather than mode 1.
+
+
+## 67. Correct the cover helper virtual calls and identify the graph-search method
+
+The Fast Zombie vtable entries used by cover task `0x4b` and helper
+`0x5B780` were resolved directly:
+
+| Vtable byte offset | Target RVA | Observed behavior |
+|---:|---:|---|
+| `+0x1b0` | `0x5A0F0` | Complex graph/path query using global navigation data |
+| `+0x1b4` | `0x03480` | Unconditionally returns 1 |
+| `+0x1b8` | `0x03490` | Returns float constant 784.0 |
+
+### Correction to section 66
+
+The call to slot `+0x1b4` inside `0x5B780` is not a meaningful
+candidate validator for Fast Zombie: this class's implementation
+simply returns 1. The actual acceptance checks are the helper's
+engine hull traces and the movement probe at slot `+0x140`, which
+must return 2 before route mode `0x40` is started.
+
+### Task 0x4b
+
+The `FZombieTakeCoverFromEnemy2` task `(0x4b, 384)` calls:
+- Fast Zombie slot `+0x1b8`, which supplies the 784.0 scalar;
+- the target handle resolver to obtain the enemy entity;
+- the enemy's `pev->view_ofs` and `pev->origin`;
+- Fast Zombie slot `+0x1b0` (RVA `0x5A0F0`), passing those
+  vectors together with the schedule's 384.0 parameter and the
+  784.0 scalar.
+
+RVA `0x5A0F0` checks that the global navigation graph structures are
+available, queries graph data through helpers `0x658B0` and
+`0x64F20`, and evaluates candidate graph positions relative to the
+enemy/monster vectors. It returns a success/failure result to the
+StartTask branch, which then sets the task-failure condition as
+appropriate.
+
+This identifies task `0x4b` as the graph-based cover/navigation
+variant, distinct from task `0x47`'s local multi-candidate geometric
+cover search. The exact semantic units of the 384.0 parameter and the
+784.0 method return remain raw numeric inputs until the graph helper's
+complete parameter contract is recovered.
