@@ -465,3 +465,11 @@ The field at `this + 0x238` is read by the yaw helper and is copied into
 special coordinate-subtraction branches. This supports a relationship to
 the monster's activity/state selection, but does not yet justify assigning
 a portable member name; it remains documented as a raw field.
+
+## 17. Activity-field cross-check
+
+The portable SDK `activity.h` defines activity values 11 and 12 as `ACT_STRAFE_LEFT` and `ACT_STRAFE_RIGHT`. The fast-zombie yaw helper's special branches for values 11 and 12 therefore correspond to those two activity values; they are not arbitrary numeric state IDs.
+
+The surrounding binary code also reads `this + 0x238`, compares it with `this + 0x184`, and copies it into `this + 0x184` when they differ. In the portable `CBaseMonster` declaration, `m_Activity` and `m_IdealActivity` are consecutive `Activity` members. Independently, the fast-zombie visibility routine compares `this + 0x180` with 4 (`ACT_RUN`), supporting the mapping `this + 0x180` = `m_Activity` and `this + 0x184` = `m_IdealActivity` for this class layout.
+
+This makes `this + 0x238` an activity-valued field that feeds the base `m_IdealActivity`; its exact original member name is still not recovered. The yaw helper's special handling for `ACT_STRAFE_LEFT` and `ACT_STRAFE_RIGHT` is consistent with selecting a facing direction while the monster is strafing. Keep the raw offset in the port until the custom member's declaration or save metadata identifies its name.
