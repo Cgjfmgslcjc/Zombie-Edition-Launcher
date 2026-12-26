@@ -633,3 +633,33 @@ The helper therefore periodically derives and attempts a new
 target-relative destination route. Its exact AI behavior label and
 the semantic identity of fields `+0x34c`, `+0x350`, `+0x358`
 remain unresolved.
+
+
+## 77. Correct the interpretation of ZombieVictoryDance activity values
+
+The activity enum in the matching HLSDK activity table is zero-based.
+Relevant values are:
+- 17 = `ACT_CROUCH`
+- 19 = `ACT_STAND`
+- 65 = `ACT_VICTORY_DANCE`
+
+However, the schedule stores these values as the `flData` of raw
+task `0x3f`. The task's exact handler semantics in this particular
+DLL have not yet been reconciled with the schedule dispatcher. It is
+therefore **not** safe to claim that the values directly set
+`m_IdealActivity` merely because they numerically match Activity IDs.
+
+Keep the schedule's task records literal:
+- one `(0x3f, 17)`;
+- five repeated `(0x3f, 65)`;
+- one `(0x3f, 19)`.
+
+The numeric coincidence with ACT_CROUCH, ACT_VICTORY_DANCE and
+ACT_STAND is a lead for the next handler trace, not a confirmed
+mapping.
+
+Likewise, raw task `0x14` numerically matches
+`TASK_STRAFE_PATH` in the portable SDK header, but its original
+binary handler must be identified before assigning that symbolic
+name. The task table is version-specific and this DLL contains custom
+task extensions.
