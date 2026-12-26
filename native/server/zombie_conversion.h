@@ -9,7 +9,7 @@
 // entities. These are CBaseMonster-based classes, not the stock Barney,
 // Scientist, or Human Grunt NPC classes.
 template <int FirstStageDelay, int SourceSkin, int SourceBody,
-          int ZombieBody, bool Scientist>
+          int ZombieBody, int Classification, bool Scientist>
 class CZombieHumanConversion : public CBaseMonster
 {
 protected:
@@ -58,6 +58,10 @@ protected:
     }
 
 public:
+    // Preserve the original DLL's per-entity relationship classification.
+    // Barney and both grunt variants are passive humans; Scientist is CLASS_NONE.
+    int Classify() override { return Classification; }
+
     void Mutate()
     {
         UTIL_SetSize(pev, Vector(-16, -16, 0), Vector(16, 16, 36));
