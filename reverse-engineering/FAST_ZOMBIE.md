@@ -1179,3 +1179,24 @@ in Think, even though the save table also includes it as the Z component
 of the 12-byte `m_vecJumpVelocity` vector. This is another observed
 reuse of the same storage across AI/animation phases; preserve the raw
 member and its phase-specific accesses.
+
+
+### 30.1 Identify slot +0x198 as GetIdealState
+
+The method at vtable byte offset `+0x198` (RVA `0x5C500`) matches
+the portable HLSDK virtual `CBaseMonster::GetIdealState()` signature
+and behavior: it evaluates current monster state and condition masks,
+then returns/updates `m_IdealMonsterState`. The base helper at RVA
+`0x84B20` performs the condition-mask intersection used by this
+decision.
+
+Accordingly, the call in Think RVA `0xA0B0` is a call to
+`GetIdealState`, not a schedule-selection function. The extra pushed
+constant `0x23` is not read by the override body and must not be
+interpreted as a schedule ID. The corresponding Spawn call pushes
+`1` before invoking the same slot; that value is likewise not consumed
+by the override.
+
+This identifies the method despite the unexplained extra stack values:
+the method body itself has no stack-argument reads and returns the
+ideal-state value in `this+0x190`.
