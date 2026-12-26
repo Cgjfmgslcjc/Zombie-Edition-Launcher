@@ -2257,3 +2257,43 @@ FZombieJumpAttack failure
 
 This is an intentional staged recovery policy rather than one fixed
 failure schedule for the entire jump/landing sequence.
+
+
+## 64. FZombieExposed is the recovery bridge after early landing failure
+
+The schedule descriptor `FZombieExposed` contains:
+
+```text
+(0x56, 0)
+(0x24, 0)
+(0x3d, 46)
+(0x3c, 18)
+```
+
+The base StartTask handlers establish:
+
+1. `0x56`: clear the custom route/movement state and restore the
+   idle custom activity mode.
+2. `0x24, 0`: set `m_IdealActivity = 0x1c`, which is
+   `ACT_RANGE_ATTACK1` in the HLSDK activity enum.
+3. `0x3d, 46`: set the failure schedule override to type 46
+   (`0x2e`), which Fast Zombie maps to `FZombieJumpAttack`.
+4. `0x3c, 18`: immediately install schedule type 18
+   (`0x12`). Fast Zombie maps this to
+   `FZombieTakeCoverFromEnemy` when health >30, otherwise
+   `FZombieTakeCoverFromEnemy2`.
+
+Thus the early landing-failure path is:
+
+```text
+FZombieJumpLand early failure
+  -> FZombieExposed
+       reset route
+       request ACT_RANGE_ATTACK1
+       set failure fallback = FZombieJumpAttack
+       switch to health-dependent take-cover schedule
+```
+
+The task IDs remain raw in the document; their runtime effects above
+are based on the base StartTask jump-table targets and the confirmed
+Fast Zombie GetScheduleOfType mappings.
