@@ -2297,3 +2297,66 @@ FZombieJumpLand early failure
 The task IDs remain raw in the document; their runtime effects above
 are based on the base StartTask jump-table targets and the confirmed
 Fast Zombie GetScheduleOfType mappings.
+
+
+## 65. Decode the cover schedules used by FZombieExposed
+
+The two custom cover schedules selected by
+`GetScheduleOfType(0x12)` share several mapped operations.
+
+### Shared wait task 0x01
+
+Base StartTask task `0x01` dispatches to RVA `0x859D0`. It stores:
+
+`this+0x178 = gpGlobals->time + flData`.
+
+For both cover schedules, `flData = 0.2`, so this is a 0.2-second
+wait/deadline before the next cover operation. This is distinct from
+the custom route deadline at `this+0x17c`.
+
+### Cover schedule Enemy: task 0x47
+
+Base StartTask task `0x47` dispatches to RVA `0x85754`. It:
+- resolves the current enemy handle (or uses the monster pev fallback);
+- obtains target and monster position/angle data;
+- calls helper `0x5B780` to build and validate a candidate cover
+  position using the monster's hull/position data and engine trace
+  operations;
+- when a candidate is accepted, stores a movement deadline in
+  `this+0x17c`;
+- otherwise falls through to alternate target/movement validation
+  using virtual slots `+0x1b8` and `+0x1b0`.
+
+This is the cover-position acquisition stage for
+`FZombieTakeCoverFromEnemy`; its exact internal candidate ranking
+and symbolic task enum are still unresolved.
+
+### Cover schedule Enemy2: task 0x4b
+
+Base StartTask task `0x4b` dispatches to RVA `0x85662`. It:
+- requires a valid enemy handle;
+- queries enemy/monster directional data through virtual slot
+  `+0x1b8`;
+- obtains target and monster origin vectors;
+- calls virtual slot `+0x1b0` with those vectors to validate the
+  candidate;
+- sets task-failure/continuation state according to the result.
+
+The schedule supplies `flData = 384.0`; the handler uses that value
+as an input to the target/candidate validation path. Do not equate it
+with a portable SDK task enum or assume it is a simple radius until
+the full call signature is mapped.
+
+### Shared post-cover operations
+
+Both cover schedules then:
+- use task `0x13` to select ACT_WALK or ACT_RUN depending on model
+  activity availability;
+- use task `0x5b` to wait for the custom route operation to finish;
+- use task `0x59, 2` to set `bits_CAP_JUMP`;
+- use task `0x1f` to face the stored target vector.
+
+This is consistent with the recovery chain from `FZombieExposed`:
+the Fast Zombie falls back to a health-dependent cover schedule, uses
+the custom route subsystem to reposition, then restores jump capability
+and faces the target.
