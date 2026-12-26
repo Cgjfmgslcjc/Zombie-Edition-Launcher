@@ -1632,3 +1632,98 @@ This is a complete structural connection between the landing schedule's
 task `0x49` (route setup) and task `0x5b` (wait for route completion).
 The exact task enum names and some movement-probe result meanings
 remain unresolved.
+
+
+## 47. Critical correction: custom route record layout
+
+Re-reading the address arithmetic in both the movement executor
+(`0x24A50`) and route processor (`0x57800`) shows that the previous
+route-record field order was reversed.
+
+The route array begins at `this+0x1a0`, not `this+0x1ac`.
+Each record is 16 bytes:
+
+| Record offset | Field |
+|---:|---|
+| `+0x00` | waypoint position X |
+| `+0x04` | waypoint position Y |
+| `+0x08` | waypoint position Z |
+| `+0x0c` | flags/type DWORD |
+
+The flags field of record N is therefore at
+`this+0x1ac + N*0x10`, which explains the reads/writes previously
+observed at `+0x1ac). The waypoint vector itself is at
+`this+0x1a0 + N*0x10`.
+
+This supersedes sections 37 and 43 where the first DWORD was described
+as flags and the following 3 DWORDs as position. The 16-byte stride and
+maximum of eight records remain correct.
+
+## 48. Identify the movement virtuals used by RVA 0x24A50
+
+The Fast Zombie vtable entries involved in route execution resolve as:
+
+| Vtable byte offset | Target RVA | Confirmed behavior |
+|---:|---:|---|
+| `+0x140` | `0x585C0` | Candidate movement/segment probe |
+| `+0x148` | `0x59BD0` | Advance along current route point |
+| `+0x14c` | `0x59BB0` | Scalar threshold predicate (compares argument against 8.0) |
+| `+0x154` | `0x03430` | Calls slot `+0x150` and stores result in `m_IdealActivity` (`+0x184`) |
+
+Therefore the earlier description of slot `+0x154` as a movement-state
+resolver is withdrawn. It is an ideal-activity update wrapper. The
+movement step itself is handled by slot `+0x148`.
+
+### Slot +0x148 / RVA 0x59BD0
+
+This method:
+- copies custom movement mode `this+0x238` into
+  `m_IdealActivity` (`this+0x184`);
+- calculates a movement distance from
+  `pev->framerate * this+0x6c * supplied_time`;
+- applies a lower/upper clamp using the original double constants;
+- obtains the current route vector at
+  `this+0x1a0 + this+0x224*0x10`;
+- calls helper `0xA01B0` with the entity, route point, distance, and
+  movement mode 0;
+- subtracts the amount consumed from the remaining movement interval
+  and repeats while time remains.
+
+Helper `0xA01B0` copies the route point and forwards the operation to
+the engine function pointer at `0x100F174C`. Its four arguments match
+the GoldSrc engine `pfnMoveToOrigin(edict, goal, distance, moveType)`
+interface. Thus the original custom route system ultimately moves the
+monster through the engine's MoveToOrigin operation, not by directly
+writing origin coordinates.
+
+### Slot +0x140 / RVA 0x585C0
+
+This probe receives two 3D position pointers plus an entity/context
+pointer and an optional output-float pointer. It:
+- computes the displacement between the two points;
+- derives a horizontal direction (using a vertical unit fallback for
+  near-zero horizontal distance);
+- checks the monster's movement flags;
+- calls engine-provided trace/visibility helpers;
+- checks vertical separation against the double constant 64.0;
+- returns one of the raw results 0, 1, or 2.
+
+The route executor treats result 2 as its accepted movement segment.
+Result 1 enters an alternate progress/timeout path; result 0 enters
+route-failure/recovery handling. The precise semantic labels for the
+three return values remain unverified, so preserve them as raw results.
+
+### Route executor's movement step
+
+RVA `0x24A50` computes:
+- requested frame distance = `global_frametime * this+0x6c`;
+- if `this+0x6c <= 0`, it substitutes speed 100.0;
+- direction = normalized (current waypoint - monster origin);
+- candidate endpoint = monster origin + direction * step;
+- candidate probe distance is capped at 200.0 units.
+
+It passes the candidate endpoint and relevant target entity to slot
+`+0x140`. When accepted, it calls slot `+0x148` with the movement
+time slice, which reaches `pfnMoveToOrigin` through helper
+`0xA01B0`. This closes the path from the custom route waypoint to
+actual GoldSrc movement.
