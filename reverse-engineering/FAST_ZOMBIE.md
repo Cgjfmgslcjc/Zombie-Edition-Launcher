@@ -332,7 +332,7 @@ fall back to the base implementation.
 |---:|---|---|
 | `0x08` | `FZombieHide` | Only when the monster-state field at `this + 0x18c` equals 2; otherwise base fallback. |
 | `0x09` | `FZombieHunt` | Unconditional custom return. |
-| `0x12` | `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2` | Selects between the two by comparing `pev->health` with the binary's 30.0 threshold. |
+| `0x12` | `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2` | If `pev->health` is greater than 30.0, returns `FZombieTakeCoverFromEnemy`; if health is less than or equal to 30.0, returns `FZombieTakeCoverFromEnemy2`. |
 | `0x13` | `FZombieTakeCoverFromBestSound` | Unconditional custom return. |
 | `0x17` | `FZombieJumpAttack` | Unconditional custom return. |
 | `0x29` | `FZombieFail` | Only when the monster-state field equals 2; otherwise base fallback. |
