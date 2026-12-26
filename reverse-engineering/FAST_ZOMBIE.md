@@ -148,3 +148,20 @@ This is a real custom behavior in the original class, not a stock-zombie propert
 The method beginning at RVA `0x00032870` is the fast zombie's `GetSchedule` override. It selects dedicated jump schedules when its movement/activity state and conditions require them, including schedule-type values `0x2e`, `0x30`, `0x13`, `0x16`, and `0x09`; otherwise it falls back to the base monster schedule logic. It also tracks a custom frustration counter at `this + 0x2f8` when selected condition bits are present.
 
 The schedule-type dispatcher begins at RVA `0x00032990` and returns pointers to the class's custom schedule tables. Its full enum-to-schedule mapping still needs to be matched against the schedule data tables before implementation.
+
+The schedule table pointers can now be matched to their embedded names:
+
+| Schedule table address | Embedded schedule name |
+|---|---|
+| `0x100de2a8` | `FZombieFail` |
+| `0x100de2e0` | `FZombieExposed` |
+| `0x100de338` | `FZombieTakeCoverFromEnemy` |
+| `0x100de398` | `FZombieTakeCoverFromEnemy2` |
+| `0x100de3e8` | `FZombieHide` |
+| `0x100de420` | `FZombieHunt` |
+| `0x100de450` | `FZombieJump` |
+| `0x100de480` | `FZombieJumpAttack` |
+| `0x100de4a8` | `FZombieJumpLand` |
+| `0x100de510` | `FZombieTakeCoverFromBestSound` |
+
+This maps all ten embedded custom schedule names to concrete schedule tables.
