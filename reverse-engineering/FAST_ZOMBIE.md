@@ -718,3 +718,59 @@ After the sequence handling, the task checks the entity flags at
 task-failure condition bit `0x40000000` is clear, it writes `4` to
 `this+0x194`. This is the observed task-failure/state transition gate;
 the symbolic member name at `+0x194` remains unconfirmed.
+
+
+## 25. Correction: the 0.8 frame comparison branches the opposite way
+
+A direct re-read of the x87 condition flags in `RunTask(0x5e)` RVA
+`0x32770` shows that the previous section's sequence branch direction
+was reversed.
+
+The code executes:
+
+```asm
+fld     dword ptr [pev+0x128] ; frame
+fcomp   dword ptr [0x100BA490] ; 0.8
+fnstsw  ax
+test    ah, 0x41
+jne     fly_down_branch
+```
+
+For `frame <= 0.8`, x87 sets C0 and/or C3, so `AH & 0x41` is nonzero
+and execution selects `fly_down`. For `frame > 0.8`, those bits are
+clear and execution selects `fly_up`.
+
+Correct behavior:
+
+- `frame <= 0.8`: resolve and assign `fly_down`, then set
+  `pev->framerate = 0`.
+- `frame > 0.8`: resolve and assign `fly_up`; framerate is not
+  explicitly zeroed in this branch.
+
+This supersedes the branch direction stated in section 24. The constant
+is still confirmed as 0.8.
+
+## 26. More precise evidence for the +0x25c vector method
+
+The Fast Zombie vtable at `0x100C078C` has RVA `0x20D80` at slot 11
+(byte offset `0x2c`). Its body confirms writes to all three components
+of `this+0x25c`:
+
+- When the first pointer argument is non-null and passes its validity
+  checks, the method copies the three-float point beginning at
+  argument-pointer `+0x08` into `this+0x25c`.
+- Otherwise, it constructs a point by adding a scaled global direction
+  vector to the monster's origin, then stores the resulting three floats
+  at `this+0x25c`.
+- It calls `0x5A770` with that stored vector and sets condition bits
+  `0x100` / `0x200` according to the distance-like float argument
+  compared with constants.
+
+The method has four stack arguments (`ret 0x10`). It also performs
+additional checks on entity flags, an entity/trace pointer, and monster
+state before reaching the vector-write path. The exact C++ method name
+and the semantic names of all four parameters remain unknown.
+
+The vtable entry proves the method belongs to the Fast Zombie's virtual
+interface. It does not by itself identify which AI schedule/task invokes
+it at runtime; the call path remains an open item.
