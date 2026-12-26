@@ -1006,3 +1006,57 @@ Therefore the earlier description of this operation as an established
 but its semantic meaning and the reason the caller pushes `0x23`
 remain unresolved. Do not implement it as `GetScheduleOfType(0x23)`
 without further proof.
+
+
+## 30. Identify the vtable +0x198 call target and retract the Schedule 0x23 claim
+
+The Fast Zombie vtable entry at byte offset `+0x198` resolves to RVA
+`0x5C500`. Its body calls RVA `0x84B20`, then uses:
+
+- `this+0x18c` as the current monster-state value;
+- `this+0x190` as the ideal-state result;
+- condition bits at `this+0xfc` and the condition-mask data at
+  `this+0x198`.
+
+The base helper `0x84B20` reads the condition-mask record and intersects
+its mask with `this+0xfc`. The override then selects/updates
+`this+0x190` from the current monster state and matching conditions.
+The virtual call is therefore part of state resolution, not a confirmed
+`GetScheduleOfType` call.
+
+The caller at Think RVA `0xA0B0` pushes `0x23` before invoking this
+slot, but RVA `0x5C500` does not read a stack argument. The previous
+claim that this requests Schedule type `0x23` is withdrawn. The raw
+argument/call sequence is preserved as an unresolved calling-context
+detail; do not reproduce it as a schedule-type request.
+
+## 31. Corrected interpretation of StartTask(3) storage
+
+The Fast Zombie `StartTask` override at RVA `0x32730` has a distinct
+task-ID-3 branch. It copies the three floats from
+`this+0x2d4..0x2dc` to the entity's pev offset `+0x20`, which is
+`entvars_t::oldorigin` in the standard GoldSrc layout. It does **not**
+write those values to pev velocity at `+0x2c`.
+
+The same branch writes integer `6` to pev offset `+0x108` and clears
+bit `0x200` in pev flags at `+0x1a4`. The meaning of pev offset
+`+0x108` has not been independently verified against the exact
+original SDK structure used by this DLL, so it is retained as a raw
+offset/value pair.
+
+This also means the previous correction in section 28 calling
+`pev+0x108` the Y component of mins was unsupported and is withdrawn.
+Likewise, the earlier claim that Think's write to candidate
+`pev+0x108` sets `mins.y` is withdrawn. Until the precise entvars
+layout is matched, describe both as writes to raw pev offset `+0x108`.
+
+### Current proven lifecycle of the 12-byte member
+
+1. Range-check methods write a complete three-float vector to
+   `this+0x2d4..0x2dc`.
+2. Think tests the first DWORD at `this+0x2d4` as a nonzero gate.
+3. Some Think branches write only `0` or `1` to that first DWORD.
+4. StartTask task 3 copies all 12 bytes to pev `oldorigin`.
+
+The save-table type remains `FIELD_VECTOR`; do not collapse the field
+to a boolean or redirect it to pev velocity.
