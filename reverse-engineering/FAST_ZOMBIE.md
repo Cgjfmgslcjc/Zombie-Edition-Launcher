@@ -823,3 +823,104 @@ sufficient evidence that this call populates the Fast Zombie's own
 Do not merge the candidate-search helper's output with
 `m_vecJumpVelocity` (`+0x2d4`) or the target/direction vector
 (`+0x25c`).
+
+
+## 28. Full Think callback target-selection and approach state (RVA 0xA0B0)
+
+A complete pass over RVA `0xA0B0` and its call to candidate search helper
+`0xA840` reveals the following control flow.
+
+### Initial target validation
+
+- The callback resolves the current target through the monster's handle
+  at `this+0x100`.
+- It invokes the target's virtual method at vtable offset `+0x88`.
+- If the target fails this check, the callback clears `this+0x2d8`,
+  clears the target handle through helper `0x18800`, and returns.
+- If the target passes, it rechecks the target and its pev deadflag
+  (`pev+0x170`). A nonzero deadflag causes the same target-clear path.
+
+### Existing target: approach/height correction
+
+When the target remains valid, the callback reads the target origin and
+builds an adjusted point using the target's yaw (`pev+0x54`), sine and
+cosine, and fixed scale constants. It updates the custom float at
+`this+0x2c8` by subtracting a fixed step, and adjusts the temporary
+target point's vertical component by the corresponding fixed step.
+
+It then compares a vertical difference against a constant. If the
+difference exceeds the threshold, it:
+- clears `this+0x2d8`;
+- calls the global entity/trace creation helper with a fixed parameter
+  set (including `0.8`, `1.0`, and `100`);
+- calls the target's virtual method at vtable offset `+0x44`;
+- sets `this+0x2cc` to current time plus a fixed delay;
+- if the returned entity pointer is non-null, calls its virtual method
+  at offset `+0x1e4` with the Fast Zombie entity pointer;
+- requests schedule type `0x23` through the Fast Zombie's vtable slot
+  `+0x198`.
+
+If the vertical difference is within the threshold, it calls helper
+`0xA11D0` with the Fast Zombie pev and target pev, then continues into
+the common approach/turn code.
+
+### No current target: retry and state selection
+
+If there is no current target, the callback invokes the target's
+virtual method at offset `+0x44` on the resolved target candidate path.
+When the saved time at `this+0x2cc` is not the sentinel `-1.0` and
+has not expired, it takes the wait/retry branch. Once expired, it can
+call the target's virtual method at `+0x2c` and set
+`this+0x2d0 = 3`.
+
+When no candidate is available, the callback asks the global game-rule
+helper for state values and selects among several sound/sentence paths.
+The selected sentence is played with the same sound-emission helper;
+the exact sentence meanings are retained as string references in the
+original DLL and are not inferred here.
+
+### Candidate accepted: jump/attack preparation
+
+After helper `0xA840` returns a candidate:
+
+1. The callback checks raw member `this+0x2d4` for nonzero.
+2. It calls candidate vtable slot `+0xE8`; a false result returns to
+   the common approach logic.
+3. It plays the candidate-acquired sentence and calls helper
+   `0x58530` with another embedded sentence.
+4. It writes `-20.0` to `this+0x2dc`.
+5. It resolves the candidate's pev and sets the candidate pev field
+   at `+0x108` to `5`.
+6. It copies two global three-float vectors into candidate pev offsets
+   `+0x20` and `+0x2c`, and copies the Fast Zombie pev origin
+   components into candidate pev origin offsets `+0x08` and
+   `+0x0c` (the third component is handled by the preceding target
+   vector operation).
+7. It sets `this+0x2d8 = 1`, resets `this+0x2cc = -1.0`, calls
+   candidate vtable slot `+0xF0` with an output vector, and stores
+   Fast Zombie origin Z minus the returned Z value in `this+0x2c8`.
+
+If no candidate is accepted, the callback compares `this+0x2c8` with
+the vertical search output. Depending on the comparison, it either
+clears raw `this+0x2d4` and increments `this+0x2c8` by a fixed step,
+or sets raw `this+0x2d4 = 1` and copies the output float into
+`this+0x2c8`.
+
+The callback then passes `-(this+0x2dc + this+0x2c8)` to helper
+`0x5650`, followed by a call to helper `0x52E0` with constant
+`0.1`.
+
+### Important unresolved layout issue
+
+The range-attack code and save table identify `this+0x2d4` as the
+12-byte `m_vecJumpVelocity`. However, Think RVA `0xA0B0` also tests
+and writes the first 32-bit word at `this+0x2d4` as a boolean-like
+0/1 state. The raw instructions are clear, but the apparent overlap
+cannot yet be explained safely. It may reflect a union/state reuse or
+an incomplete understanding of the class layout/call context. Do not
+implement this field as both a vector and a boolean until its lifetime
+and write sites are reconciled.
+
+Likewise, offsets `+0x2c8`, `+0x2d8`, and `+0x2dc` are accessed by
+this callback but are not among the five custom members previously
+identified in the save table. Their symbolic names remain unknown.
