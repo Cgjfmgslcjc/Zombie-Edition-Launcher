@@ -165,3 +165,16 @@ The schedule table pointers can now be matched to their embedded names:
 | `0x100de510` | `FZombieTakeCoverFromBestSound` |
 
 This maps all ten embedded custom schedule names to concrete schedule tables.
+
+The following custom-member offsets are directly used by the recovered routines:
+
+| Member | Observed class offset |
+|---|---:|
+| `m_vecJumpVelocity` | `this + 0x25c` (consumed by the jump animation event handler) |
+| `m_flNextJump` | `this + 0x2d0` (checked by both range-attack routines) |
+| `m_iTargetRanderamt` | `this + 0x2f4` (target alpha written by `PrescheduleThink`) |
+| `m_iFrustration` | `this + 0x2f8` (incremented by custom schedule logic) |
+
+The range-check routines also write a separate vector at `this + 0x2d4`;
+its exact member identity is not yet established, so it is deliberately not
+aliased to `m_vecJumpVelocity` in the port notes.
