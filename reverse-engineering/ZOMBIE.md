@@ -663,3 +663,69 @@ Likewise, raw task `0x14` numerically matches
 binary handler must be identified before assigning that symbolic
 name. The task table is version-specific and this DLL contains custom
 task extensions.
+
+
+## 78. Correct raw schedule-task IDs using the SDK task enum
+
+A task-enum audit against `FWGS/hlsdk-portable/dlls/schedule.h`
+reveals that several earlier interpretations of the Zombie schedules
+were wrong. The following numeric correspondences are confirmed by
+the portable SDK enum ordering, but their exact runtime dispatch in
+this particular DLL must still be reconciled with its task runner.
+
+| Raw ID | SDK task enum | Meaning |
+|---:|---|---|
+| `0x00` | `TASK_INVALID` | Invalid/placeholder task |
+| `0x01` | `TASK_WAIT` | Wait for supplied duration |
+| `0x07` | `TASK_MOVE_TO_TARGET_RANGE` | Move to target range |
+| `0x13` | `TASK_WALK_PATH` | Walk current path |
+| `0x14` | `TASK_STRAFE_PATH` | Strafe along current path |
+| `0x1f` | `TASK_FACE_HINTNODE` | Face hint node |
+| `0x22` | `TASK_RANGE_ATTACK1` | Range attack 1 |
+| `0x24` | `TASK_MELEE_ATTACK1` | Melee attack 1 |
+| `0x26` | `TASK_RELOAD` | Reload |
+| `0x3a` | `TASK_SET_SCHEDULE` | Set schedule |
+| `0x3b` | `TASK_SET_FAIL_SCHEDULE` | Set failure schedule |
+| `0x3c` | `TASK_CLEAR_FAIL_SCHEDULE` | Clear failure schedule |
+| `0x3d` | `TASK_PLAY_SEQUENCE` | Play sequence |
+| `0x3e` | `TASK_PLAY_SEQUENCE_FACE_ENEMY` | Play sequence facing enemy |
+| `0x3f` | `TASK_PLAY_SEQUENCE_FACE_TARGET` | Play sequence facing target |
+| `0x47` | `TASK_FIND_NODE_COVER_FROM_ENEMY` | Find node cover from enemy |
+| `0x49` | `TASK_FIND_FAR_NODE_COVER_FROM_ENEMY` | Find far node cover |
+| `0x56` | `TASK_TURN_RIGHT` | Turn right |
+| `0x57` | `TASK_REMEMBER` | Remember state |
+| `0x59` | `TASK_WAIT_FOR_MOVEMENT` | Wait for movement completion |
+| `0x5a` | `LAST_COMMON_TASK` sentinel in this SDK | Not a portable common task |
+| `0x5b+` | No matching common task in this SDK | Version-specific extension or custom task |
+
+### Corrected ZombieVictoryDance interpretation
+
+The 14 records should be read as follows:
+
+| Order | Raw task | Correct SDK-level interpretation |
+|---:|---|---|
+| 1 | `0x56, 0` | Turn right |
+| 2 | `0x3d, 0` | Play sequence 0 |
+| 3 | `0x01, 0.2` | Wait 0.2 seconds |
+| 4 | `0x00, 0` | Invalid/placeholder task; runtime effect unresolved |
+| 5 | `0x14, 0` | Strafe path |
+| 6 | `0x5b, 0` | Version-specific task; unresolved |
+| 7 | `0x1f, 0` | Face hint node |
+| 8 | `0x3f, 17` | Play sequence 17 facing target |
+| 9–13 | `0x3f, 65` | Play sequence 65 facing target (five distinct task records) |
+| 14 | `0x3f, 19` | Play sequence 19 facing target |
+
+This supersedes section 77: values 17, 65 and 19 are task data for
+sequence playback, not direct activity IDs. The coincidence with
+ACT_CROUCH/ACT_VICTORY_DANCE/ACT_STAND was misleading.
+
+### Important dispatch caveat
+
+The Zombie override at RVA `0xA9260` handles custom IDs 1–11 and
+delegates other values to RVA `0x5AB50`. That base routine's visible
+dispatch currently appears focused on task IDs in the 1000/2000
+ranges, which does not straightforwardly explain the common task IDs
+listed above. The common-enum mapping is therefore recorded as a
+strong structural match, but the original binary's exact task-start
+dispatch path remains an open issue. Do not implement these tasks
+solely from enum-name coincidence until that path is traced.
