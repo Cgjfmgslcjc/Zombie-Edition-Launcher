@@ -10,8 +10,9 @@ class CZombieBarney
 public:
     void Spawn() override
     {
-        SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f, gSkillData.barneyHealth);
+        SpawnZombieHuman("models/barney.mdl", "models/barney_helmet.mdl", 72.0f, 8.0f);
         SetBodygroup(1, 1);
+        SetBodygroup(2, 2);
         SetSourceSkinAndBody();
         // Original Spawn calls a separate Barney-helmet entity helper here.
         BeginZombieConversion();
@@ -29,9 +30,8 @@ public:
         SetBodygroup(1, 4);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn also clears three class fields, performs model-attachment
-        // initialization, and assigns an EHANDLE at this+0x100; not all of
-        // those helper effects are reproduced yet.
+        // Original Spawn resets monster state, initializes bone controllers,
+        // and clears the enemy handle; these operations are mirrored by the helper.
         BeginZombieConversion();
     }
 };
@@ -43,12 +43,11 @@ public:
     void Spawn() override
     {
         SpawnZombieHuman("models/hgrunt.mdl", nullptr, 36.0f, 8.0f);
-        ResetZombieHumanMonsterState();
         SetBodygroup(1, 5);
         SetBodygroup(1, 2);
         SetBodygroup(2, 2);
         SetSourceSkinAndBody();
-        // Original Spawn also performs class-field and model-attachment initialization.
+        // The original Grunt2 Spawn does not run the Grunt1/Scientist state-reset helpers.
         BeginZombieConversion();
     }
 };
@@ -62,8 +61,8 @@ public:
         SpawnZombieHuman("models/scientist.mdl", nullptr, 72.0f, 8.0f);
         ResetZombieHumanMonsterState();
         SetSourceSkinAndBody();
-        // Original Spawn also performs model-attachment initialization and assigns
-        // an EHANDLE at this+0x100; those helper effects are not yet mapped.
+        // Original Spawn resets monster state, initializes bone controllers,
+        // and clears the enemy handle; these operations are mirrored by the helper.
         BeginZombieConversion();
     }
 };
