@@ -340,3 +340,90 @@ the `zo_nade_attack*` table rather than the normal `zo_attack*`
 table. This links body value 3 to the class's nade-mode sound state.
 The model body's visual meaning and whether all body-3 instances
 always use the headcrab throw event still need confirmation.
+
+
+## 69. Resolve custom StartTask IDs 5, 10, and 11
+
+The StartTask dispatch at RVA `0xA9260` has three additional
+custom branches. Their effects are now more clearly mapped.
+
+### Task 5 — incremental self-heal plus visual effect
+
+Task ID 5 dispatches to RVA `0xA95E3`.
+
+- Reads `pev->health` at offset `+0x160`.
+- Compares it with `pev->max_health` at offset `+0x1B0`.
+- If current health is below max health, adds the float at
+  `0x100BAD54`, which is exactly `2.0`.
+- It then builds an effect position relative to the Zombie's origin:
+  - X is copied from origin X.
+  - Y is origin Y minus the constant at `0x100BA4B0` (6.0).
+  - Z is origin Z plus the constant at `0x100BA4B4` (12.0).
+- Calls the engine temporary-effect entry with value `0xF7`
+  (the Zombie's green blood color) and a 20.0 parameter, then
+  invokes helper `0xA35C0`.
+
+This confirms task 5 is a small self-heal operation, capped by
+`pev->max_health`, accompanied by a green-blood-colored effect.
+The exact temporary-entity/effect name and helper `0xA35C0`'s
+additional visual/audio role are not assigned yet.
+
+### Task 10 — enter grenade-arming state and play its sound
+
+Task ID 10 dispatches to RVA `0xA95AB`.
+
+1. Calls helper `0x57E0(this, 2, 1)` to change the model/body
+   state.
+2. Sets `this+0x35C = 1.0`.
+3. Calls helper `0xA91C0`.
+
+Helper `0xA91C0` chooses a random sample from
+`zombie/zombie_nade_arm1.wav` through
+`zombie/zombie_nade_arm3.wav`. The state value and sound path
+together identify this as the grenade-arming transition. The later
+headcrab/throw action is a separate event path and should not be
+assumed to be identical to this arming task.
+
+### Task 11 — request the Zombie's activity-specific sentence
+
+Task ID 11 dispatches to RVA `0xA95CF` and calls virtual byte offset
+`+0x198` with argument 1.
+
+For this class, that virtual slot is RVA `0xA86D0`. It dispatches
+the input value through an activity/sentence selection table and
+chooses Zombie-specific sentence group strings based on the current
+custom state. Confirmed strings in its branches include:
+
+- `run_limp_left`
+- `run_limp_right`
+- `run_grenade`
+- `limp_leg_run`
+
+The selected group is passed to the common sentence playback helper
+at RVA `0x5470`. This is not a generic schedule transition; it is
+the Zombie's custom activity-associated vocal/sentence selection
+path. The full mapping of all selector values to sentence groups
+remains to be extracted.
+
+## 70. Normal Zombie special-state behavior now established
+
+The combined findings establish these distinct state paths:
+
+- **Nade mode:** `this+0x354` selects the `zo_nade_attack*`
+  sound table instead of the normal `zo_attack*` table.
+- **Arming:** StartTask 10 changes the body/state through
+  `0x57E0`, sets `this+0x35C = 1.0`, and plays a random
+  `zombie_nade_arm*` sample.
+- **Headcrab launch:** animation event `0x4E` can create one
+  `monster_headcrab` above the Zombie and assign it a randomized
+  launch velocity. A per-instance guard prevents repeated creation.
+- **Self-heal:** StartTask 5 restores 2 health points per execution,
+  never exceeding `pev->max_health`, and emits a green-blood-colored
+  effect.
+- **Activity sentence:** StartTask 11 requests the custom
+  activity/sentence selector, which includes grenade-running and
+  limp-running sentence groups.
+
+These are separate code paths. Their relationship in the original
+gameplay schedule still needs to be traced before implementing them
+as one unified state machine.
