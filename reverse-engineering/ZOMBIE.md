@@ -560,3 +560,76 @@ assumption.
 The exact returned schedule type is still being mapped. Do not infer
 that this helper is a jump handler merely because the Fast Zombie
 class uses a vector at the same offset.
+
+
+## 75. Critical correction: helper 0xA8370 does not create an entity
+
+A full instruction-level re-read of RVA `0xA8370` invalidates the
+provisional statement in section 73 that this helper calls the engine
+entity factory. It does not pass a classname to an entity factory and
+does not directly create an entity.
+
+Its actual behavior:
+
+1. Abort if `this+0x35c` equals either `-1.0f` or
+   `-2.0f`.
+2. Check the class state through helper `0x5810`; one state must
+   return true and the other must equal 3.
+3. Obtain the Zombie's angle basis from `pev + 0x50) via helper
+   `0xA05D0`.
+4. Build a destination vector using skill-data vectors at
+   `0x100F1954 + 0x28`, `+0x34`, and `+0x40`, with
+   multipliers 17.0, 6.0 and 3.0 respectively.
+5. Combine the transformed offset with the entity's current origin
+   using vector add/subtract helpers.
+6. Call route initializer `0x58A90` with the resulting destination.
+7. On success, set `this+0x358 = 1` and call
+   `0x57710(this, 3, 3.0, &destination)` to start custom route
+   mode 3.
+8. If route startup fails, clear route state via `0x574F0`,
+   refresh ideal activity through vtable slot `+0x154`, and call
+   vtable slot `+0x198` with argument 30.
+9. Choose a random integer from 5 through 20, add it to global time,
+   and store the resulting deadline at `this+0x340`.
+   Copy the current global skill value into `this+0x344`.
+10. Call the local no-op helper `0xA8D20`.
+
+This is a destination-based movement/route behavior with a randomized
+5–20 second deadline, not an entity-spawning helper. The exact
+gameplay name for route mode 3 is still unknown.
+
+## 76. Helper 0xA8B80 — target-relative route movement
+
+The state-1 GetSchedule path's helper RVA `0xA8B80` is also a route
+operation, not a jump handler.
+
+Preconditions:
+- Unless both `this+0x34c == 1` and `this+0x350 == 1`,
+  the current custom time at `this+0x340` must be later than the
+  global time.
+- The method obtains the Zombie's angle basis from `pev+0x50`.
+- It performs an engine movement/ground check using the entity's
+  current position and a vertical test span from -180 to +180 units.
+- It obtains a direction/position vector through the engine trace
+  callback and scales the returned components by the float at
+  `0x100BA4AC`.
+- It adds the scaled vector to the Zombie's origin and validates the
+  destination with helper `0x58A90`.
+
+On successful route validation:
+- sets `this+0x358 = 1`;
+- calls `0x57710(this, 3, 3.0, &destination)`;
+- if route initialization fails, clears route state, refreshes
+  ideal activity and requests virtual slot `+0x198` with argument 30;
+- schedules the next attempt at current time plus a random integer
+  from 5 to 20 seconds;
+- stores the current global skill value in `this+0x344`.
+
+If route validation fails, it instead schedules a shorter retry by
+adding the double constant at `0x100BA4D8` to global time and
+stores that result in `this+0x340`.
+
+The helper therefore periodically derives and attempts a new
+target-relative destination route. Its exact AI behavior label and
+the semantic identity of fields `+0x34c`, `+0x350`, `+0x358`
+remain unresolved.
