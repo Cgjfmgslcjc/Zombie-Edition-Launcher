@@ -36,7 +36,7 @@ spawn-time conversion callbacks. The registered custom classnames are:
   resulting body 0.
 
 These entities begin conversion during Spawn; they do not use Killed hooks. Their recovered Classify results are also preserved: Barney and both grunt variants return `CLASS_HUMAN_PASSIVE`, while Scientist returns `CLASS_NONE`.
-Spawn applies the model, source hull, `SOLID_SLIDEBOX`, red blood color, and recovered
+Spawn applies the model, source hull, `SOLID_SLIDEBOX`, red blood color, 8 health points, and recovered
 skin/body values. Mutate applies the observed 32×32×36 bounds, continuation
 sentence, dead state, and immobility, then waits 30 seconds. Create uses the
 portable `CBaseEntity::Create` helper, applies the recovered zombie body,
@@ -51,7 +51,12 @@ helpers. The original `newEntity + 0x18 = 6` write in the Barney/Scientist
 Create branches remains unresolved. The blood-color write
 uses `BLOOD_COLOR_RED` and is implemented through `m_bloodColor`.
 
-This subsystem is wired to the custom NPC classnames, but still needs
+The original fast-zombie implementation has been disassembled and documented in
+`../reverse-engineering/FAST_ZOMBIE.md`, including its custom leap checks,
+schedules, and hard-difficulty transparency behavior. It is not registered in
+the Android server yet because those behaviors still need to be implemented.
+
+This human-conversion subsystem is wired to the custom NPC classnames, but still needs
 in-engine regression testing. A successful compile alone does not verify
 runtime behavior.
 
