@@ -489,3 +489,74 @@ enemy/target handles at `this+0x100` and `this+0x114`.
 The exact semantic names of the custom target handles and the
 virtual target predicates are not assigned here; the branch conditions
 and requested schedule types are directly visible in the binary.
+
+
+## 72. Victory-dance schedule task sequence and event handoff
+
+The 14-entry `ZombieVictoryDance` schedule is not a single animation
+task. Its raw sequence is:
+
+| Index | Task | Data |
+|---:|---:|---:|
+| 0 | `0x56` | 0 |
+| 1 | `0x3d` | 0 |
+| 2 | `0x01` | 0.2 |
+| 3 | `0x00` | 0 |
+| 4 | `0x14` | 0 |
+| 5 | `0x5b` | 0 |
+| 6 | `0x1f` | 0 |
+| 7 | `0x3f` | 17 |
+| 8–12 | `0x3f` | 65 (five repetitions) |
+| 13 | `0x3f` | 19 |
+
+The schedule begins by resetting custom movement state, sets its
+failure schedule override to type 0, waits 0.2 seconds, then executes
+the remaining common/custom task sequence. Tasks 0x3f with data 17,
+65, and 19 set the corresponding raw ideal-activity values through
+the base StartTask dispatcher. Do not assign activity names until
+checked against this DLL's exact activity enum.
+
+The repeated activity 65 entries are intentional and are stored as
+five separate task records; do not collapse them into one if exact
+schedule timing/task-completion behavior is required.
+
+## 73. Special entity/effect helper 0xA8370
+
+The helper called from animation event 0x4E has been narrowed down.
+
+It:
+1. Reads the skill-data vector at `0x100F1954 + 0x28..0x30`.
+2. Scales it using the float constant at `0x100BA850`.
+3. Combines it with the Zombie's current origin and orientation.
+4. Calls the engine entity factory with a classname pointer from
+   the Zombie-specific string/data region.
+5. On successful creation, initializes the entity's origin/angles
+   and sets `this+0x35C = 0xC0000000`.
+6. Returns success/failure to the event handler.
+
+The exact classname pointer resolves to a data entry that must be
+checked against the entity-string table before assigning a symbolic
+name. The helper is therefore confirmed as an entity creation path,
+but its created class is intentionally left unnamed pending that
+string cross-reference.
+
+This is separate from helper `0xA9F30`, which definitively creates
+`monster_headcrab`.
+
+## 74. Targeted follow-up: schedule selection helper 0xA8B80
+
+The call from GetSchedule's state-1 path to helper `0xA8B80`
+occurs only after:
+- monster state remains 1;
+- condition mask `0x00230010` is clear;
+- all three `pev->view_ofs` components are nonzero.
+
+The helper then reads the stored target vector at `this+0x25c`
+and derives a schedule/turn decision from the vector and current
+angles. This vector is distinct from Fast Zombie's similarly-offset
+field: member offsets are class-specific and must not be shared by
+assumption.
+
+The exact returned schedule type is still being mapped. Do not infer
+that this helper is a jump handler merely because the Fast Zombie
+class uses a vector at the same offset.
