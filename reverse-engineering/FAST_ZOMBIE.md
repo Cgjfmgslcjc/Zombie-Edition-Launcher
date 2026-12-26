@@ -377,9 +377,9 @@ than a direct velocity application.
    the portable SDK declaration. It is a turn-toward-target operation, not
    a launch-velocity write.
 4. If the class field at `this + 0x74` is nonzero, the routine selects an
-   animation sequence from the current `pev->frame`: frame greater than
-   zero selects `fly_up`; frame equal to or below zero selects
-   `fly_down` and resets the frame to zero. It resolves the sequence by
+   animation sequence from the current `pev->frame`: frame equal to or below
+   zero selects `fly_up`; frame greater than zero selects `fly_down` and
+   resets the frame to zero. It resolves the sequence by
    name, runs the sequence-reset helper, then calls vtable offset
    `+0x1a8` (the class's `SetYawSpeed()` override).
 5. When `pev->flags` contains `FL_ONGROUND` and condition bit
@@ -429,3 +429,39 @@ class's named-schedule lookup list, even though no recovered
 `GetScheduleOfType` switch case returns it directly. The evidence supports
 name-based lookup; it does not establish which external caller requests
 `FZombieJump` by name.
+## 16. Follow-up corrections: animation branch and task 0x5b
+
+The frame comparison in the `RunTask(0x5e)` branch was rechecked against the
+actual x87 status flags and the constant at `0x100ba490`. That address is a
+zero-valued float at the operand width used by the instruction. The branch
+direction is therefore:
+
+- `pev->frame <= 0.0`: resolve and set sequence `fly_up`.
+- `pev->frame > 0.0`: resolve and set sequence `fly_down`, then write
+  zero to `pev->frame`.
+
+This corrects the branch direction stated in the preceding section. The
+sequence reset helper is called in either path.
+
+The raw task ID `0x5b` also has an executable handler in the original
+binary, outside the fast-zombie-specific `StartTask` override. At RVA
+`0x0002450F`, the handler accepts task IDs 1–3 and `0x5b`; for `0x5b`
+it copies the vector at `this + 0x25c`, calls the same helper
+`0x0005A770` that computes `pev->ideal_yaw`, converts
+`pev->yaw_speed` to an integer, and invokes the virtual at vtable offset
+`+0x118` (the `ChangeYaw(int)` slot). It then clears an auxiliary
+integer at `this + 0x344` when `this + 0x74` is nonzero and delegates
+to the base task runner.
+
+This is strong evidence that task `0x5b` is a vector-facing/turning task,
+not a generic wait. Its exact original enum identifier/name is still not
+recovered, and the RVA `0x0002450F` handler's class ownership has not yet
+been proven to be the fast-zombie class. The Fast Zombie schedule tables do
+contain `0x5b`, so the behavioral match is relevant, but the port should
+retain the raw ID until the class/vtable relationship is confirmed.
+
+The field at `this + 0x238` is read by the yaw helper and is copied into
+`this + 0x184` by other class logic. The observed values 11 and 12 select
+special coordinate-subtraction branches. This supports a relationship to
+the monster's activity/state selection, but does not yet justify assigning
+a portable member name; it remains documented as a raw field.
