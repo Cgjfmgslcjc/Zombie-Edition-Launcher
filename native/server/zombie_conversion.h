@@ -4,6 +4,7 @@
 #include "util.h"
 #include "basemonster.h"
 #include "activity.h"
+#include "skill.h"
 
 // Shared conversion callbacks for the four custom Zombie Edition human
 // entities. These are CBaseMonster-based classes, not the stock Barney,
@@ -14,7 +15,7 @@ class CZombieHumanConversion : public CBaseMonster
 {
 protected:
     void SpawnZombieHuman(const char *model, const char *extraModel,
-                          float initialHullHeight)
+                          float initialHullHeight, float initialHealth)
     {
         PRECACHE_MODEL(model);
         if (extraModel && extraModel[0])
@@ -23,12 +24,12 @@ protected:
 
         UTIL_SetSize(pev, Vector(-16, -16, 0),
                      Vector(16, 16, initialHullHeight));
-        pev->solid = SOLID_BBOX;
+        pev->solid = SOLID_SLIDEBOX;
         pev->movetype = MOVETYPE_STEP;
         pev->effects = 0;
         pev->sequence = 0;
-        pev->health = 8.0f;
-        pev->max_health = 8.0f;
+        pev->health = initialHealth;
+        pev->max_health = initialHealth;
         m_bloodColor = BLOOD_COLOR_RED;
         m_Activity = ACT_RESET;
         pev->deadflag = DEAD_DYING;
