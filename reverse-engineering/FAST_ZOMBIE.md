@@ -1727,3 +1727,73 @@ It passes the candidate endpoint and relevant target entity to slot
 time slice, which reaches `pfnMoveToOrigin` through helper
 `0xA01B0`. This closes the path from the custom route waypoint to
 actual GoldSrc movement.
+
+
+## 49. Route movement distance is subdivided into <=16-unit MoveToOrigin calls
+
+A closer read of virtual slot `+0x148` (RVA `0x59BD0`) shows the
+actual movement subdivision:
+
+1. Compute requested distance as
+   `pev->framerate * this+0x6c * supplied_time`.
+2. If the result is <= 0.001, return without moving.
+3. Clamp each individual movement chunk to at most 16.0 units.
+4. Call helper `0xA01B0(entity, current_waypoint, chunk_distance, 0)`.
+5. Helper `0xA01B0` forwards the call to the engine's
+   `pfnMoveToOrigin` function pointer.
+6. Subtract the consumed chunk from the remaining requested distance
+   and repeat until the remaining distance is <= 0.001.
+
+This means a large movement interval is split into multiple small
+engine movement calls, each capped at 16 units. It is not a single
+large movement step.
+
+The route executor at RVA `0x24A50` separately caps its candidate
+probe distance at 200 units. These are two different limits:
+- 200 units: candidate segment distance considered by the route probe.
+- 16 units: maximum distance per individual `pfnMoveToOrigin` call.
+
+## 50. Movement speed field +0x6c is adjusted toward 100
+
+RVA `0x24A50` uses `this+0x6c` as the custom movement speed:
+- if the value is <= 0, it initializes it to 100.0;
+- after a route update, values above 100 are reduced by 40;
+- values below 100 are increased by 10;
+- exactly 100 is left unchanged.
+
+This is a coarse convergence controller toward a nominal movement speed
+of 100.0, with asymmetric adjustment steps. The movement call then
+scales this value by `pev->framerate` and the supplied time interval.
+
+## 51. Clarify vtable slot +0x154 and the +0x14c predicate
+
+The Fast Zombie vtable entries have these verified effects:
+
+- `+0x14c` -> RVA `0x59BB0`: returns 1 when the supplied scalar
+  satisfies the original comparison against 8.0, otherwise 0.
+- `+0x150` -> RVA `0x03420`: returns integer 1.
+- `+0x154` -> RVA `0x03430`: calls virtual `+0x150` and stores
+  its result in `this+0x184` (`m_IdealActivity`).
+
+Thus the `+0x154` call from route execution is a small ideal-activity
+refresh wrapper. It is not a movement-state resolver. The actual
+movement operation is vtable `+0x148` -> `0x59BD0`.
+
+## 52. Movement probe result semantics: retain raw codes
+
+The route probe at RVA `0x585C0` computes the planar displacement
+between its two position arguments and derives a normalized horizontal
+direction. It then performs movement/environment checks using the
+monster's pev flags and engine-provided trace/visibility callbacks.
+A vertical separation comparison uses the double constant 64.0.
+
+The probe can return 0, 1, or 2. In the route executor:
+- 2 takes the accepted-segment movement path;
+- 1 takes a secondary progress/timeout path;
+- 0 takes the failure/recovery path.
+
+The function's four stack arguments include two position pointers and
+an optional output-float pointer; another argument supplies entity/
+context for the engine-side checks. Do not rename the return codes to
+semantic enum labels until all call sites and engine callback signatures
+have been reconciled.
