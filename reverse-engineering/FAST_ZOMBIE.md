@@ -1797,3 +1797,50 @@ an optional output-float pointer; another argument supplies entity/
 context for the engine-side checks. Do not rename the return codes to
 semantic enum labels until all call sites and engine callback signatures
 have been reconciled.
+
+
+## 53. Identify the engine callbacks inside movement probe 0x585C0
+
+The indirect engine-function calls in RVA `0x585C0` can be identified
+by matching their addresses against the portable HLSDK `enginefuncs_t`
+layout.
+
+The engine-function table base is `0x100F1720`:
+- `0x100F174C` = base + `0x2c` = `pfnMoveToOrigin`.
+- `0x100F1788` = base + `0x68` = `pfnDropToFloor`.
+- `0x100F178C` = base + `0x6c` = `pfnWalkMove`.
+
+This confirms the exact engine operations used by the custom route code.
+
+### Probe 0x585C0
+
+The movement probe:
+1. Computes the planar direction and distance between the supplied
+   positions.
+2. Uses `pfnDropToFloor` on the relevant entity in the branch where
+   the monster's movement flags require ground correction.
+3. Calls `pfnWalkMove` with move mode `2`, which is
+   `WALKMOVE_CHECKONLY` in the HLSDK.
+4. Evaluates the WalkMove result together with ground flags, target
+   context and vertical separation (64.0 threshold).
+5. Returns raw result 0, 1 or 2 to the route executor.
+
+Because the WalkMove mode is `WALKMOVE_CHECKONLY`, this probe tests
+whether the candidate horizontal movement is possible without
+performing the actual movement. Actual movement is subsequently
+performed by slot `+0x148` -> `0x59BD0` -> `pfnMoveToOrigin`.
+
+This establishes a two-stage movement model:
+- `pfnWalkMove(..., WALKMOVE_CHECKONLY)`: test candidate route segment.
+- `pfnMoveToOrigin(...)`: execute the accepted route movement in
+  bounded distance chunks.
+
+The earlier description of the probe as a generic trace/visibility
+callback is superseded by these identified engine API calls.
+
+### Engine callback reference
+
+The callback indices match `enginefuncs_t` in
+`FWGS/hlsdk-portable/engine/eiface.h`, and
+`WALKMOVE_CHECKONLY = 2` matches
+`FWGS/hlsdk-portable/common/const.h`.
