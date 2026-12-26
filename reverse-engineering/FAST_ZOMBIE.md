@@ -53,3 +53,82 @@ The additional custom routine beginning at RVA `0x000325F0` also remains
 unmapped. No Android fast-zombie class has been registered yet; the current
 portable SDK's stock `monster_zombie` is a separate entity and must not be
 mistaken for this class.
+
+
+## 3. Recovered custom state and schedule identifiers
+
+The original binary contains the following schedule names for the fast-zombie
+class:
+
+- `FZombieJumpLand`
+- `FZombieJumpAttack`
+- `FZombieJump`
+- `FZombieHunt`
+- `FZombieHide`
+- `FZombieTakeCoverFromBestSound`
+- `FZombieTakeCoverFromEnemy2`
+- `FZombieTakeCoverFromEnemy`
+- `FZombieExposed`
+- `FZombieFail`
+
+The class save/restore metadata also exposes these custom members:
+
+- `m_iFrustration`
+- `m_iTargetRanderamt` (spelling as stored in the binary)
+- `m_vecJumpVelocity`
+- `m_flNextJump`
+- `m_flDiviation` (spelling as stored in the binary)
+
+This establishes that the fast zombie is not simply a reskinned stock zombie:
+it has dedicated jump, landing, hunt, hide, and cover schedules, plus saved
+jump-vector and jump-cooldown state.
+
+## 4. Range-attack checks
+
+The two range-check routines begin at RVAs `0x00032170` and `0x00032380`.
+Both are independent boolean checks and both write a three-component vector
+into the custom class data at `this + 0x2d4` when a leap solution is accepted.
+
+Confirmed shared operations:
+
+1. Read the next-jump timer at `this + 0x2d0` and compare it with global
+   engine time.
+2. Resolve the enemy handle stored at `this + 0x100`.
+3. Build a candidate target point around the enemy. The code requests random
+   horizontal offsets in the range -64 to +64 units.
+4. Construct a hull trace toward the candidate point and reject blocked or
+   unsuitable trajectories.
+5. Read the `sv_gravity` cvar and use it in the ballistic calculation.
+6. Normalize and store the resulting launch vector in the class data.
+
+The second check additionally examines the enemy's `FL_ONGROUND` bit and
+other state bits before attempting the same trajectory calculation. The
+checks are not interchangeable: their entry conditions differ, even though
+they share most of the leap-solving code.
+
+The exact meaning of every threshold and custom condition bit is still being
+mapped. The Android port should not replace these checks with a simple
+distance-only jump condition.
+
+## 5. Animation events and custom AI hooks
+
+The disassembly contains separate event handlers around RVAs
+`0x00032730` and `0x00032770`. They recognize event values
+`0x25`, `0x26`, and `0x5e`. One handler updates monster activity/state
+for the claw event; the other consumes the previously calculated jump vector
+and applies the leap-related movement operation. The remaining event behavior
+and the exact SDK virtual-slot mapping are still being resolved.
+
+A further custom routine begins at RVA `0x000325F0`. It first calls a base
+monster routine and then updates fast-zombie-specific state, including a
+skill-dependent integer timer and health/dead-state-related fields. Its exact
+virtual name and complete semantics are not yet sufficiently certain to
+reimplement safely.
+
+## 6. Porting boundary
+
+The Android server does not yet register `monster_fast_zombie`. The entity
+must be implemented as its own `CFZombie`-equivalent class, including the
+recovered schedules, leap checks, animation-event handlers, and saved custom
+state. Registering the classname with only the stock `CZombie` AI would
+produce a misleading partial implementation and is intentionally deferred.
