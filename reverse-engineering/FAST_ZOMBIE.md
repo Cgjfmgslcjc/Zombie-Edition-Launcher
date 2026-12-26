@@ -2061,3 +2061,42 @@ the stock `bits_CAP_CLIMB`. It also clears route state and sets
 This replaces the earlier generic description of `+0x254` as
 unidentified custom flags: it is the monster's capability mask, with
 one additional Zombie Edition high bit.
+
+
+## 60. Reconstructed FZombieJumpLand schedule, task by task
+
+With the base StartTask handlers, custom RunTask handler, capability
+mask and route subsystem now mapped, the complete ten-entry landing
+schedule has the following evidence-backed behavior:
+
+| Order | Raw task | Effect |
+|---:|---|---|
+| 1 | `0x3d, 45` | Set failure schedule type 45 |
+| 2 | `0x3b, 1` | Set `m_IdealActivity = ACT_IDLE` |
+| 3 | `0x59, -2147483648` | Enable custom `m_afCapability` bit `0x80000000` (permits range attack checks beyond 128 units) |
+| 4 | `0x49, 0` | Require current target within 1.0 unit; copy target origin and initialize mode-1 linked-goal route |
+| 5 | `0x13, 0` | Select `ACT_WALK` or `ACT_RUN` based on whether the model has an ACT_RUN sequence |
+| 6 | `0x5a, -2147483648` | Disable the custom high capability bit |
+| 7 | `0x5b, 0` | Wait until the custom route operation ends, then clear route state |
+| 8 | `0x59, 2` | Add `bits_CAP_JUMP` to `m_afCapability` |
+| 9 | `0x1f, 0` | Face the stored target vector; select left/right turn activity when yaw error reaches 45 degrees |
+| 10 | `0x3d, 22` | Set failure schedule type 22 for the subsequent state |
+
+This resolves the schedule's task behavior without relying on current
+SDK task enum numbering. The raw IDs are retained because the original
+binary's task table is version-specific.
+
+### Landing schedule execution model
+
+The schedule is not merely a landing animation. It combines:
+- temporary capability changes;
+- target-arrival gating;
+- traversal of a linked goal-entity route;
+- model-dependent WALK/RUN activity selection;
+- route-completion waiting;
+- jump capability restoration;
+- final facing alignment and failure-schedule handoff.
+
+The exact original C++ enum names for raw task IDs `0x49`,
+`0x5b`, and `0x1f` are still not assigned, but their runtime effects
+are mapped sufficiently to implement their behavior directly.
