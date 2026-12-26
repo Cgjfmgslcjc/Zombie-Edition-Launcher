@@ -2490,3 +2490,87 @@ The graph's exact node type names and the ranking/cost interpretation
 of helpers `0x658B0` / `0x64F20` remain unresolved, but the
 384-unit search cap and route-mode transition are directly supported
 by the code.
+
+
+## 69. Audit correction: several earlier schedule task interpretations were wrong
+
+The raw schedule task IDs were compared against the zero-based task
+enum in `FWGS/hlsdk-portable/dlls/schedule.h`. This exposes major
+misinterpretations in earlier sections of this document. The portable
+enum correspondence is a strong reference, but this DLL has custom
+extensions and its exact task-start dispatch must be checked before
+assigning every symbolic name.
+
+| Raw ID | Portable SDK task | Consequence |
+|---:|---|---|
+| `0x01` | `TASK_WAIT` | Wait |
+| `0x02` | `TASK_WAIT_FACE_ENEMY` | Wait while facing enemy |
+| `0x13` | `TASK_WALK_PATH` | Walk path |
+| `0x1f` | `TASK_FACE_HINTNODE` | Face hint node |
+| `0x24` | `TASK_MELEE_ATTACK1` | Melee attack task |
+| `0x3a` | `TASK_SET_SCHEDULE` | Set schedule |
+| `0x3b` | `TASK_SET_FAIL_SCHEDULE` | Set failure schedule |
+| `0x3c` | `TASK_CLEAR_FAIL_SCHEDULE` | Clear failure schedule |
+| `0x3d` | `TASK_PLAY_SEQUENCE` | Play sequence |
+| `0x3f` | `TASK_PLAY_SEQUENCE_FACE_TARGET` | Play sequence facing target |
+| `0x47` | `TASK_FIND_NODE_COVER_FROM_ENEMY` | Find node cover |
+| `0x49` | `TASK_FIND_FAR_NODE_COVER_FROM_ENEMY` | Find far node cover |
+| `0x56` | `TASK_TURN_RIGHT` | Turn right |
+| `0x57` | `TASK_REMEMBER` | Remember state |
+| `0x59` | `TASK_WAIT_FOR_MOVEMENT` | Wait for movement |
+| `0x5a` | `LAST_COMMON_TASK` sentinel | Version-specific boundary |
+| `0x5b` and above | No portable common-task match | Custom/version-specific task |
+
+### Required withdrawals
+
+The following earlier claims are withdrawn:
+- Task `0x56` is **not** a generic custom-route reset task; the
+  portable SDK mapping is `TASK_TURN_RIGHT`.
+- Task `0x3d` is **not** a failure-schedule setter; it maps to
+  `TASK_PLAY_SEQUENCE`.
+- Task `0x3b`, not `0x3d`, maps to
+  `TASK_SET_FAIL_SCHEDULE`.
+- Task `0x3c` maps to `TASK_CLEAR_FAIL_SCHEDULE`, not
+  `TASK_SET_SCHEDULE`.
+- Task `0x3f` maps to `TASK_PLAY_SEQUENCE_FACE_TARGET`; its
+  data is sequence-related, not a direct activity assignment.
+- Task `0x5a` is not a confirmed portable task; it equals the
+  current SDK's `LAST_COMMON_TASK` sentinel.
+- Earlier section 62's claimed automatic transition from named
+  `FZombieJump` to schedule type 47 through task `0x3c` is
+  unsupported and withdrawn.
+- Earlier sections 63–65's interpretations of task `0x3d` as
+  failure-schedule setup and task `0x3c` as schedule switching are
+  withdrawn.
+- Earlier sections 66–68's semantic labels for task `0x47` and
+  `0x4b` must be treated as unresolved until the exact original
+  task dispatcher mapping is confirmed. Their observed helper calls
+  remain valid, but the portable enum names cannot override the
+  binary evidence.
+
+### Re-read of the schedule arrays
+
+For example, `FZombieJump` is stored as:
+```text
+(0x56, 0)
+(0x3f, 7)
+(0x3c, 47)
+```
+
+At the portable-enum level this resembles:
+- turn right;
+- play sequence 7 facing target;
+- clear failure schedule (data 47).
+
+It does **not** establish a SetSchedule(47) transition. The previous
+claimed jump-to-`FZombieJumpAttack` bridge must be re-derived from
+actual schedule/task execution, not inferred from the numeric data.
+
+Likewise, `FZombieJumpAttack` begins with `(0x3d, 48)`, which
+corresponds to play sequence 48, followed by custom task `0x5e`.
+`FZombieJumpLand` begins with `(0x3d, 45)`, corresponding to
+play sequence 45, followed by `(0x3b, 1)`, which corresponds to
+setting a failure schedule under the portable enum.
+
+Do not implement the earlier schedule behavior summaries until the
+original task dispatcher and task completion paths are reconciled.
