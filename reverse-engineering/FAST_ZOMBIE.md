@@ -924,3 +924,22 @@ and write sites are reconciled.
 Likewise, offsets `+0x2c8`, `+0x2d8`, and `+0x2dc` are accessed by
 this callback but are not among the five custom members previously
 identified in the save table. Their symbolic names remain unknown.
+
+
+### Correction to candidate pev field interpretation (section 28)
+
+The candidate pev writes in RVA `0xA0B0` were previously described too
+loosely. Using the standard GoldSrc `entvars_t` layout:
+
+- `pev+0x108` is the Y component of `mins`, not `movetype`.
+  The callback sets this component to `5.0`.
+- The three-float block at `pev+0x20` is `oldorigin`.
+- The three-float block at `pev+0x2c` is the beginning of `velocity`.
+- The callback copies the two global vectors into those respective
+  three-float blocks.
+- It copies only the Fast Zombie's origin X and Y values into the
+  candidate's origin X and Y fields (`pev+0x08`, `pev+0x0c`);
+  this code path does not write candidate origin Z.
+
+This is a direct field-layout correction; the exact gameplay intent of
+the unusual candidate pev modifications is still not named.
