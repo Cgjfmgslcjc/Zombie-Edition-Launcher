@@ -237,8 +237,57 @@ shared fallback/completion path rather than applying the side-specific writes.
 This confirms that tasks 1 and 2 are not simple animation-only tasks: they
 perform a target-dependent left/right attack setup.
 
-The task-3 launch branch adds exactly **2.125 seconds** to global engine time
+The task-3 launch branch adds exactly **3.0 seconds** to global engine time
 for `m_flNextJump`. The referenced double-precision constant at
-`0x100bade0` decodes to 2.125. This is the launch-task cooldown assignment;
+`0x100bade0` decodes to 3.0. This is the launch-task cooldown assignment;
 the separate entry-time checks in the two range-attack methods still need to
 be traced to determine whether they impose any additional timing constraints.
+
+
+## 11. Ballistic multiplier and attack-check gates
+
+The x87 sequence shared by both range-check methods can now be reduced without
+guessing the engine's vector-helper semantics. The cvar lookup obtains
+`sv_gravity` as `g`; the subsequent operations are:
+
+```text
+duplicate g
+multiply duplicate by 0.5
+compute 160.0 / (g * 0.5)
+square root
+multiply by original g
+multiply by 0.00625
+```
+
+The resulting scalar is algebraically:
+
+`sqrt(320 * g) * 0.00625 = sqrt(g / 80)`.
+
+At the common gravity value of 800, this is approximately 3.1622777. The
+routine multiplies each component of its prepared three-component displacement
+vector by this scalar, then stores the resulting vector at `this + 0x2d4`.
+The launch task copies that exact vector to `pev->velocity`. This is the
+actual binary operation; the displacement vector's semantic endpoints and
+the reason for the selected constants remain under investigation, so this
+should not yet be rewritten as a conventional fixed-speed ballistic solver.
+
+Additional entry gates recovered from the two functions:
+
+- Both methods receive two stack arguments and compare the second argument
+  against the float constant 128.0 at `0x100ba84c`. If that comparison
+  takes the low-value branch, they additionally test bit `0x80000000` in
+  the monster's field at `this + 0x254`.
+- Both require a valid `m_hEnemy` handle and a jump timer that has elapsed.
+- The second method first resolves the enemy and checks `FL_ONGROUND`
+  (bit `0x200` in the enemy flags). If the enemy is airborne, it normally
+  rejects the check. There is a separate early-success branch when the
+  monster field at `this + 0xfc` has bit `0x20` set and the second
+  argument passes the comparison against the small float constant at
+  `0x100bad28` (approximately 0.0090625); that branch returns before the
+  shared trajectory and hull-trace work.
+- The shared trace path rejects a non-clear trace and a trace whose fraction
+  is below the binary's full-fraction threshold of 1.0.
+
+The launch cooldown is **3.0 seconds**, not 2.125 seconds. This value is
+read as a double at `0x100bade0` and added directly to global engine time
+in `StartTask` task 3.
