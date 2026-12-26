@@ -1399,3 +1399,69 @@ behavioral sequence:
 
 The schedule still includes other tasks and a final failure-schedule
 override; those remain independently preserved as raw IDs.
+
+
+## 40. Route executor 0x57560: custom movement mode dispatch
+
+The custom route executor at RVA `0x57560` begins by clearing the
+route-list head and current route index through helper `0x57520`, then
+dispatches on `this+0x220` (the movement-operation mode/flags).
+
+For the mode used by JumpLand task `0x49`:
+
+- Task `0x49` calls `0x57760(this, 3, 0x40000000)`.
+- `0x57760` writes `this+0x238 = 3`, `this+0x228 = 0x40000000`,
+  and `this+0x220 = 1`, then calls `0x57560`.
+- The `+0x220 == 1` branch in `0x57560` obtains a route/waypoint
+  list from the entity stored at `this+0x08`, iterates up to eight
+  entries, copies each waypoint's position into a 16-byte route record
+  rooted at `this+0x1ac`, and calls the waypoint/entity virtual method
+  at vtable byte offset `+0xcc` to validate/activate it.
+- Invalid route entries are marked by setting bit `0x80` in the
+  route-record flags. The helper counts accepted entries and returns
+  whether route setup produced usable movement data.
+
+The route list uses 16-byte records; the current record index is
+`this+0x224`. Helper `0x57530` returns "still active" only while
+the current record exists and `this+0x220` is nonzero. This is the
+condition polled by base RunTask `0x5b`.
+
+The actual per-frame route processing continues in helper RVA
+`0x57800`, which consumes the route records, evaluates movement
+progress and advances the current index. It is not a standard
+GoldSrc navigator route; it is a custom route representation owned by
+this Zombie Edition monster class.
+
+## 41. JumpLand task 0x13 sets the post-route movement/activity mode
+
+Base StartTask task `0x13` dispatches to RVA `0x86012`. Its exact
+operations are:
+
+1. Set local argument `edi = 4`.
+2. Call helper `0x5410(this, 4)`.
+3. If the helper returns `-1`, write `this+0x238 = 3`.
+4. Otherwise, write `this+0x238 = 4`.
+5. If `COND_TASK_FAILED` is clear, write `TASKSTATUS_COMPLETE = 4`
+   to `this+0x194`.
+
+This does not directly set `m_IdealActivity` (`+0x184`); it updates
+the custom movement/activity mode field `+0x238`. The values 3 and 4
+are retained as raw modes pending full mapping of helper `0x5410`.
+
+## 42. Route-mode state transitions and task completion
+
+The custom route helpers use these exact mode values in `this+0x220`:
+
+| Value | Confirmed source/meaning |
+|---:|---|
+| `0` | No active custom route |
+| `1` | Route setup/operation started by helper `0x57760` |
+| `2` | Separate route mode set by helper `0x576E0` |
+| `0x20` | Destination-vector operation set by helper `0x57790` |
+| `0x40` | Alternate destination-vector operation set by helper `0x57710` |
+
+The task `0x5b` branch at RVA `0x8509D` waits while
+`this+0x220 != 0`; once route execution has cleared that field, it
+marks the task complete (unless `COND_TASK_FAILED` is set), then calls
+`0x574F0` to clear the route list and associated state. This confirms
+the task's role as a wait-for-custom-route-completion gate.
