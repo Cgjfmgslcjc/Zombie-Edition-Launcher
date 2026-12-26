@@ -492,4 +492,4 @@ The original class save table near VA `0x100de220` stores each custom member's t
 
 This is the authoritative mapping for the named saved members and supersedes any earlier offset inferred only from code use. In particular, `this + 0x25c` is read as a vector by `RunTask(0x5e)`, but it is not the save-table member `m_vecJumpVelocity`; its own symbolic name remains unknown. The launch vector at `this + 0x2d4` is the one populated by the two range-check methods and consumed by `StartTask` task ID 3.
 
-The `0x5b` branch described above is inside a different method entry (`RVA 0x24030`), not the Fast Zombie's `RunTask` override (`RVA 0x32770`). The Fast Zombie schedule data does contain raw task ID `0x5b`, but the available evidence does not establish that the unrelated method owns its dispatch for this class. Keep the task's symbolic name and class-specific implementation unresolved.
+The `0x5b` task in Fast Zombie schedules is dispatched by the original base `CBaseMonster::RunTask` implementation after the Fast Zombie override falls through. The separate method at RVA `0x24030` is unrelated and must not be used to infer the Fast Zombie task's behavior.
