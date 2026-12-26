@@ -116,7 +116,7 @@ The class vtable confirms the following virtual methods:
 |---|---:|---|
 | `StartTask` | `0x00031D30` | Handles the fast-zombie's task transitions and jump launch. |
 | `HandleAnimEvent` | `0x00032730` | Recognizes animation-event IDs `0x25` and `0x5e`; updates monster activity/state for the first and handles the custom event separately. |
-| `RunTask` | `0x00032770` | Recognizes task IDs `0x26` and `0x5e`; the custom path consumes `m_vecJumpVelocity` and applies leap-related movement. |
+| `RunTask` | `0x00032770` | Recognizes task IDs `0x26` and `0x5e`; the custom path uses a separate vector at `this + 0x25c` for facing/animation transitions; the launch velocity is `m_vecJumpVelocity` at `this + 0x2d4`. |
 
 `StartTask`'s task-ID-3 branch sets `MOVETYPE_FLY`, clears `FL_ONGROUND`,
 copies the calculated launch vector at `this + 0x2d4` into `pev->velocity`, and
@@ -150,7 +150,7 @@ The `PrescheduleThink` override at RVA `0x000325F0` contains a separate stealth/
 - The current `pev->renderamt` moves toward the target in steps of 50 per preschedule update. When fading down from exactly 255, it plays `debris/beamstart1.wav` once at the transition.
 - It sets `pev->rendermode` to 2 (`kRenderTransTexture`) while performing this alpha behavior.
 
-This is a real custom behavior in the original class, not a stock-zombie property. The class-state field at `this + 0x180` still needs an exact portable member mapping before the behavior is copied into C++.
+This is a real custom behavior in the original class, not a stock-zombie property. The class-state field at `this + 0x180` maps to `m_Activity` in the portable monster layout; the comparison against 4 is a check for `ACT_RUN`.
 
 ## 8. Custom schedule dispatch
 
@@ -179,14 +179,12 @@ The following custom-member offsets are directly used by the recovered routines:
 
 | Member | Observed class offset |
 |---|---:|
-| `m_vecJumpVelocity` | `this + 0x25c` (consumed by the jump animation event handler) |
+| `m_vecJumpVelocity` | `this + 0x2d4` (launch vector; save-table confirmed) |
 | `m_flNextJump` | `this + 0x2d0` (checked by both range-attack routines) |
 | `m_iTargetRanderamt` | `this + 0x2f4` (target alpha written by `PrescheduleThink`) |
 | `m_iFrustration` | `this + 0x2f8` (incremented by custom schedule logic) |
 
-The range-check routines also write a separate vector at `this + 0x2d4`;
-its exact member identity is not yet established, so it is deliberately not
-aliased to `m_vecJumpVelocity` in the port notes.
+The `RunTask(0x5e)` routine reads a separate vector at `this + 0x25c` for yaw calculation. Its member name is not yet established; it must not be confused with `m_vecJumpVelocity`.
 
 The task-list lengths recovered from the ten schedule structures are:
 
@@ -364,7 +362,7 @@ A further instruction-level pass over `RunTask` (RVA `0x00032770`) resolves
 the custom task `0x5e` as an orientation and animation-transition path rather
 than a direct velocity application.
 
-1. The routine copies the saved vector at `this + 0x25c` to a temporary
+1. The routine copies the separate target/direction vector at `this + 0x25c` to a temporary
    `Vector` and passes it to helper RVA `0x0005A770`.
 2. That helper derives a direction relative to the entity's current
    `pev->origin`, calls the engine's vector-to-yaw function, and writes the
