@@ -1729,3 +1729,61 @@ The handle may have been retained from an earlier enemy movement
 operation, but that is not yet proven. Do not force an assignment
 from `m_hEnemy` or `GetNextTarget()` in the native port until
 the write path is traced.
+
+
+## 98. Additional m_hTargetEnt setter found: RVA 0x95AF0
+
+A complete cross-reference pass over calls to the EHANDLE assignment
+helper `0x18800` found another write to the monster-relative
+`m_hTargetEnt` field at `this+0x114`.
+
+### Setter RVA 0x95AF0
+
+The function receives an entity pointer as its first explicit
+argument and copies it into the EHANDLE at `this+0x114` using
+`0x18800`. It then:
+- copies the target EHANDLE words into custom fields
+  `this+0x330` and `this+0x334`;
+- clears condition bit `0x10000000` from `this+0xFC`;
+- calls helper `0x84A40`;
+- when a current enemy handle at `this+0x100` is still valid,
+  sets `m_IdealMonsterState` (`this+0x190`) to raw value 2.
+
+The function also performs cleanup of the custom route queue when
+`this+0x220 == 1`, and clears the prior target handle before
+returning on the relevant branch.
+
+### Candidate-validation caller RVA 0x95C00
+
+The caller at `0x95C00` passes its entity argument through these
+checks before calling the setter:
+1. Compares a time/state value at `this+0x31C` with the global
+   skill-data value.
+2. Calls `0x72300(candidate, 8)` and rejects the candidate if
+   that indexed entity-state value is zero.
+3. Rejects candidates whose field at `candidate+0x10` is nonzero.
+4. Calls `0x95B90` to validate the monster's existing target state.
+5. If valid, calls `0x94A00(10, candidate)` and then
+   `0x95AF0(candidate)`.
+6. Sets bit `0x08` in the custom field `this+0x2C8`.
+
+The exact semantic names of the candidate-state table, field
+`candidate+0x10`, and the 10-count helper are not established.
+This is a real target-assignment path, but there is not yet evidence
+that its caller is the enemy-death corpse-eating path.
+
+### Current write-site picture
+
+The confirmed normal-monster `m_hTargetEnt` assignments include:
+- generic map-target movement at `0x71B20`, `0x71BF0` and
+  `0x71E30`, using virtual `GetNextTarget()`;
+- the candidate-validated setter path `0x95C00 -> 0x95AF0`.
+
+The task `0x22` consumer at `0x8591B` only reads the handle and
+starts movement; it does not assign it. The enemy-death branch
+`0x867D5` clears/reacquires `m_hEnemy`, not `m_hTargetEnt`.
+
+Do not equate the candidate argument at `0x95C00` with the dead
+enemy until the upstream caller and its entity-selection logic are
+identified. The exact link between this setter and the eating
+schedule remains unresolved.
