@@ -2894,3 +2894,16 @@ The save table proves the member identity and offsets, but does not by itself pr
 - Extracted server DLL: `zombie/dlls/hl.dll` (1,093,687 bytes).
 - PE32 i386, image base `0x10000000`, timestamp `2008-11-22 14:59:50`.
 - Server DLL SHA-256: `0b1cbc9788f513626b3e45c5e9ca1d1bf5148f77d90665b85b868919deb506d7`.
+
+
+## 78. Fast Zombie candidate latch is not an entity handle
+
+The full candidate-acceptance branch in Think RVA `0x0000A0B0` was rechecked against the extracted server DLL. It confirms that `this + 0x2d8` is used as a boolean-like state latch in this callback:
+
+- Invalid current enemy: the callback writes zero to `+0x2d8` and clears the inherited `m_hEnemy` handle at `+0x100` through the EHANDLE helper.
+- Candidate accepted by helper `0x0000A840`: after the candidate's eligibility checks and target setup, the callback writes one to `+0x2d8`.
+- The callback later tests `+0x2d8` to choose the existing-target versus candidate-acquisition path.
+
+This is stronger than merely observing a pointer-sized access: the accepted-candidate branch explicitly writes the integer constant `1`, while the invalidation branch writes `0`. Therefore `+0x2d8` must be treated as a latch/state field in this Think routine, not as `m_hTargetEnt` or as the candidate entity pointer.
+
+The candidate entity itself is returned transiently by helper `0xA840` in `EAX` and consumed by the caller for eligibility checks and setup. The inherited `m_hTargetEnt` at `+0x114` remains a third, separate field. Its assignment source in the Fast Zombie execution chain remains unresolved; the next pass must trace the actual writes to that inherited handle rather than equating it with either `m_hEnemy` or the candidate latch.
