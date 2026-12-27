@@ -2656,3 +2656,101 @@ dispatch or another model).
 This model-event audit also reinforces that the custom event `0x5e`
 handled by Fast Zombie's override is not present in this model's
 embedded event list; its invocation source remains unresolved.
+
+
+## 72. Correct Fast Zombie's three task/event virtual methods
+
+The CBaseMonster secondary-vtable layout and direct fallback calls
+establish the correct roles:
+
+| Role | Common base implementation | Fast Zombie override |
+|---|---:|---:|
+| `HandleAnimEvent(MonsterEvent_t*)` | RVA `0x5AB50` | RVA `0x31D30` |
+| `StartTask(Task_t*)` | RVA `0x853F0` | RVA `0x32730` |
+| `RunTask(Task_t*)` | RVA `0x84D50` | RVA `0x32770` |
+
+This corrects section 70:
+- `0x853F0` is **StartTask**, not HandleAnimEvent.
+- `0x5AB50` is the base HandleAnimEvent implementation; its
+  fallback diagnostic is `Unhandled animation event %d for %s\n`.
+- `0x84D50` is **RunTask**.
+- Fast Zombie's `0x31D30` handles animation events 1, 2 and 3,
+  then delegates to `0x5AB50`.
+- Fast Zombie's `0x32730` handles StartTask IDs `0x25`
+  and `0x5E`, then delegates to `0x853F0`.
+- Fast Zombie's `0x32770` handles RunTask IDs `0x26`
+  and `0x5E`, then delegates to `0x84D50`.
+
+### Fast Zombie StartTask task 0x25
+
+RVA `0x32730`:
+1. Checks `COND_TASK_FAILED` (bit `0x40000000`).
+2. If clear, marks the current task complete
+   (`this+0x194 = 4`).
+3. Calls `GetScheduleOfType(0x2E)` through virtual slot
+   `+0x174`.
+
+The confirmed Fast Zombie mapping for type `0x2E` is
+`FZombieJumpAttack`. Thus task `0x25` is a class-specific
+transition into the jump-attack schedule when the current task has
+not failed.
+
+### Fast Zombie task 0x5E spans StartTask and RunTask
+
+- StartTask `0x32730` accepts `0x5E` and returns without extra
+  initialization.
+- RunTask `0x32770` handles `0x5E` as the custom jump-flight
+  execution:
+  - aims toward the stored vector `this+0x25C..0x264`;
+  - updates yaw through virtual slot `+0x118`;
+  - chooses `fly_up` when frame <= 0;
+  - chooses `fly_down` when frame > 0, then resets frame to 0;
+  - checks the custom high capability bit and may set the custom
+    activity/state field.
+
+This is a task, not an animation event. The fact that Fast Zombie's
+model has no embedded event `0x5E` is therefore irrelevant; remove
+the model-event-based objection in section 71.
+
+## 73. Restore the original jump schedule transition and failure chain
+
+The common StartTask dispatcher at RVA `0x853F0` confirms that raw
+task `0x3C` is a schedule switch:
+1. Converts task data to integer.
+2. Calls `GetScheduleOfType(data)` through virtual slot
+   `+0x174`.
+3. If a schedule is returned, installs it using helper
+   `0x84A80`.
+
+Therefore the named `FZombieJump` schedule's final entry
+`(0x3C, 47)` really does switch to schedule type 47
+(`0x2F`), which returns `FZombieJumpAttack`. The previous
+withdrawal of this transition in section 70 was incorrect.
+
+The common StartTask task `0x3D` writes its integer data to
+`this+0x294`. Cross-checking its values against the confirmed
+schedule map identifies this as the task-failure schedule override:
+
+| Schedule | Task entry | Stored fail-schedule type | Result |
+|---|---|---:|---|
+| `FZombieJumpAttack` | `(0x3D, 48)` | 48 / `0x30` | `FZombieJumpLand` |
+| `FZombieJumpLand` | `(0x3D, 45)` | 45 / `0x2D` | `FZombieExposed` |
+| `FZombieExposed` | `(0x3D, 46)` | 46 / `0x2E` | `FZombieJumpAttack` |
+| `FZombieVictoryDance` equivalent | `(0x3D, 0)` | 0 | No custom failure schedule |
+
+The failure-schedule field is written by StartTask and later consumed
+by the common task-failure handling. This validates the staged
+jump/landing recovery chain previously described.
+
+### Task 0x5B route-wait behavior, now correctly attributed
+
+- StartTask `0x86207` calls helper `0x57530`, which checks the
+  custom route queue state using `this+0x224`, `this+0x1AC`
+  and `this+0x220`.
+- RunTask `0x8509D` waits while `this+0x220` is nonzero.
+- When route mode becomes zero, it checks `COND_TASK_FAILED` and
+  marks the task complete if no failure is pending.
+
+Thus task `0x5B` is the custom wait-for-route-completion task.
+The earlier behavioral finding was correct; only its method-role
+attribution had been confused.
