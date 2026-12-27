@@ -917,3 +917,69 @@ This supersedes section 79's claim that these values directly select
 MDL sequence indices 17, 65 and 19. The sequence-name table itself
 remains accurate; only its earlier interpretation as the schedule
 task's direct data is withdrawn.
+
+
+## 84. Confirm task-failure schedule override and correct Zombie schedule decoding
+
+The StartTask dispatcher branch for raw task `0x3D` writes the
+integer task data to `this+0x294`. Cross-checking the value against
+the GetScheduleOfType dispatch table and the schedule failure
+fallback flow identifies this as the task-failure schedule override,
+not an unidentified arbitrary integer field.
+
+The original task `0x3C` is the schedule-switch operation:
+- convert `flData` to an integer schedule type;
+- call virtual `GetScheduleOfType(type)` at slot `+0x174`;
+- install the returned schedule with helper `0x84A80`.
+
+The original tasks `0x3B` and `0x3F` both write the integer
+task data to `m_IdealActivity` (`this+0x184`). Task `0x3B`
+also checks the task-failure condition before returning through the
+common task status path; task `0x3F` performs the direct ideal-
+activity assignment.
+
+### Corrected schedule interpretation
+
+| Schedule | Raw entry | Confirmed meaning |
+|---|---|---|
+| `RiseAndFall` | `(0x56, 0)` | Clear/reset custom route state |
+|  | `(0x3F, 38)` | Set ideal activity 38 |
+|  | `(0x01, 2)` | Wait 2 seconds |
+|  | `(0x3A, 1)` | Invoke class virtual slot `+0x208` with the schedule's data path |
+|  | `(0x3F, 38)` | Set ideal activity 38 again |
+| `Follow` | `(0x07, 128)` | Move to target range 128 |
+|  | `(0x3C, 15)` | Switch to schedule type 15 |
+| `FaceTarget` | `(0x3B, 1)` | Set ideal activity 1 |
+|  | `(0x22, 0)` | Original task handler at RVA `0x8591B`; keep raw pending full semantic decode |
+|  | `(0x3B, 1)` | Set ideal activity 1 |
+|  | `(0x3C, 16)` | Switch to schedule type 16 |
+| `ZoIdleStand` | `(0x56, 0)` | Clear/reset custom route state |
+|  | `(0x3B, 1)` | Set ideal activity 1 |
+|  | `(0x01, 2)` | Wait 2 seconds |
+| `ZombieVictoryDance` | `(0x56, 0)` | Clear/reset custom route state |
+|  | `(0x3D, 0)` | Clear task-failure schedule override |
+|  | `(0x01, 0.2)` | Wait 0.2 seconds |
+|  | `(0x00, 0)` | Invalid/placeholder task; exact runtime behavior unresolved |
+|  | `(0x14, 0)` | Original strafe-path task handler |
+|  | `(0x5B, 0)` | Wait for custom route queue completion |
+|  | `(0x1F, 0)` | Original target/hint-facing task handler |
+|  | `(0x3F, 17)` | Set ideal activity 17 (`ACT_CROUCH`) |
+|  | five `(0x3F, 65)` | Set ideal activity 65 (`ACT_VICTORY_DANCE`) five times |
+|  | `(0x3F, 19)` | Set ideal activity 19 (`ACT_STAND`) |
+
+This supersedes section 79's sequence-index interpretation and
+section 78's tentative portable-enum mapping for these IDs. The MDL
+sequence labels previously extracted are still accurate, but
+`TASK_SET_ACTIVITY`-style schedule values are Activity IDs resolved
+through the model's activity lookup, not direct sequence indices.
+
+### Base task-failure fallback chain in the original binary
+
+The Fast Zombie schedules use the same base task operations, and the
+numeric types they set correspond to its confirmed overrides:
+- `48 / 0x30` -> `FZombieJumpLand`;
+- `45 / 0x2D` -> `FZombieExposed`;
+- `46 / 0x2E` -> `FZombieJumpAttack`.
+
+This validates the use of `this+0x294` as the failure-schedule
+override field for this build.
