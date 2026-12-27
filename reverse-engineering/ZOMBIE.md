@@ -1661,3 +1661,71 @@ Not yet confirmed:
 
 Do not implement an unconditional `m_hTargetEnt = m_hEnemy`
 assignment until the actual write path is found.
+
+
+## 97. Enemy-death handling: reacquire enemies before selecting the eating schedule
+
+The base GetSchedule branch at RVA `0x867D5` is now traced
+together with helper `0x5C160`:
+
+1. If `COND_ENEMY_DEAD` is set, clear the current
+   `m_hEnemy` EHANDLE at `this+0x100`.
+2. Call `0x5C160` to run the best-visible-enemy reacquisition path.
+3. If it finds a replacement enemy, clear `COND_ENEMY_DEAD`
+   and ask the class GetSchedule override for a schedule with the
+   updated enemy state.
+4. If it does not find a replacement, call `0x5C380(3)` to set
+   both current and ideal monster state to 3, then ask the class
+   GetSchedule override for the next schedule.
+
+Helper `0x5C160` calls virtual byte offset `+0x134` (slot 77).
+The Normal Zombie vtable maps it to RVA `0x5A670`, which scans
+candidate entities and selects a best visible enemy using alive,
+relationship and visibility checks. The helper updates
+`m_hEnemy` when a replacement is selected and maintains the
+last-known enemy position.
+
+This establishes that the corpse-eating branch is only reached
+after the engine has failed to reacquire a replacement enemy. It
+does not establish that the dead enemy is copied into
+`m_hTargetEnt`.
+
+### The +0xCC target chain is unrelated to enemy reacquisition
+
+The method at vtable byte offset `+0xCC` is
+`CBaseEntity::GetNextTarget`, which follows
+`pev->target -> targetname` map links. Its use in generic target
+movement functions at RVAs `0x71B20`, `0x71BF0` and
+`0x71E30` is separate from the best-visible-enemy scan at
+`0x5A670`.
+
+This supersedes any interpretation that those `0x71xxx` paths
+identify the corpse consumed by the Zombie.
+
+### State value set by the no-replacement branch
+
+Helper `0x5C380(3)` writes the supplied value to both
+`m_MonsterState` (`this+0x18C`) and
+`m_IdealMonsterState` (`this+0x190`). Thus this path sets both
+states to raw value 3 before schedule selection. The exact enum
+label for value 3 should be taken from the matching game build's
+state enum; do not infer it from a different SDK revision.
+
+### Remaining unknown
+
+The exact assignment of `m_hTargetEnt` for
+`FaceTarget -> ZombieVictoryDance` is still unresolved. The
+current evidence supports this sequence:
+- no replacement enemy is found;
+- base AI selects schedule type 14 if the model supports
+  ACT_VICTORY_DANCE;
+- the Zombie override returns `FaceTarget`;
+- task `0x22` attempts to route toward the current
+  `m_hTargetEnt`;
+- task `0x3C` switches to schedule type 16, resolving to
+  `ZombieVictoryDance`.
+
+The handle may have been retained from an earlier enemy movement
+operation, but that is not yet proven. Do not force an assignment
+from `m_hEnemy` or `GetNextTarget()` in the native port until
+the write path is traced.
