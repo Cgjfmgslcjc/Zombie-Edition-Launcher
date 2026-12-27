@@ -1265,3 +1265,51 @@ The actual vtable arrays provide this mapping:
 This independently confirms the method-role assignments in section
 82. Do not confuse vtable byte offsets with slot numbers: e.g.
 `+0x198` is slot 102, not slot 0x198.
+
+
+## 91. Correction: activity-selector sentence groups are conditional branches, not a flat selector map
+
+A byte-table decode of the full selector lookup at
+`0x100A89C8` and the jump table at `0x100A89A8` refines
+section 89. Several selectors share branches, and some branches
+fall through to activity/sequence selection rather than always
+playing a sentence.
+
+Confirmed dispatch groups:
+
+| Selector(s) | Branch RVA | Behavior |
+|---|---:|---|
+| 1 | `0xA87EC` | If `+0x34C == 1` and `+0x350 == 1`, play `limp_leg_walk`; otherwise continue to generic activity handling |
+| 3 | `0xA87C6` | Same limp-state check; play `limp_leg_walk` when both flags are 1 |
+| 4 | `0xA870C` | Handles limp/grenade running states; may play `limp_leg_run`, `run_grenade`, `run_limp_right`, or `run_limp_left` depending on `+0x34C`, `+0x350`, `+0x354`, `+0x35C`, and enemy-handle validity |
+| 24 | `0xA88C0` | Uses `this+0x360` (values 35–39) to choose a get-up sentence group |
+| 30 | `0xA8833` | Plays `limp_leg_walk` only when both limp-state fields equal 1; otherwise falls through to generic activity handling |
+| 31 | `0xA8847` | Calls route helper `0xA8370`; then requests selector/activity 31 when both limp-state fields are 1, otherwise selector/activity 30 |
+| 36–39, 66–69 | `0xA88A2` | Plays `limp_leg_die` when both limp-state fields equal 1; otherwise generic activity handling |
+
+### Get-up sentence selection (selector 24)
+
+The nested table reads `this+0x360`, subtracts 35 and indexes
+five entries:
+- 35 -> `getup_headshot`
+- 36 -> `getup_headshot`
+- 37 -> `getup`
+- 38 -> `getup_headshot`
+- 39 -> `getup_forward`
+
+Other values fall back to the generic activity handler.
+
+### Withdrawn interpretations
+
+The earlier flat mapping in section 89 that assigned selectors
+36–39/66–69 to get-up sentences is wrong; those selectors enter the
+`limp_leg_die` conditional branch. Get-up strings are selected by
+selector 24 using `this+0x360`.
+
+Likewise selector 31 is not simply the `limp_leg_run` sentence.
+It invokes route helper `0xA8370` and then requests activity 31 or
+30 depending on the two state fields. The `limp_leg_run` sentence
+belongs to selector 4's conditional running branch.
+
+The remaining selectors in the byte table fall through to common
+activity handling, except where other branches above are listed.
