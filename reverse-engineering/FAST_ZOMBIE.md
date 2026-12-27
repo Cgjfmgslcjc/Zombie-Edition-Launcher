@@ -2754,3 +2754,58 @@ jump/landing recovery chain previously described.
 Thus task `0x5B` is the custom wait-for-route-completion task.
 The earlier behavioral finding was correct; only its method-role
 attribution had been confused.
+
+
+## 74. Restore the StartTask-based cover/navigation findings
+
+Sections 65–68 analyzed branches in the common StartTask dispatcher
+`0x853F0`. Those findings remain valid. Their later withdrawal in
+section 70 was based on the mistaken assumption that `0x853F0`
+was HandleAnimEvent; that withdrawal is now itself withdrawn.
+
+The relevant base StartTask table entries are:
+
+| Task ID | StartTask target | Confirmed behavior |
+|---:|---:|---|
+| `0x47` | `0x85754` | Local geometric cover search via `0x5B780`; accepted candidate starts route mode `0x40` |
+| `0x4B` | `0x85662` | Graph-based cover-node search; task data bounds the search; accepted node starts route mode `0x40` |
+| `0x49` | `0x856DC` | Enemy-relative far-cover/navigation search; uses enemy handle, graph/position queries and the movement validator |
+| `0x13` | `0x86012` | Select custom movement activity mode: sets `this+0x238=4` when ACT_RUN is available, otherwise 3 (ACT_WALK) |
+| `0x5B` | `0x86207` | Check custom route-queue state; paired with RunTask `0x8509D` to wait for route completion |
+| `0x59` | `0x8547A` | OR task data into `m_afCapability` |
+| `0x5A` | `0x8549F` | Clear task-data bits from `m_afCapability` |
+| `0x3C` | `0x855C6` | Resolve and install a schedule by numeric schedule type |
+| `0x3D` | `0x864D5` | Set the task-failure schedule override in `this+0x294` |
+| `0x3F` | `0x85588` | Set `m_IdealActivity` from task data |
+| `0x3B` | `0x85C48` | Also sets `m_IdealActivity`, with the task-failure condition check |
+
+### Restored cover-search conclusions
+
+- Task `0x47` uses the local multi-candidate cover search described
+  in section 66.
+- Task `0x4B` uses the global navigation graph search described in
+  sections 67–68. Its schedule data is `384.0`, and the method
+  clamps this against half of the class-provided `784.0` value,
+  leaving a 384-unit maximum.
+- Task `0x49` is a separate enemy-relative far-cover search. The
+  old section 60 description that treated it as a simple linked-goal
+  arrival check is withdrawn; it is a StartTask navigation operation.
+
+### Corrected schedule execution meaning
+
+The original Fast Zombie schedules now decode coherently:
+- `FZombieJump` uses `(0x3F, 7)` to request ideal activity 7
+  (`ACT_HOP`), then `(0x3C, 47)` to switch to schedule type 47,
+  which returns `FZombieJumpAttack`.
+- `FZombieJumpAttack` uses `(0x3D, 48)` to set its failure
+  schedule to type 48 (`FZombieJumpLand`), then task `0x5E`
+  runs the custom jump-flight state machine.
+- `FZombieJumpLand` uses `(0x3D, 45)` to set failure fallback
+  to type 45 (`FZombieExposed`).
+- `FZombieExposed` uses `(0x3D, 46)` to set failure fallback
+  to type 46 (`FZombieJumpAttack`), then `(0x3C, 18)`
+  installs the health-dependent cover schedule.
+
+The earlier portable SDK task-name table in section 69 is not an
+authoritative enum for this DLL. Use the original StartTask and
+RunTask jump tables above for implementation.
