@@ -1581,3 +1581,83 @@ the normal corpse-eating event-5 healing path.
 The next reverse-engineering step is to identify the relevant
 `+0xCC` virtual implementation for the Zombie's actual vtable and
 trace the point at which the corpse/target entity is selected.
+
+
+## 96. Critical correction: vtable +0xCC is CBaseEntity::GetNextTarget
+
+The actual Normal Zombie vtable at VA `0x100D0C20` has entry
+`+0xCC` (slot 51) pointing to RVA `0x18CA0`. The same target
+appears in the Fast Zombie vtable. Disassembly of `0x18CA0`
+establishes its behavior:
+
+1. Read `pev->target` (entvars offset `0x1C8`).
+2. Call the engine's `FindEntityByString(NULL, "targetname",
+   STRING(pev->target))`.
+3. Validate the returned edict/private data.
+4. Return the entity's `CBaseEntity*` private-data pointer
+   (edict private-data field at offset `+0x7C`), or null.
+
+This is the implementation of `CBaseEntity::GetNextTarget()`.
+It follows the map-entity `target` -> `targetname` link. It is
+not a "find dead enemy" or "best corpse" provider.
+
+### Consequence for section 95
+
+The three functions previously discussed are generic map-target /
+scripted movement paths:
+- `0x71B20` obtains the next map target with GetNextTarget, stores
+  it in `m_hTargetEnt`, computes a destination near its bounds and
+  starts the target-relative movement operation.
+- `0x71BF0` repeats the same target-chain lookup, stores the result,
+  and installs a think callback to continue following that target.
+- `0x71E30` is a guarded variant of this target-chain behavior.
+
+These functions do **not** prove that the eating schedule's
+`m_hTargetEnt` is assigned from the dead enemy. Section 95's
+suggestion that these were the corpse-target write sites is
+withdrawn.
+
+### Separate enemy reacquisition path: RVA 0x5C160
+
+The base GetSchedule branch at RVA `0x867D5` handles
+`COND_ENEMY_DEAD` by:
+1. Clearing `m_hEnemy` at `this+0x100`.
+2. Calling helper `0x5C160`.
+3. If a new enemy is acquired, clearing the enemy-dead condition
+   and asking the current class for a new schedule.
+4. If no enemy is acquired, invoking helper `0x5C380(3)` and
+   asking for a new schedule.
+
+Helper `0x5C160` calls virtual slot `+0x134` (slot 77),
+which the Normal Zombie vtable maps to RVA `0x5A670`. The
+implementation scans candidate entities, checks their alive/
+relationship/visibility state, and chooses a best visible enemy.
+The helper compares that candidate with the current `m_hEnemy`,
+updates the enemy handle when appropriate, and maintains the
+last-known enemy position / enemy-memory state.
+
+Thus `0x5C160` is the enemy reacquisition/update path; it does
+not assign `m_hTargetEnt`.
+
+### Current evidence boundary for the corpse-eating route
+
+Still confirmed:
+- Base GetSchedule detects `COND_ENEMY_DEAD`, verifies that the
+  model has `ACT_VICTORY_DANCE`, and requests schedule type 14.
+- Normal Zombie type 14 returns `FaceTarget`.
+- `FaceTarget` task `0x22` reads `m_hTargetEnt` and attempts
+  to route toward it.
+- Type 16 then selects `ZombieVictoryDance`, whose activities
+  map to the corpse-eating animations and event-5 healing.
+
+Not yet confirmed:
+- Which code path sets `m_hTargetEnt` for this specific
+  enemy-death/eating transition.
+- Whether the intended target is the dead enemy itself, another
+  entity associated with it, or a map-authored target.
+- What happens when `m_hTargetEnt` is null or invalid at task
+  `0x22` time (the task's generic failure path is known, but its
+  effect on this custom schedule needs a direct execution trace).
+
+Do not implement an unconditional `m_hTargetEnt = m_hEnemy`
+assignment until the actual write path is found.
