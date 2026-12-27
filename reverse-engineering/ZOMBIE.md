@@ -1313,3 +1313,116 @@ belongs to selector 4's conditional running branch.
 
 The remaining selectors in the byte table fall through to common
 activity handling, except where other branches above are listed.
+
+
+## 92. Definitive corpse-eating trigger: COND_ENEMY_DEAD + ACT_VICTORY_DANCE
+
+The earlier analysis of helper `0x5410` as a movement/navigation
+lookup was incorrect. Its implementation chain is now identified:
+
+- `0x5410(this, activity)` obtains the model's studio header through
+  the engine model callback and calls `0x5A70(studiohdr, activity)`.
+- `0x5A70` walks the model's `mstudioseqdesc_t` array. Each
+  sequence descriptor is 0xB0 (176) bytes; it compares the activity
+  field at descriptor offset `+0x28`, sums the activity weights at
+  `+0x2C`, and performs weighted random sequence selection.
+- It returns the selected sequence index, or `-1` when the model
+  has no sequence for that activity.
+
+Thus `0x5410(this, 0x41)` tests whether the current model provides
+`ACT_VICTORY_DANCE = 65`. It is an activity-to-sequence lookup,
+not a navigation-node search.
+
+### Exact AI trigger
+
+The common `CBaseMonster::GetSchedule` branch at RVA `0x8673F`
+does the following:
+
+1. Tests condition bit `0x00100000`.
+2. Calls `0x5410(this, 0x41)` to verify that the model has
+   `ACT_VICTORY_DANCE`.
+3. If the lookup succeeds (return value != -1), requests schedule
+   type `0x0E` through virtual slot `+0x174`.
+4. Otherwise continues through the normal combat schedule selection.
+
+In the matching portable HLSDK condition definitions,
+`0x00100000 = bits_COND_ENEMY_DEAD` (bit 20). This is the
+condition set when the current enemy has died.
+
+### Exact schedule chain
+
+The normal Zombie's `GetScheduleOfType` at RVA `0xA9B90`
+maps:
+- type 14 -> custom `FaceTarget`;
+- type 16 -> custom `ZombieVictoryDance` (it first calls the base
+  type-16 resolver; if that result is not `ZoIdleStand`, it returns
+  `ZombieVictoryDance`);
+- type 43 -> `ZombieVictoryDance` directly.
+
+The `FaceTarget` schedule at `0x100EF8F0` has four tasks:
+
+```text
+(0x3B, 1)
+(0x22, 0)
+(0x3B, 1)
+(0x3C, 16)
+```
+
+Task `0x22` resolves `m_hTargetEnt` at object offset
+`this+0x114` and starts a route toward that entity. The original
+save-description table independently confirms:
+- `m_hEnemy` is at `this+0x100`;
+- `m_hTargetEnt` is at `this+0x114`.
+
+After the target-relative route task, task `0x3C` switches to
+schedule type 16, which resolves to `ZombieVictoryDance`.
+
+The resulting behavior is therefore:
+
+```text
+COND_ENEMY_DEAD
+  -> verify model supports ACT_VICTORY_DANCE
+  -> FaceTarget
+  -> move toward m_hTargetEnt
+  -> ZombieVictoryDance
+  -> stand_to_eat
+  -> eat_body (five activity repetitions)
+  -> eatbodystand
+```
+
+The target handle is confirmed to be `m_hTargetEnt`; the exact
+assignment point and whether every game situation retains the dead
+enemy there still need a separate write-site trace. The schedule
+clearly routes to that handle before entering the eating animation.
+
+### Verified model event table
+
+The correct MDL event-table offset is the absolute file offset stored
+in the sequence descriptor; it must not be added to the sequence
+descriptor's own offset.
+
+For `zombie.mdl`:
+- sequence 51 `eat_body`, activity 65: event 5 at frame 13 and
+  event 5 at frame 24;
+- sequence 68 `arm_grenade`, activity 60: event 10 at frame 8
+  and event 11 at frame 16.
+
+Each event 5 adds 2 health, clamped to max health. Therefore a
+complete `eat_body` sequence can restore up to 4 HP. Five
+ACT_VICTORY_DANCE repetitions can trigger up to ten such events,
+for a maximum of 20 HP per completed eating schedule, subject to
+the max-health cap.
+
+### Corrections to previous sections
+
+- Section 87's claim that helper `0x5410` searches movement data or
+  navigation entries is withdrawn. It selects a model sequence by
+  Activity ID.
+- Section 88's characterization of task `0x14` remains based on
+  its own StartTask handler and is not affected by this helper
+  correction.
+- Section 89's generic activity-selector description remains valid
+  only for virtual method `0xA86D0`; it is separate from the
+  engine model activity lookup `0x5410`.
+- The earlier statement that the eating trigger was not yet known is
+  superseded by the confirmed `COND_ENEMY_DEAD` branch above.
