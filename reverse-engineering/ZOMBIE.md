@@ -1467,3 +1467,44 @@ corpse" check. It compares the base schedule pointer against
 No corpse-distance test occurs inside this override branch itself.
 The dead-enemy condition and model Activity availability check occur
 earlier in the base GetSchedule branch at RVA `0x8673F`.
+
+
+## 94. Corpse-eating schedule interruption masks
+
+The `Schedule_t` descriptors provide the exact interrupt masks:
+
+| Schedule | Interrupt mask | Sound mask |
+|---|---:|---:|
+| `FaceTarget` | `0x10038300` | `0x20` |
+| `ZombieVictoryDance` | `0x10010300` | `0x00` |
+| `ZoIdleStand` | `0x30078300` | `0x79` |
+
+Using the matching HLSDK condition-bit definitions:
+
+### FaceTarget — 0x10038300
+
+- `bits_COND_SPECIAL1` (bit 28)
+- `bits_COND_HEAR_SOUND` (bit 17)
+- `bits_COND_NEW_ENEMY` (bit 16)
+- `bits_COND_HEAVY_DAMAGE` (bit 9)
+- `bits_COND_LIGHT_DAMAGE` (bit 8)
+
+Its sound mask is `0x20`; preserve this separately from the
+condition mask when recreating the schedule.
+
+### ZombieVictoryDance — 0x10010300
+
+- `bits_COND_SPECIAL1` (bit 28)
+- `bits_COND_NEW_ENEMY` (bit 16)
+- `bits_COND_HEAVY_DAMAGE` (bit 9)
+- `bits_COND_LIGHT_DAMAGE` (bit 8)
+
+Its sound mask is zero. Once the Zombie has reached the target and
+begun the eating sequence, the schedule is interrupted by a new
+enemy, damage, or its class-specific SPECIAL1 condition; ordinary
+sound notifications do not interrupt it through the schedule sound
+mask.
+
+This gives the native implementation a concrete interruption
+contract rather than treating corpse-eating as an uninterruptible
+animation.
