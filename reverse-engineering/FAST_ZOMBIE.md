@@ -2809,3 +2809,32 @@ The original Fast Zombie schedules now decode coherently:
 The earlier portable SDK task-name table in section 69 is not an
 authoritative enum for this DLL. Use the original StartTask and
 RunTask jump tables above for implementation.
+
+
+## 75. Fast Zombie model event 3 is the actual launch impulse
+
+The corrected `HandleAnimEvent` mapping makes the jump sequence
+more precise:
+
+- Event `0x01`: first claw-strike attack path.
+- Event `0x02`: second claw-strike attack path.
+- Event `0x03`: jump launch impulse.
+
+Event `0x03` is handled by Fast Zombie's
+`HandleAnimEvent` override at RVA `0x31D30`:
+1. Calls the position/floor helper with `pev + 0x50`.
+2. Sets `pev->movetype = MOVETYPE_FLY`.
+3. Clears `FL_ONGROUND`.
+4. Copies the saved `m_vecJumpVelocity` at `this+0x2D4`
+   into `pev->velocity`.
+5. Sets `m_flNextJump = gpGlobals->time + 3.0`.
+
+This is the actual point where the previously computed jump velocity
+is applied to the entity. The separate StartTask/RunTask `0x5E`
+path controls the in-flight state and its completion/landing behavior;
+it is not itself a model animation event.
+
+The earlier section 71 statement that the source of `0x5E` was
+unresolved because it did not appear in the MDL event list is
+withdrawn: `0x5E` is a schedule task ID, while model event `0x03`
+launches the jump.
