@@ -2838,3 +2838,31 @@ The earlier section 71 statement that the source of `0x5E` was
 unresolved because it did not appear in the MDL event list is
 withdrawn: `0x5E` is a schedule task ID, while model event `0x03`
 launches the jump.
+
+
+## 76. Fast Zombie MDL activity mapping confirms the launch/attack sequence
+
+The actual `fastzombie.mdl` sequence descriptors confirm these
+activity mappings:
+
+| Activity | Sequence label | Events |
+|---|---|---|
+| `ACT_IDLE = 1` | `idle` | none |
+| `ACT_RUN = 4` | `run1` | none |
+| `ACT_HOP = 7` | `jump1` | event `0x03` at frame 4 |
+| `ACT_RANGE_ATTACK1 = 30` | `attack_left` | event `0x01` at frame 9 |
+| `ACT_RANGE_ATTACK1 = 30` | `attack_right` | event `0x02` at frame 6 |
+| `ACT_DIE_SIMPLE = 36` | `die_simple` | event `0x7D1` |
+| `ACT_DIE_BACKWARD = 37` | `die_backwards` | event `0x7D1` |
+| `ACT_DIEFORWARD = 38` | `death_during_run` | event `0x7D1` |
+
+This ties the jump schedule to the model:
+- `FZombieJump` sets ideal activity 7, selecting `jump1`.
+- The model emits event 3 near the end of that sequence.
+- Fast Zombie HandleAnimEvent event 3 applies the saved launch
+  velocity and switches to `MOVETYPE_FLY`.
+- The custom RunTask `0x5E` then manages the flight state and
+  landing transition.
+
+Likewise, the two attack animation sequences emit events 1 and 2,
+which are handled by the same class-specific HandleAnimEvent method.
