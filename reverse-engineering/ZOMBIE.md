@@ -1019,3 +1019,74 @@ the common unhandled-animation-event handler.
 The task `0x4E` then delegates to base StartTask `0x853F0`,
 whose task-`0x4E` branch sets the death state. This confirms the
 headcrab launch belongs to the death-task transition.
+
+
+## 86. ZombieVictoryDance is actually the corpse-eating/healing sequence
+
+The actual `zombie.mdl` sequence descriptors were parsed, including
+their **activity field**, not just sequence indices. This resolves
+the schedule's behavior:
+
+| Activity ID | MDL sequence | FPS | Frames |
+|---:|---|---:|---:|
+| 17 (`ACT_CROUCH`) | `stand_to_eat` | 30 | 31 |
+| 65 (`ACT_VICTORY_DANCE`) | `eat_body` | 15 | 41 |
+| 19 (`ACT_STAND`) | `eatbodystand` | 30 | 61 |
+
+The schedule `ZombieVictoryDance` sets ideal activity 17, repeats
+activity 65 five times, then sets activity 19. The engine's
+activity-to-sequence lookup therefore resolves it as:
+
+```text
+stand_to_eat
+  -> eat_body
+  -> eat_body
+  -> eat_body
+  -> eat_body
+  -> eat_body
+  -> eatbodystand
+```
+
+Despite the internal schedule name `ZombieVictoryDance`, the model
+data proves this is a corpse-eating sequence, not a dance animation.
+
+### Healing is embedded in the eat_body animation
+
+The `eat_body` sequence contains two model animation events:
+- frame 13: event `0x05`;
+- frame 24: event `0x05`.
+
+Normal Zombie HandleAnimEvent event `0x05` is the self-heal branch:
+- add 2 HP if below max health;
+- do not exceed max health;
+- emit the green-blood-colored effect.
+
+Therefore one complete `eat_body` cycle can trigger two +2 HP
+healing events (up to 4 HP), subject to max-health clamping. Since
+the schedule repeats ACT_VICTORY_DANCE five times, it can perform
+multiple eating/healing cycles. Actual total healing depends on
+whether the schedule completes all repetitions and how often the
+max-health cap is reached.
+
+This connects three previously separate findings:
+1. the `ZombieVictoryDance` task array;
+2. the MDL activity-to-sequence mapping;
+3. animation event 5's +2 HP healing implementation.
+
+### Related model activity mapping
+
+Other useful activity entries in the same model:
+- `ACT_WALK = 3` -> `walk`;
+- `ACT_RUN = 4` -> `run`;
+- `ACT_RANGE_ATTACK1 = 30` -> `attack1`, `attack2`,
+  `attack3`;
+- `ACT_MELEE_ATTACK1 = 31` -> limp-leg attack variants;
+- `ACT_DIE_SIMPLE = 36` -> `diesimple`;
+- `ACT_DIE_BACKWARD = 37` -> `diebackward`;
+- `ACT_DIEFORWARD = 38` -> `dieforward`;
+- activity 60 -> `arm_grenade`.
+
+The sequence-index table from section 79 remains correct as a list
+of sequence labels, but sequence index 65 (`sit_to_stand`) is not
+the animation selected by ACT_VICTORY_DANCE. Activity 65 selects
+sequence `eat_body`.
