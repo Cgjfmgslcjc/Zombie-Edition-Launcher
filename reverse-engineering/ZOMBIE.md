@@ -810,3 +810,110 @@ still needs to be traced before treating every portable enum name as
 the exact original DLL implementation. Keep the distinction between
 verified schedule data, model sequence labels, and unresolved task
 dispatch explicit.
+
+
+## 82. Critical method-role correction: separate HandleAnimEvent, StartTask and RunTask
+
+The CBaseMonster secondary vtable and the actual fallback calls now
+establish the correct three-way method mapping.
+
+| Role | Common base implementation | Normal Zombie override |
+|---|---:|---:|
+| `HandleAnimEvent(MonsterEvent_t*)` | RVA `0x5AB50` | RVA `0xA9260` |
+| `StartTask(Task_t*)` | RVA `0x853F0` | RVA `0xA8A30` |
+| `RunTask(Task_t*)` | RVA `0x84D50` | RVA `0xA8B60` |
+
+Evidence:
+- `0xA9260` dispatches animation event IDs 1–11 and falls back to
+  `0x5AB50`. The base function's diagnostic string is
+  `Unhandled animation event %d for %s\n`.
+- `0xA8A30` reads a `Task_t` and handles task IDs `0x4E`
+  and `0x00`; other tasks fall back to `0x853F0`.
+- `0xA8B60` reads a `Task_t`, special-cases task `0x26`,
+  and otherwise delegates to `0x84D50`.
+
+This supersedes the earlier descriptions that called `0xA8A30`
+an animation-event handler or treated the task-10/task-11 branches
+inside `0xA9260` as StartTask operations.
+
+### Animation event IDs 10 and 11
+
+The following are **model animation events**, not schedule tasks:
+- Event `0x0A`: set the model/body state with helper
+  `0x57E0(this, 2, 1)`, set `this+0x35C = 1.0`, and play a
+  random `zombie_nade_arm1.wav`–`zombie_nade_arm3.wav` sample.
+- Event `0x0B`: call virtual slot `+0x198` with argument 1,
+  which reaches the custom activity/sentence selector at RVA
+  `0xA86D0`.
+
+The `arm_grenade` model sequence 68 emits events `0x0A` and
+`0x0B` at its embedded event frames, confirming this connection.
+
+### StartTask task 0x4E: death/headcrab path
+
+The custom StartTask override `0xA8A30` handles task `0x4E`:
+1. If the per-instance guard `this+0x348` is clear, configure
+   body/state through helpers `0x57E0` and `0x5810`.
+2. Call `0xA8370`, which performs the custom destination-route
+   behavior documented in section 75.
+3. Call `0xA9F30`, which creates and launches a
+   `monster_headcrab` above the Zombie, as documented in section 69.
+4. Delegate to base StartTask `0x853F0`.
+
+Base StartTask task `0x4E` dispatches to RVA `0x86256`, which:
+- clears custom route state via `0x574F0`;
+- obtains an activity/state value through virtual slot `+0x1F0`;
+- writes that value to `m_IdealActivity` (`this+0x184`);
+- sets the source entity's `deadflag` to 1.
+
+This places the headcrab ejection in a task-driven death transition,
+not in animation event `0x4E`. The actual Zombie model event `0x4E`
+is not needed to explain this behavior.
+
+### StartTask task 0
+
+The other custom StartTask branch in `0xA8A30` computes a
+destination from the stored target vector `this+0x25C` and the
+skill-data offset vector, calls `0x58A90` to validate it, and then
+sets the task-complete state or `COND_TASK_FAILED`. This is a
+custom target-route task; it is not animation event 0.
+
+## 83. Original base StartTask task map: schedule IDs are not the current SDK enum
+
+The common StartTask dispatcher at RVA `0x853F0` indexes a
+jump table at `0x10086528`. The key mappings used by the Zombie
+and Fast Zombie schedules are:
+
+| Raw task ID | StartTask target | Observed operation |
+|---:|---:|---|
+| `0x14` | `0x86056` | Store/validate a target-relative movement destination |
+| `0x1F` | `0x85966` | Face/align toward a target or hint direction |
+| `0x25` | `0x85BF8` | Custom task; see per-class override if present |
+| `0x26` | `0x85BBC` | Base setup for the reload-like task path |
+| `0x3A` | `0x862E8` | Invoke virtual slot `+0x208` |
+| `0x3B` | `0x85C48` | Convert task data to integer and write `m_IdealActivity` |
+| `0x3C` | `0x855C6` | Resolve Schedule type through virtual `+0x174`, then install it |
+| `0x3D` | `0x864D5` | Store task data as integer at `this+0x294` |
+| `0x3F` | `0x85588` | Convert task data to integer and write `m_IdealActivity` |
+| `0x4E` | `0x86256` | Clear route, choose ideal activity, set deadflag |
+| `0x5B` | `0x86207` | Check custom route-queue state via `0x57530` |
+
+The same binary also has custom class overrides, so this table is the
+base behavior only. In particular, task `0x4E` is intercepted by
+normal Zombie before the base handler, and Fast Zombie intercepts
+`0x25` and `0x5E`.
+
+### Corrected ZombieVictoryDance interpretation
+
+The schedule's `(0x3F, 17)`, five `(0x3F, 65)`, and
+`(0x3F, 19)` entries call the original StartTask handler that writes
+the integer value into `m_IdealActivity`. They are therefore activity
+requests, not direct sequence indices. The activity values align with
+the SDK's ACT_CROUCH, ACT_VICTORY_DANCE and ACT_STAND labels, but the
+final model sequence is selected later by the activity-to-sequence
+lookup.
+
+This supersedes section 79's claim that these values directly select
+MDL sequence indices 17, 65 and 19. The sequence-name table itself
+remains accurate; only its earlier interpretation as the schedule
+task's direct data is withdrawn.
