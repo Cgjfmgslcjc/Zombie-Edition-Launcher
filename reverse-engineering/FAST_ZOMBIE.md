@@ -2866,3 +2866,31 @@ This ties the jump schedule to the model:
 
 Likewise, the two attack animation sequences emit events 1 and 2,
 which are handled by the same class-specific HandleAnimEvent method.
+
+
+## 77. Distinguish the inherited enemy and target-entity handles
+
+The original `hl.dll` is now available locally from the shared `ZombieEd11.rar` archive and the save-table descriptors have been rechecked directly against that binary.
+
+The descriptor records containing the name pointers establish two distinct inherited members:
+
+| Member | Field type | Object offset | Count |
+|---|---:|---:|---:|
+| `m_hEnemy` | `FIELD_EHANDLE` (4) | `0x100` | 1 |
+| `m_hTargetEnt` | `FIELD_EHANDLE` (4) | `0x114` | 1 |
+
+This resolves an important naming ambiguity in the earlier notes:
+
+- Fast Zombie's think callback at RVA `0x0000A0B0` resolves the handle at `this + 0x100`; this is `m_hEnemy`, not `m_hTargetEnt`.
+- The landing-schedule task `0x49` resolves `this + 0x114`, which is the separately saved `m_hTargetEnt` member.
+- The callback's custom state at `this + 0x2d8` is also separate. The callback clears and tests it independently of the `m_hEnemy` handle. It must not be renamed `m_hTargetEnt` merely because it participates in target-selection logic.
+- The two jump-velocity/aim vectors remain separate again: `m_vecJumpVelocity` is at `+0x2d4`, while the vector consumed by `RunTask(0x5e)` is at `+0x25c`.
+
+The save table proves the member identity and offsets, but does not by itself prove which Fast Zombie call path assigns `m_hTargetEnt`. A generic code sequence elsewhere in the DLL writes data at offset `+0x114`, but its receiver has not been tied to the Fast Zombie vtable/call chain. That sequence is therefore not accepted as the assignment source. The next reverse-engineering pass must trace writes to the Fast Zombie instance's `+0x114` from its own methods and the schedule/task callers before the Android port uses this handle.
+
+### Binary provenance for this pass
+
+- Archive: `ZombieEd11.rar` (50,387,707 bytes).
+- Extracted server DLL: `zombie/dlls/hl.dll` (1,093,687 bytes).
+- PE32 i386, image base `0x10000000`, timestamp `2008-11-22 14:59:50`.
+- Server DLL SHA-256: `0b1cbc9788f513626b3e45c5e9ca1d1bf5148f77d90665b85b868919deb506d7`.
