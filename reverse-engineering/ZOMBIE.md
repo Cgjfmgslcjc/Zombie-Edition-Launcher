@@ -983,3 +983,39 @@ numeric types they set correspond to its confirmed overrides:
 
 This validates the use of `this+0x294` as the failure-schedule
 override field for this build.
+
+
+## 85. Reclassify Zombie attack/heal/nade branches as animation events
+
+The dispatch at RVA `0xA9260` is `HandleAnimEvent`, so the
+branches previously called "Task 5", "Task 10" and "Task 11" are
+**animation events 5, 10 and 11**, not schedule tasks.
+
+Correct meanings:
+- Event `0x05`: restore 2 health points when below max health and
+  emit the green-blood-colored effect.
+- Event `0x0A`: set the grenade-arm body/state, set
+  `this+0x35C = 1.0), and play a random
+  `zombie_nade_arm1.wav`–`zombie_nade_arm3.wav`.
+- Event `0x0B`: call the activity/sentence selector through virtual
+  slot `+0x198` with argument 1.
+
+Likewise, the one-slash and both-slashes attack handlers at the
+beginning of `0xA9260` are animation events 1, 2 and 3. They are
+not StartTask operations.
+
+The previous sections 69–70 are retained for their observed
+instruction-level effects, but all occurrences of "Task 1/2/3/5/10/11"
+in that context must be read as **animation event 1/2/3/5/10/11**.
+
+### Headcrab ejection is a StartTask, not an animation event
+
+The headcrab creation path `0xA9F30` is invoked by normal Zombie's
+StartTask override `0xA8A30` when task `0x4E` is received. It is
+not invoked by animation event `0x4E`. The latter is not handled by
+the Zombie's `HandleAnimEvent` override and would fall through to
+the common unhandled-animation-event handler.
+
+The task `0x4E` then delegates to base StartTask `0x853F0`,
+whose task-`0x4E` branch sets the death state. This confirms the
+headcrab launch belongs to the death-task transition.
