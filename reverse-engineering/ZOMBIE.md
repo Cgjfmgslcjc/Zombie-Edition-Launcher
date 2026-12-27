@@ -1191,3 +1191,77 @@ actual StartTask jump-table behavior:
 - The raw task IDs and data remain the authoritative schedule
   representation. Portable SDK enum names are only comparison
   references, not a substitute for this DLL's jump-table behavior.
+
+
+## 89. Resolve task 0x3A and the Zombie activity selector's model-sequence role
+
+### Task 0x3A is a no-op for this Zombie class
+
+The common StartTask case at RVA `0x862E8` calls virtual byte
+offset `+0x208` with the task's integer data.
+
+In the normal Zombie vtable at VA `0x100D0C20`, slot 130
+(`+0x208`) points to RVA `0x3590`, whose implementation is a
+single `ret`. Thus the `(0x3A, 1)` entry in `RiseAndFall`
+has no class-specific effect in this build. It is a virtual extension
+hook that is empty for this Zombie class, not a proven special attack
+or schedule transition.
+
+### Activity selector RVA 0xA86D0
+
+The normal Zombie's virtual method at vtable byte offset `+0x198`
+(slot 102) is RVA `0xA86D0`. It accepts an integer selector and
+uses a 69-entry byte lookup plus jump table to choose a custom
+sentence/sequence behavior.
+
+Confirmed branches include:
+
+| Selector | Conditions | Behavior |
+|---:|---|---|
+| 1 | `this+0x34C == 1` and `this+0x350 == 1` | Play sentence group `limp_leg_walk` |
+| 3 | same two fields equal 1 | Play `limp_leg_walk`; otherwise continue activity selection |
+| 4 | same two fields equal 1 | Play `limp_leg_run` |
+| 24 | depends on `this+0x34C` and `this+0x350` | Requests activity/sequence value `0x3C` |
+| 30 | both fields equal 1 | Play `limp_leg_walk` |
+| 31 | both fields equal 1 | Play `limp_leg_run` |
+| 36–39, 66–69 | depends on the same state fields | Play `getup_headshot`, `getup`, or `getup_forward` sentence groups |
+| 2, 5–23, 25–29, 32–35, 40–65 | fallback branch | Pass selector to helper `0x5410` |
+
+Other explicit sentence groups selected by the function include:
+- `run_grenade`
+- `run_limp_right`
+- `run_limp_left`
+- `limp_leg_walk`
+- `limp_leg_die`
+- `idle_grenade`
+- `getup_headshot`
+- `getup`
+- `getup_forward`
+
+The sentence groups are passed to common sentence playback helper
+`0x5470`. In the non-sentence branches, the method may set
+`pev->sequence`, clear `pev->animtime`, call helper `0x54A0`,
+and invoke virtual slot `+0x1A8` to refresh the resulting activity/
+animation state.
+
+The selector is therefore not a plain sentence index: it coordinates
+Zombie-specific state-dependent vocal lines and animation selection.
+The exact meaning of every selector value remains unassigned until
+the full activity table and call sites are cross-referenced.
+
+## 90. Confirmed vtable slot mapping for both custom Zombie classes
+
+The actual vtable arrays provide this mapping:
+
+| Virtual slot | Byte offset | Normal Zombie | Fast Zombie | Role |
+|---:|---:|---:|---:|---|
+| 66 | `0x108` | RVA `0xA9260` | RVA `0x31D30` | `HandleAnimEvent` |
+| 91 | `0x16C` | RVA `0xA8A30` | RVA `0x32730` | `StartTask` |
+| 92 | `0x170` | RVA `0xA8B60` | RVA `0x32770` | `RunTask` |
+| 93 | `0x174` | RVA `0xA9B90` | RVA `0x32990` | `GetScheduleOfType` |
+| 94 | `0x178` | RVA `0xA9C30` | RVA `0x32870` | `GetSchedule` |
+| 102 | `0x198` | RVA `0xA86D0` | inherited/other | Zombie activity/sentence selector |
+
+This independently confirms the method-role assignments in section
+82. Do not confuse vtable byte offsets with slot numbers: e.g.
+`+0x198` is slot 102, not slot 0x198.
