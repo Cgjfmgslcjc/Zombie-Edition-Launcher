@@ -1426,3 +1426,44 @@ the max-health cap.
   engine model activity lookup `0x5410`.
 - The earlier statement that the eating trigger was not yet known is
   superseded by the confirmed `COND_ENEMY_DEAD` branch above.
+
+
+## 93. Follow-up: exact Schedule type resolution and target-handle limits
+
+The byte dispatch map in the normal Zombie's
+`GetScheduleOfType` (RVA `0xA9B90`) was decoded directly:
+
+| Requested type | Override result |
+|---:|---|
+| 14 | `FaceTarget` |
+| 15 | `Follow` |
+| 16 | Call base resolver `0x95670(16)`; if it returns `ZoIdleStand`, return that; otherwise return `ZombieVictoryDance` |
+| 17–42 | Base resolver result |
+| 43 | `ZombieVictoryDance` |
+
+For this binary, base resolver `0x95670(16)` maps to the stock
+`MoveAwayFollow` descriptor, not `ZoIdleStand`. Therefore the
+normal Zombie's type-16 override resolves to `ZombieVictoryDance`
+on this path.
+
+The `FaceTarget` schedule's task `0x22` uses the saved
+`m_hTargetEnt` handle at `this+0x114`. The save table identifies
+the neighboring handles independently:
+- `m_hEnemy`: offset `0x100`;
+- `m_hTargetEnt`: offset `0x114`.
+
+The read/resolve path is confirmed. A complete write-site trace for
+`m_hTargetEnt` in the common monster AI has not yet been completed;
+do not claim that it is always the dead enemy in every code path.
+The strongest supported interpretation is that the
+`COND_ENEMY_DEAD` response moves toward the current target entity
+before entering the eating animation.
+
+### Corrections to the earlier generic resolver description
+
+The type-16 branch is not a generic "idle versus eat based on nearby
+corpse" check. It compares the base schedule pointer against
+`ZoIdleStand`, then otherwise substitutes `ZombieVictoryDance`.
+No corpse-distance test occurs inside this override branch itself.
+The dead-enemy condition and model Activity availability check occur
+earlier in the base GetSchedule branch at RVA `0x8673F`.
