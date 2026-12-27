@@ -1090,3 +1090,104 @@ The sequence-index table from section 79 remains correct as a list
 of sequence labels, but sequence index 65 (`sit_to_stand`) is not
 the animation selected by ACT_VICTORY_DANCE. Activity 65 selects
 sequence `eat_body`.
+
+
+## 87. Trace common StartTask 0x14, 0x1F and 0x22 from the actual jump table
+
+The jump table at VA `0x10086528` maps these raw task IDs to
+separate handlers. Their behavior is class-independent base
+`CBaseMonster::StartTask` behavior.
+
+### Task 0x14 — choose movement/strafe activity from route geometry
+
+Handler RVA `0x86056`:
+
+1. Reads a movement-related value from `pev + 0x108`. If it equals
+   5, temporarily writes 5 to the custom movement/activity field
+   `this+0x238`.
+2. Calls helper `0x5410(this, 3)`.
+3. If the helper returns `-1`, sets `this+0x238 = 4`.
+   Otherwise sets `this+0x238 = 3`.
+4. Builds two horizontal direction vectors from the skill-data
+   structure at `0x100F1954 + 0x40) and `+0x44`.
+5. Projects the current movement direction against those vectors.
+6. Depending on the projection result, writes either 11 or 12 to
+   `this+0x238`.
+
+The values 11 and 12 match the SDK activity constants
+`ACT_STRAFE_LEFT` and `ACT_STRAFE_RIGHT`; values 3 and 4 match
+`ACT_WALK` and `ACT_RUN`. This task therefore selects the
+locomotion activity based on available movement mode and the
+directional relationship between the current route and the Zombie's
+orientation. It is not simply a generic "strafe along path" call.
+
+Helper `0x5410` obtains the movement-related value from the engine
+and passes it to helper `0x5A70`, which searches the entity's
+navigation/movement data structure for a matching entry. The helper
+returns an index or `-1`; this result controls the walk/run activity
+choice.
+
+### Task 0x1F — start route to the stored destination vector
+
+Handler RVA `0x85966`:
+- Copies `this+0x25C..0x264` (a stored Vector) to a temporary
+  destination.
+- Calls helper `0x5A770` with that destination.
+- Calls helper `0x85380` to select an ideal activity based on
+  movement conditions.
+
+The common error path sets `COND_TASK_FAILED` when route startup
+fails. The stored vector is used as a route destination; do not
+identify it as a Fast Zombie jump vector (the latter is at
+`this+0x2D4` in that different class).
+
+### Task 0x22 — route toward the target handle
+
+Handler RVA `0x8591B`:
+1. Resolves the handle at `this+0x114`.
+2. If valid, obtains the target entity's origin and passes it to
+   helper `0x5A770`.
+3. If the handle is absent, checks the custom route queue with
+   `0x57530`. If queued route data exists, obtains the next
+   destination from the route entry array at
+   `this + 0x224 * 16 + 0x1A0` (the index is read from
+   `this+0x224`) and passes that point to `0x5A770`.
+4. If neither a target nor queued route is available, sets
+   `COND_TASK_FAILED`.
+
+This confirms that task `0x22` is a target/queued-destination route
+initialization operation. Its exact symbolic task name is still not
+asserted because the original task enum/header matching this DLL has
+not been independently recovered.
+
+### Route startup and activity selection helper
+
+Helper `0x5A770` calculates the direction from the Zombie's origin
+to the supplied destination and, according to `this+0x238`, derives
+an ideal yaw/turn target. Modes 11 and 12 use the corresponding
+left/right strafe angle calculation; mode 12 and mode 11 are handled
+as distinct branches. Other modes use the normal destination-facing
+calculation.
+
+Helper `0x85380` checks the route distance/speed state and may
+override `m_IdealActivity` with activity 16 or 15 when the
+movement conditions require it. The exact activity names should be
+taken from this DLL's matching activity enum rather than inferred
+from the portable SDK revision.
+
+## 88. Corrections to earlier schedule interpretations
+
+The following previous interpretations are now superseded by the
+actual StartTask jump-table behavior:
+
+- Task `0x14` is not simply the portable SDK's generic
+  `TASK_STRAFE_PATH`; it chooses movement activity (walk/run or
+  left/right strafe) using movement data and route geometry.
+- Task `0x1F` does not merely face a hint node; it initializes
+  movement toward the stored vector `this+0x25C`.
+- Task `0x22` is not safely described by the portable SDK enum
+  name alone; its binary behavior resolves a target handle or a
+  queued route point and starts route movement.
+- The raw task IDs and data remain the authoritative schedule
+  representation. Portable SDK enum names are only comparison
+  references, not a substitute for this DLL's jump-table behavior.
