@@ -1508,3 +1508,76 @@ mask.
 This gives the native implementation a concrete interruption
 contract rather than treating corpse-eating as an uninterruptible
 animation.
+
+
+## 95. Locate m_hTargetEnt write sites
+
+A full disassembly search for writes to the class-relative EHANDLE
+at `this+0x114`, followed by checking calls to the EHANDLE
+assignment helper `0x18800`, found the relevant target assignments
+in the common AI/movement code. The field is not assigned by the
+Zombie's `GetSchedule` override itself.
+
+### Common target-provider path A — RVA 0x71B20
+
+The function:
+1. Calls virtual byte offset `+0xCC) on the current monster.
+2. If the returned pointer is non-null, assigns it to
+   `m_hTargetEnt` at `this+0x114` via EHANDLE helper `0x18800`.
+3. Reads the target's entity bounds and the monster's own bounds.
+4. Builds a relative destination from the two bounding boxes.
+5. Passes the resulting point and target data to helper
+   `0xA11D0`.
+
+The virtual slot's exact semantic name and each class's override
+must be mapped separately. The binary proves that the returned
+entity is installed as `m_hTargetEnt`; it does not yet prove that
+the provider always returns the dead enemy.
+
+### Common target-provider path B — RVA 0x71BF0
+
+This path:
+1. Clears the entity's current think callback.
+2. Calls the same virtual slot `+0xCC`.
+3. Assigns the returned entity (or null) to `m_hTargetEnt`.
+4. Resolves the EHANDLE through `0x187F0`.
+5. If no valid target exists, invokes virtual slot `+0x154`
+   and returns.
+6. If a target exists, installs think callback RVA `0x71CA0`,
+   derives a point from the target bounds and the monster's bounds,
+   and calls helper `0x93AF0`.
+
+The callback at `0x71CA0` subsequently reads the same
+`m_hTargetEnt` handle and updates the movement/aim destination
+while the target remains valid.
+
+### Common target-provider path C — RVA 0x71E30
+
+When the preceding custom-target check succeeds and the auxiliary
+field at `this+0x2C8` is clear, this path:
+- sets the task-failure condition bit on the entity vars;
+- calls virtual slot `+0xCC`;
+- assigns the returned entity to `m_hTargetEnt`;
+- validates the new EHANDLE;
+- if valid, restores health to max health and enters path B.
+
+The exact gameplay meaning of the `+0x2C8` guard and the virtual
+slot `+0xCC` override is not yet proven. The health restoration is
+directly visible in this branch, but it should not be conflated with
+the normal corpse-eating event-5 healing path.
+
+### What this establishes for corpse eating
+
+- `m_hTargetEnt` is populated by common target/movement code, not
+  directly by the Zombie's `GetSchedule` override.
+- The eating chain's task `0x22` reads this handle and routes toward
+  it.
+- The current enemy handle `m_hEnemy` is a separate EHANDLE at
+  `this+0x100`.
+- The write sites use a virtual provider at byte offset `+0xCC`;
+  until its override is identified for the actual Zombie class,
+  do not hard-code `m_hTargetEnt = m_hEnemy`.
+
+The next reverse-engineering step is to identify the relevant
+`+0xCC` virtual implementation for the Zombie's actual vtable and
+trace the point at which the corpse/target entity is selected.
