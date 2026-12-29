@@ -2907,3 +2907,18 @@ The full candidate-acceptance branch in Think RVA `0x0000A0B0` was rechecked aga
 This is stronger than merely observing a pointer-sized access: the accepted-candidate branch explicitly writes the integer constant `1`, while the invalidation branch writes `0`. Therefore `+0x2d8` must be treated as a latch/state field in this Think routine, not as `m_hTargetEnt` or as the candidate entity pointer.
 
 The candidate entity itself is returned transiently by helper `0xA840` in `EAX` and consumed by the caller for eligibility checks and setup. The inherited `m_hTargetEnt` at `+0x114` remains a third, separate field. Its assignment source in the Fast Zombie execution chain remains unresolved; the next pass must trace the actual writes to that inherited handle rather than equating it with either `m_hEnemy` or the candidate latch.
+
+
+## 79. Corrected exact distance gate in JumpLand task 0x49
+
+The base StartTask branch at RVA `0x00085A14` was re-read instruction by instruction from the extracted `hl.dll`. This narrows and corrects the earlier summary in section 38:
+
+1. It resolves the `m_hTargetEnt` EHANDLE at `this + 0x114` through the EHANDLE resolver at RVA `0x00018840`.
+2. It reads the target entity's `pev->origin` and the monster's own `pev->origin`.
+3. It subtracts all three components, squares and sums X/Y/Z, then takes the square root. This is a full three-dimensional Euclidean distance, not a planar-only distance.
+4. It compares the result against the float constant at VA `0x100BA4A8`, whose value is exactly `1.0`.
+5. If the distance is below `1.0`, it branches to the common task-failure path at RVA `0x00085490`. Otherwise it copies the target origin to `this + 0x22C` and calls `0x00057760(this, 3, 0x40000000)` to start the custom movement operation.
+
+The branch contains no read of the task's `flData`; the earlier statement that the distance is compared with task data is withdrawn. The target is copied only after the minimum-distance test succeeds. The subsequent route helper sets `+0x238 = 3`, `+0x228 = 0x40000000`, and `+0x220 = 1` before processing the route.
+
+This confirms the consumer side of `m_hTargetEnt`: it is the entity whose world origin becomes the destination for this landing/approach movement task. It still does not identify the producer that assigns the handle on a Fast Zombie instance. No setter is inferred from this task's read-only use.
