@@ -2922,3 +2922,14 @@ The base StartTask branch at RVA `0x00085A14` was re-read instruction by instruc
 The branch contains no read of the task's `flData`; the earlier statement that the distance is compared with task data is withdrawn. The target is copied only after the minimum-distance test succeeds. The subsequent route helper sets `+0x238 = 3`, `+0x228 = 0x40000000`, and `+0x220 = 1` before processing the route.
 
 This confirms the consumer side of `m_hTargetEnt`: it is the entity whose world origin becomes the destination for this landing/approach movement task. It still does not identify the producer that assigns the handle on a Fast Zombie instance. No setter is inferred from this task's read-only use.
+
+
+## 80. Excluding a misleading +0x114 writer: Nihilanth energy-ball initialization
+
+A cross-reference pass found a routine at RVA `0x000635C0` that writes EHANDLE members at offsets `+0x100`, `+0x114`, and `+0x2DC` through the common EHANDLE assignment helper at RVA `0x00018800`. It initially looked like a possible producer for Fast Zombie's inherited `m_hTargetEnt`, but the caller identity rules it out.
+
+The only direct caller found in this path is RVA `0x00062829`. Immediately before that call, the caller invokes helper `0x00019270` with the classname string at VA `0x100E74B0`. The string in the original DLL is exactly `nihilanth_energy_ball`. The returned entity pointer is kept in `EDI` and passed as the `this` pointer to `0x000635C0`; the original caller's entity and its resolved `m_hEnemy` are passed as arguments.
+
+Therefore, `0x000635C0` initializes a newly created Nihilanth energy-ball entity and copies target-related handles into that entity's own fields. It is not evidence that the Fast Zombie instance's `this + 0x114` is assigned there. The writes at `+0x114` are a same-offset false positive caused by another entity class using the same inherited layout.
+
+This pass narrows the search rather than closing it: the Fast Zombie `m_hTargetEnt` producer remains unconfirmed. Future candidates must be tied to the Fast Zombie receiver (the instance using the Fast Zombie vtable/call chain), not merely match offset `+0x114` or call the generic EHANDLE assignment helper.
