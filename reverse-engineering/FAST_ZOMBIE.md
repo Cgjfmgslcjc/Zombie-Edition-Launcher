@@ -114,8 +114,8 @@ The class vtable confirms the following virtual methods:
 
 | Method | RVA | Recovered behavior |
 |---|---:|---|
-| `StartTask` | `0x00031D30` | Handles the fast-zombie's task transitions and jump launch. |
-| `HandleAnimEvent` | `0x00032730` | Recognizes animation-event IDs `0x25` and `0x5e`; updates monster activity/state for the first and handles the custom event separately. |
+| `HandleAnimEvent` | `0x00031D30` | Handles animation-event IDs 1, 2, and 3; forwards unrecognized events to the base animation-event handler at `0x0005AB50`. |
+| `StartTask` | `0x00032730` | Handles task IDs `0x25` and `0x5e`; forwards other tasks to the base StartTask at `0x000853F0`. |
 | `RunTask` | `0x00032770` | Recognizes task IDs `0x26` and `0x5e`; the custom path uses a separate vector at `this + 0x25c` for facing/animation transitions; the launch velocity is `m_vecJumpVelocity` at `this + 0x2d4`. |
 
 `StartTask`'s task-ID-3 branch sets `MOVETYPE_FLY`, clears `FL_ONGROUND`,
@@ -2909,19 +2909,19 @@ This is stronger than merely observing a pointer-sized access: the accepted-cand
 The candidate entity itself is returned transiently by helper `0xA840` in `EAX` and consumed by the caller for eligibility checks and setup. The inherited `m_hTargetEnt` at `+0x114` remains a third, separate field. Its assignment source in the Fast Zombie execution chain remains unresolved; the next pass must trace the actual writes to that inherited handle rather than equating it with either `m_hEnemy` or the candidate latch.
 
 
-## 79. Corrected exact distance gate in JumpLand task 0x49
+## 79. Corrected task-ID mapping: JumpLand task 0x49 reads m_hEnemy, not m_hTargetEnt
 
-The base StartTask branch at RVA `0x00085A14` was re-read instruction by instruction from the extracted `hl.dll`. This narrows and corrects the earlier summary in section 38:
+A fresh decode of the base StartTask jump table at VA `0x10086528` corrects the earlier attribution in this section. The task list for `FZombieJumpLand` at VA `0x100DE4C0` contains task ID `0x49`, but the jump-table entry for task ID `0x49` points to RVA `0x000856DC`, not `0x00085A14`.
 
-1. It resolves the `m_hTargetEnt` EHANDLE at `this + 0x114` through the EHANDLE resolver at RVA `0x00018840`.
-2. It reads the target entity's `pev->origin` and the monster's own `pev->origin`.
-3. It subtracts all three components, squares and sums X/Y/Z, then takes the square root. This is a full three-dimensional Euclidean distance, not a planar-only distance.
-4. It compares the result against the float constant at VA `0x100BA4A8`, whose value is exactly `1.0`.
-5. If the distance is below `1.0`, it branches to the common task-failure path at RVA `0x00085490`. Otherwise it copies the target origin to `this + 0x22C` and calls `0x00057760(this, 3, 0x40000000)` to start the custom movement operation.
+The actual `0x49` branch at RVA `0x000856DC`:
 
-The branch contains no read of the task's `flData`; the earlier statement that the distance is compared with task data is withdrawn. The target is copied only after the minimum-distance test succeeds. The subsequent route helper sets `+0x238 = 3`, `+0x228 = 0x40000000`, and `+0x220 = 1` before processing the route.
+1. Resolves the EHANDLE at `this + 0x100`, which the save table identifies as `m_hEnemy`.
+2. Uses the enemy's entity data and the monster's virtual position/size methods to construct a hull/position check.
+3. Calls the inherited monster check at RVA `0x0005B780` and updates the movement/task timer state. It does not read `this + 0x114`.
 
-This confirms the consumer side of `m_hTargetEnt`: it is the entity whose world origin becomes the destination for this landing/approach movement task. It still does not identify the producer that assigns the handle on a Fast Zombie instance. No setter is inferred from this task's read-only use.
+The previously analyzed branch at RVA `0x00085A14` is task ID `7` (jump-table index 6), not task ID `0x49`. That branch does resolve `m_hTargetEnt` at `this + 0x114`, computes full three-dimensional Euclidean distance between the target and monster origins, compares against exactly `1.0`, and on success copies the target origin to `this + 0x22C` before calling `0x00057760(this, 3, 0x40000000)`. It does not read task `flData`.
+
+Therefore the exact distance-gate analysis remains valid for base StartTask task ID `7`, but it must not be described as the `FZombieJumpLand` task `0x49`. The JumpLand task `0x49` uses `m_hEnemy` at `+0x100`. The Fast Zombie `m_hTargetEnt` producer remains unresolved.
 
 
 ## 80. Excluding a misleading +0x114 writer: Nihilanth energy-ball initialization
@@ -2960,20 +2960,15 @@ The Fast Zombie vtable at VA `0x100C078C` also contains many inherited/base-meth
 No assignment source is claimed in this section. The next pass should map the inherited vtable slots to their base implementations and cross-reference those implementations' EHANDLE writes, especially any base monster target/schedule setup path that can execute on a Fast Zombie instance.
 
 
-## 83. Fast Zombie StartTask fallback is not the m_hTargetEnt producer
+## 83. Corrected virtual-method identity: animation events versus StartTask
 
-The Fast Zombie override at RVA `0x00031D30` dispatches its custom task IDs locally. For task IDs outside its three special branches, it forwards the task to RVA `0x0005AB50` (the call at VA `0x10031D4C`).
+The original virtual-method names were previously swapped. The call and fallback behavior establishes the correct identities:
 
-The forwarded routine is a task-ID dispatcher: it reads the task ID from the task argument, handles the base task range beginning at `0x3E8` (1000), and includes the special `0x7D1` (2001) case. Its inspected body uses monster state, schedules, and entity/animation helpers, but it does not access `this + 0x114` or call the EHANDLE assignment helper with that member as its destination.
+- RVA `0x00031D30` is `HandleAnimEvent`. It reads an animation event ID, handles IDs 1, 2, and 3 locally, and forwards other events to RVA `0x0005AB50`. The latter's default path prints the literal diagnostic `Unhandled animation event %d for %s`.
+- RVA `0x00032730` is `StartTask`. It handles task IDs `0x25` and `0x5E` locally and forwards other task IDs to the base StartTask at RVA `0x000853F0`.
+- RVA `0x00032770` is `RunTask`, with custom handling for task IDs `0x26` and `0x5E`.
 
-This excludes the Fast Zombie StartTask fallback itself as the direct setter for `m_hTargetEnt`. It does not exclude other inherited methods: the target handle is consumed by the base task/schedule logic at RVA `0x00085A14`, so the producer may belong to a different base virtual method or to the schedule-selection/target-resolution path that prepares that task.
-
-The evidence now separates three different layers:
-- Fast Zombie custom StartTask (`0x31D30`): handles jump-specific tasks and forwards other IDs.
-- Base task dispatcher reached by that fallback (`0x5AB50`): no `+0x114` setter found in its body.
-- Base task path consuming `m_hTargetEnt` (`0x85A14`): resolves the handle and uses its origin, but does not assign it.
-
-The assignment source remains open; no speculative setter is recorded.
+This correction also changes the correct route for the `m_hTargetEnt` investigation: task dispatch must be followed from `0x00032730` into base StartTask `0x000853F0`, not from animation-event handler `0x00031D30` into base animation-event handler `0x0005AB50`. The base StartTask jump table confirms task ID `7` reads `m_hTargetEnt`, while the Fast Zombie JumpLand task ID `0x49` reads `m_hEnemy`.
 
 
 ## 84. Shared movement helpers distinguish m_hTargetEnt from m_hEnemy
