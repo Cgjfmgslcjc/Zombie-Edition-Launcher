@@ -3210,3 +3210,13 @@ Both leap-check routines use the same gravity-derived scale after the hull trace
 It then stores each component of `D * scale` into `m_vecJumpVelocity` at +0x2D4. Because the candidate point is constructed with a +160 Z displacement, the resulting vertical component is `sqrt(320 * g)`, the standard initial vertical speed required to reach a 160-unit rise under gravity g. The horizontal components use the same scale factor and the randomized X/Y displacement.
 
 The trace start is raised 36 units above the monster origin, while the candidate endpoint is raised 160 units and receives the two random horizontal offsets. The candidate is rejected if the hull trace is obstructed or its fraction is not exactly 1.0. This records the actual constants and formula without substituting a generic jump-velocity approximation.
+
+
+## 102. JumpAttack explicitly schedules JumpLand as its successor
+
+The exact task data in the schedule arrays closes the normal leap sequence:
+
+- FZombieJumpAttack contains task 0x3D with data 48.0, followed by task 0x5E. Task 0x3D writes 48 (0x30) to the pending schedule-type field at +0x294. Type 0x30 resolves to FZombieJumpLand. Task 0x5E then runs the custom airborne facing/animation logic.
+- FZombieJumpLand begins with task 0x3D data 45.0, setting pending type 0x2D (FZombieExposed), runs its landing/movement/memory tasks, and ends with task 0x3D data 22.0, setting pending type 0x16 for the base schedule handler.
+
+This confirms that +0x294 is used as a schedule-transition override across the leap chain: JumpAttack queues JumpLand, and JumpLand queues Exposed before finally returning to the base schedule path. The GetSchedule MOVETYPE_TOSS/FL_ONGROUND check is the state-based selector during the transition, while the task 0x3D values explicitly prepare the successor schedule.
