@@ -3043,10 +3043,11 @@ The separate candidate setter at RVA 0x71B20 calls the receiver's own virtual sl
 
 Further disassembly around the +0x114 setter reveals a coherent neighboring routine family:
 
-- RVA 0x71BF0 clears a small state field at +0x1C, calls the receiver's virtual +0xCC resolver, and stores the returned entity in the EHANDLE at +0x114.
+- RVA 0x71C00 clears a small state field at +0x1C, calls the receiver's virtual +0xCC resolver, and stores the returned entity in the EHANDLE at +0x114.
 - It resolves that handle through helper 0x187F0. If invalid, it calls the receiver's virtual +0x154 fallback.
 - If valid, it installs callback RVA 0x71CA0 at object offset +0xD8, computes a point using the target's bounds and the receiver's origin/bounds, and calls shared vector/trace helpers.
 - RVA 0x71CA0 resolves +0x114 again, checks target state, and proceeds through the target-directed movement/interaction path; if the handle is invalid it again invokes virtual slot +0x154.
+- RVA 0x71BF0 is a separate callback that uses the resolved target to update movement/interaction state; it is installed into object offset +0x1C by RVA 0x71CA0.
 
 This shows that the +0x114 handle in this routine family is not an arbitrary saved reference: it is the target entity for a target-directed movement/interaction callback. The setter at RVA 0x71B20 also derives its target through virtual slot +0xCC and computes a bounds-relative destination.
 
@@ -3063,3 +3064,14 @@ The Fast Zombie vtable at VA 0x100C078C resolves two relevant slots:
 The target-navigation family at RVA 0x71BF0 installs its callback at object offset +0xD8 and falls back through virtual slot +0x154 when the target handle is invalid. Thus its object protocol uses offsets and virtual slots that also exist in the Fast Zombie vtable layout.
 
 This is stronger structural compatibility evidence than the earlier +0xCC comparison alone, but it still does not prove that the 0x71BF0 routine is invoked on a Fast Zombie. The Fast Zombie vtable does not contain 0x71BF0 as a direct entry. A direct caller, shared base implementation, or callback registration path must still establish the receiver identity before this routine can be treated as the Fast Zombie m_hTargetEnt producer.
+
+
+## 88. The targetname-based +0x114 setter is overridden by Fast Zombie
+
+The vtable comparison now identifies the exact virtual slot used by the separate target-navigation family:
+
+- In the other class's vtable at VA 0x100C9AB0, byte slot +0xD4 points to RVA 0x71E30. That method resolves a target through virtual slot +0xCC, assigns the resulting entity to +0x114, and then enters the target-navigation callback path.
+- In the Fast Zombie vtable at VA 0x100C078C, the same +0xD4 slot points instead to RVA 0x31C0.
+- RVA 0x31C0 is a callback thunk: it reads a function pointer from object offset +0x20 and forwards the task argument to it. It does not execute RVA 0x71E30.
+
+This closes an important false lead. The targetname-based +0x114 setter at RVA 0x71E30 belongs to a different virtual implementation; Fast Zombie overrides that slot with its callback thunk. The shared +0xCC resolver and compatible object offsets are not sufficient to transfer the setter behavior to Fast Zombie. The Fast Zombie-specific producer remains unresolved.
