@@ -140,3 +140,16 @@ The runtime path around RVA 0x1AD11 checks flag 2 and maintains a dedicated abil
 ### Babycrab gun (flag 16)
 
 The player initialization/respawn path at RVA 0x73260 checks flag 16 and emits the corresponding ownership message. The same routine resets player movement/state, restores health from the player object's saved health field, and assigns armor according to the selected class. This confirms the flag is integrated into the player lifecycle, but the actual projectile/fire path still needs a separate xref trace.
+
+
+## Class selection and spawn statistics
+
+The three class commands all cost 20 experience and use the separate class-state field at player +0x784. The class-state values are Crasher=1, Rusher=2, and Breeder=3. The purchase handler refuses the selection when a class state is already present.
+
+The player initialization routine at RVA 0x73260 applies class-dependent armor values to `pev->armorvalue`:
+
+- Crasher (class state 1): 100 armor.
+- Rusher (class state 2): 60 armor.
+- Breeder (class state 3): 80 armor.
+
+The same routine restores `pev->health` from the saved player health field at +0x824 and resets movement/state. The Crasher purchase branch also adds 10.0 to the player's current health immediately after setting class state 1; the Rusher and Breeder purchase branches do not show the same immediate health increment in their selection paths. Max-health behavior beyond this immediate change is not yet established.
