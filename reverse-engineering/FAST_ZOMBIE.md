@@ -3194,8 +3194,8 @@ The `MOVETYPE_TOSS`/`FL_ONGROUND` transition is explicit in the code; the condit
 
 The corrected HandleAnimEvent method at RVA 0x31D30 has three class-specific event branches:
 
-- Event 1 logs/labels `Slash left!` and invokes the melee trace/attack helper with range 70.0.
-- Event 2 logs/labels `Slash right!` and invokes the same melee trace/attack helper with range 70.0.
+- Event 1 emits the `Slash left!` diagnostic and invokes the melee trace/attack helper with range 70.0, damage `sk_zombie_dmg_one_slash + 10.0` (converted to integer), and damage type 4 (`DMG_SLASH`).
+- Event 2 emits the `Slash right!` diagnostic and invokes the same melee trace/attack helper with the same range, damage formula, and damage type.
 - Event 3 is the leap-launch event. It sets `pev->movetype` (offset +0x108) to 6 (`MOVETYPE_TOSS`), clears `FL_ONGROUND` (bit 0x200 in `pev->flags`), copies `m_vecJumpVelocity` (+0x2D4) into `pev->velocity`, and sets `m_flNextJump` (+0x2D0) to global time + 3.0 seconds.
 
 This closes the state transition seen in GetSchedule: after event 3, the monster is in MOVETYPE_TOSS with FL_ONGROUND cleared. While airborne, GetSchedule can request FZombieJumpAttack (type 0x2E); once the same entity is observed with FL_ONGROUND set, it changes movetype back to MOVETYPE_STEP and requests FZombieJumpLand (type 0x30).
