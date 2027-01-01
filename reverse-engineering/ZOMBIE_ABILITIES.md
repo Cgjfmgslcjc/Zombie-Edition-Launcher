@@ -196,3 +196,8 @@ The jump-input hook around RVA 0x75F6C checks flag 3, the player's jump-button s
 ### Silent Walk (flag 4)
 
 The movement/noise helper around RVA 0x77150 checks flag 4 while constructing an output condition/mask. When flag 4 is absent (and the player's secondary state at +0x10 is clear), it ORs bit 0x4 into the output mask; when Silent Walk is owned, that bit is not added. This is consistent with suppressing the associated movement/noise alert, although the exact consumer of that output bit is still being traced.
+
+
+### Barnacles (flag 7)
+
+The interaction method at RVA 0x0B840 checks flag 7 on the player and requires a valid target argument with its state field at +0x10 clear. It then calls helper 0xA4540. That helper validates the interaction, sets a class-dependent bit in the player's `pev->weapons` mask, loads the corresponding pair of model indices into the Barnacle entity, and—when the interaction succeeds—plays the associated sound and invokes the entity's virtual effect method at slot +0x160. This is a genuine Barnacle-style entity interaction path, not just the ownership notification emitted during player initialization.
