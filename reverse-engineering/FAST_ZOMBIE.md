@@ -3051,3 +3051,15 @@ Further disassembly around the +0x114 setter reveals a coherent neighboring rout
 This shows that the +0x114 handle in this routine family is not an arbitrary saved reference: it is the target entity for a target-directed movement/interaction callback. The setter at RVA 0x71B20 also derives its target through virtual slot +0xCC and computes a bounds-relative destination.
 
 However, the method family is still not proven to be part of Fast Zombie's call chain. Fast Zombie's own +0xCC implementation is a targetname resolver, which is compatible with the interface used here, but interface compatibility alone does not prove that Fast Zombie invokes these routines. The assignment source for the Fast Zombie instance therefore remains open.
+
+
+## 87. Fast Zombie callback/fallback vtable slots compared with the target-navigation family
+
+The Fast Zombie vtable at VA 0x100C078C resolves two relevant slots:
+
+- Byte offset +0xD8 points to RVA 0x31E0. This is a generic callback thunk: it reads a function pointer from object offset +0x24 and, when non-null, forwards four stack arguments to it.
+- Byte offset +0x154 points to RVA 0x3430. This method calls the receiver's virtual slot +0x150 and stores the return value at object offset +0x184.
+
+The target-navigation family at RVA 0x71BF0 installs its callback at object offset +0xD8 and falls back through virtual slot +0x154 when the target handle is invalid. Thus its object protocol uses offsets and virtual slots that also exist in the Fast Zombie vtable layout.
+
+This is stronger structural compatibility evidence than the earlier +0xCC comparison alone, but it still does not prove that the 0x71BF0 routine is invoked on a Fast Zombie. The Fast Zombie vtable does not contain 0x71BF0 as a direct entry. A direct caller, shared base implementation, or callback registration path must still establish the receiver identity before this routine can be treated as the Fast Zombie m_hTargetEnt producer.
