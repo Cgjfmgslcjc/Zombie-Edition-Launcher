@@ -2986,3 +2986,27 @@ Two further shared movement/route helpers were identified reading the inherited 
 Neither helper assigns either handle; both call the EHANDLE resolver. These consumers make the role of `m_hTargetEnt` more precise: it is used as a separately selected target/destination entity for movement calculations, while `m_hEnemy` remains the active enemy reference used by combat and leap acquisition.
 
 The assignment producer is still not proven. The targetname/event routine at `0x00010200` remains a separate setter path whose caller has not been tied to the Fast Zombie vtable. The Fast Zombie port must therefore preserve the two-handle distinction and must not synthesize `m_hTargetEnt = m_hEnemy` without further evidence.
+
+
+## 85. JumpLand schedule explicitly invokes the m_hTargetEnt consumer task
+
+The schedule table for `FZombieJumpLand` is stored at VA `0x100DE510`. Its task-array pointer is VA `0x100DE4C0`, and its task count is 10. Reading the ten 8-byte task records gives these task IDs and float parameters:
+
+| Index | Task ID | Parameter |
+|---:|---:|---:|
+| 0 | `0x3D` | 45.0 |
+| 1 | `0x3B` | 1.0 |
+| 2 | `0x59` | bit pattern `0xCF000000` |
+| 3 | `0x49` | 0.0 |
+| 4 | `0x13` | 0.0 |
+| 5 | `0x5A` | bit pattern `0xCF000000` |
+| 6 | `0x5B` | 0.0 |
+| 7 | `0x59` | 2.0 |
+| 8 | `0x1F` | 0.0 |
+| 9 | `0x3D` | 22.0 |
+
+This directly links the previously analyzed base StartTask branch for task ID `0x49` (RVA `0x00085A14`) to the Fast Zombie's own `FZombieJumpLand` schedule. The task is not an unrelated generic code path: it is explicitly part of the Fast Zombie landing sequence and consumes `m_hTargetEnt` to set the movement destination.
+
+The table establishes the task's schedule position and parameter value (zero). The StartTask implementation independently proves that the branch does not read `flData`; therefore the zero parameter does not supply the target or distance threshold. The target handle must already be valid when this task begins, or the base task will fail through its invalid/too-close path.
+
+This narrows the producer search to code that prepares the landing schedule or its target handle before task index 3 executes. It still does not identify the setter itself.
