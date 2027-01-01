@@ -3094,7 +3094,7 @@ This is the strongest evidence so far that m_hTargetEnt is merely an inherited C
 
 ## 90. JumpAttack task 0x5E and the jump-schedule trigger task 0x25
 
-The Fast Zombie StartTask override at RVA 0x32730 handles task 0x25 by checking the airborne/state flag at object +0xFC. If the flag is not set, it writes 4 to +0x194, then calls virtual slot +0x174 with schedule type 0x2E. The Fast Zombie schedule-type dispatcher maps its custom schedule types to the class's dedicated schedule tables; this call is the explicit jump-schedule trigger.
+The Fast Zombie StartTask override at RVA 0x32730 handles task 0x25 by checking the airborne/state flag at object +0xFC. If the flag is not set, it writes 4 to +0x194, then calls virtual slot +0x174 with schedule type 0x2E. The schedule-type dispatcher at RVA 0x32990 maps type 0x2E to the FZombieJumpAttack table at VA 0x100DE4A8. This call is therefore an explicit JumpAttack-schedule request, not a generic FZombieJump request.
 
 For task 0x5E, StartTask returns without additional setup. RunTask at RVA 0x32770 handles both task 0x26 and 0x5E through the custom path. It:
 
@@ -3104,3 +3104,25 @@ For task 0x5E, StartTask returns without additional setup. RunTask at RVA 0x3277
 4. Calls the sequence/animation update virtual methods, then applies the activity/ground-state transition checks. Unrecognized task IDs fall back to base RunTask at RVA 0x84D50.
 
 This distinguishes the two vectors used by the leap behavior: +0x25C is the facing/animation direction consumed by RunTask 0x5E, while +0x2D4 is the launch velocity consumed by the jump animation event and flight transition. The custom task does not access m_hTargetEnt.
+
+
+## 91. Fast Zombie schedule-type dispatch map
+
+The schedule-type dispatcher at RVA 0x32990 uses a byte lookup table at VA 0x10032A58 and a branch table at VA 0x10032A34. The relevant mappings recovered from the actual branch targets are:
+
+| Schedule type | Returned schedule |
+|---:|---|
+| 0x08 | FZombieHide, when the state check at +0x18C equals 2; otherwise base fallback |
+| 0x0C | FZombieHunt |
+| 0x12 | FZombieTakeCoverFromEnemy or FZombieTakeCoverFromEnemy2, selected by the float condition in the branch |
+| 0x13 | FZombieTakeCoverFromBestSound |
+| 0x17 | FZombieJumpAttack |
+| 0x29 | FZombieFail, when the state check at +0x18C equals 2; otherwise base fallback |
+| 0x2D | FZombieExposed |
+| 0x2E | FZombieJumpAttack |
+| 0x2F | FZombieJumpAttack |
+| 0x30 | FZombieJumpLand |
+
+All other values in the dispatch range fall back to the base schedule-type handler at RVA 0x28410. In particular, the StartTask task 0x25 request for type 0x2E selects FZombieJumpAttack.
+
+The FZombieJump schedule table at VA 0x100DE480 is present in the ten-entry schedule-name list passed by the method at RVA 0x32140, but the switch dispatcher at RVA 0x32990 does not return that table for any of the observed schedule types. The list-based helper at RVA 0x28380 compares schedule names, so the table remains discoverable through that list interface; no normal GetScheduleOfType route to FZombieJump has been demonstrated. Treat it as registered schedule data whose ordinary runtime selection is still unproven, rather than assuming it is the schedule selected by type 0x2E.
