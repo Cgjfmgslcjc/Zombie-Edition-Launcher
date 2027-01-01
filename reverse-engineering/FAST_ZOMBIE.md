@@ -3023,3 +3023,17 @@ A broader cross-reference of calls to the EHANDLE assignment helper at RVA 0x188
 This is a genuine setter-like path for the +0x114 member, unlike a coincidental raw integer write. However, the only data-table reference to function RVA 0x71B20 found in the original DLL is in the vtable region around VA 0x100C9AC4. It is not present in the Fast Zombie vtable beginning at VA 0x100C078C. The Fast Zombie table's corresponding slot is a different function.
 
 Therefore this is recorded as a separate entity-class producer candidate, not as the Fast Zombie setter. The remaining question is whether the function can be reached indirectly through a shared base method or a callback on a Fast Zombie instance. Until that call path is demonstrated, the Fast Zombie assignment source remains unresolved.
+
+
+## 85. Fast Zombie vtable slot +0xCC resolves its pev->targetname
+
+The Fast Zombie vtable at VA 0x100C078C has function RVA 0x18CA0 at byte slot +0xCC. This method was disassembled rather than treated as an unknown inherited slot:
+
+1. It reads the entity's targetname string pointer from pev offset +0x1C8.
+2. If the pointer is null, it returns null.
+3. Otherwise it adds the global time base to the stored targetname value and calls the engine entity-search function with the literal string "targetname".
+4. It validates the returned entity and returns its entity target pointer (the edict's private-data pointer at +0x7C).
+
+This establishes that the Fast Zombie's +0xCC virtual method is a targetname resolver. It does not itself assign m_hTargetEnt.
+
+The separate candidate setter at RVA 0x71B20 calls the receiver's own virtual slot +0xCC and stores the returned entity in +0x114. The shared use of slot +0xCC makes the two routines conceptually related, but the candidate setter's vtable owner is not the Fast Zombie vtable and no direct call from Fast Zombie to RVA 0x71B20 has been found. The relationship is therefore a lead, not proof that the Fast Zombie uses that setter.
