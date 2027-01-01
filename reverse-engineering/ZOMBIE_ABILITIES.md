@@ -177,3 +177,8 @@ The damage routine around RVA 0x73D02 selects a 0.15 damage scale when flag 11 i
 ### Armor Up (flag 1)
 
 The periodic armor-update path around RVA 0x0CD5D checks flag 1 before updating `pev->armorvalue` at offset +0x1BC. When owned, it adds an extra 1.0 armor on top of the path's normal +2.0 increment, then calls the player's armor-update virtual method at slot +0x30. The same routine maintains timer/counter fields around player +0x348 through +0x354; the exact tick cadence depends on those timers and has not been reduced to a single fixed interval yet.
+
+
+### Ignore Armor (flag 5)
+
+The damage path around RVA 0x0DEA0 checks flag 5 on the player object associated with the relevant entity. For the first matching damage-bit group (`damageBits & 0x86`), absence of the flag subtracts 20.0 from the pending damage; for the second group (`damageBits & 0xC6`), absence of the flag multiplies pending damage by 0.5. When flag 5 is present, those reductions are skipped. The routine then forwards the adjusted damage through the common damage application helper. This is an offensive armor-bypass effect, not a defensive damage-resistance effect.
