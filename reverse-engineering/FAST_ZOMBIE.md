@@ -2974,3 +2974,15 @@ The evidence now separates three different layers:
 - Base task path consuming `m_hTargetEnt` (`0x85A14`): resolves the handle and uses its origin, but does not assign it.
 
 The assignment source remains open; no speculative setter is recorded.
+
+
+## 84. Shared movement helpers distinguish m_hTargetEnt from m_hEnemy
+
+Two further shared movement/route helpers were identified reading the inherited handles through different paths:
+
+- In the routine containing RVA `0x00057620`, the code validates the EHANDLE at `this + 0x114`, resolves it, obtains the referenced entity's origin, and passes that position to the route/position helper at RVA `0x00058A90`. This is a direct consumer of `m_hTargetEnt` as a world-space movement destination.
+- In the routine containing RVA `0x000598A4`, a movement-mode discriminator selects which handle is resolved: mode value 1 selects `this + 0x114`, while mode value 2 selects `this + 0x100`. The resolved entity is then used in the subsequent movement/trajectory calculation. This is another independent confirmation that `m_hTargetEnt` and `m_hEnemy` are intentionally distinct inputs, not duplicate aliases.
+
+Neither helper assigns either handle; both call the EHANDLE resolver. These consumers make the role of `m_hTargetEnt` more precise: it is used as a separately selected target/destination entity for movement calculations, while `m_hEnemy` remains the active enemy reference used by combat and leap acquisition.
+
+The assignment producer is still not proven. The targetname/event routine at `0x00010200` remains a separate setter path whose caller has not been tied to the Fast Zombie vtable. The Fast Zombie port must therefore preserve the two-handle distinction and must not synthesize `m_hTargetEnt = m_hEnemy` without further evidence.
