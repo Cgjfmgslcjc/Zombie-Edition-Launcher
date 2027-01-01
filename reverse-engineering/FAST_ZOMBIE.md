@@ -3126,3 +3126,12 @@ The schedule-type dispatcher at RVA 0x32990 uses a byte lookup table at VA 0x100
 All other values in the dispatch range fall back to the base schedule-type handler at RVA 0x28410. In particular, the StartTask task 0x25 request for type 0x2E selects FZombieJumpAttack.
 
 The FZombieJump schedule table at VA 0x100DE480 is present in the ten-entry schedule-name list passed by the method at RVA 0x32140, but the switch dispatcher at RVA 0x32990 does not return that table for any of the observed schedule types. The list-based helper at RVA 0x28380 compares schedule names, so the table remains discoverable through that list interface; no normal GetScheduleOfType route to FZombieJump has been demonstrated. Treat it as registered schedule data whose ordinary runtime selection is still unproven, rather than assuming it is the schedule selected by type 0x2E.
+
+
+## 92. Corrected leap trajectory origin: the candidate point is relative to the Fast Zombie
+
+The two leap-check routines were re-traced with the base pointer and entvars pointer tracked explicitly. In both functions, the pointer used to build the candidate vector is loaded from `this + 0x4` (the Fast Zombie's own `pev`) and then advanced to `pev->origin`. The random offsets and +160 Z displacement are therefore applied to the monster's own origin, not to the enemy's origin. The earlier description of a randomized point around the enemy is withdrawn.
+
+The trace uses the monster's own hull data and checks whether the elevated, laterally offset jump point is unobstructed. The launch vector is then calculated from the resulting displacement and `sv_gravity`, and stored at `+0x2D4`. The enemy handle at `+0x100` gates whether the leap check is eligible; it is not the source of the candidate endpoint coordinates.
+
+This also clarifies why RunTask 0x5E separately consumes `m_vecEnemyLKP` at `+0x25C`: the launch trajectory is a self-relative ballistic impulse, while the enemy last-known position controls the monster's facing during the airborne phase.
