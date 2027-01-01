@@ -120,7 +120,7 @@ Beyond purchase handling, the following flag checks have been located in server 
 | 17 | Mass Resurrection | direct field read near 0x73383 | A resurrection path reads the flag. |
 | 18 | Move Command | direct field read near 0x727AC | Enables the move-command handler. |
 
-Flags 0, 3, 4, 10, and 13 have not yet been tied to a complete runtime call path in this pass. Their purchase and storage are confirmed; do not infer their effects from the menu names alone.
+Flags 0, 3, 4, 10, 12, and 17 now have partial runtime evidence recorded below. Flag 13 (Frenzy) still lacks a confirmed effect path. Do not infer untraced effects from the menu names alone.
 
 
 ## Runtime effect details recovered in the current pass
@@ -153,3 +153,22 @@ The player initialization routine at RVA 0x73260 applies class-dependent armor v
 - Breeder (class state 3): 80 armor.
 
 The same routine restores `pev->health` from the saved player health field at +0x824 and resets movement/state. The Crasher purchase branch also adds 10.0 to the player's current health immediately after setting class state 1; the Rusher and Breeder purchase branches do not show the same immediate health increment in their selection paths. Max-health behavior beyond this immediate change is not yet established.
+
+
+## Player-state update path at RVA 0x74510
+
+The central player-state update routine at RVA 0x74510 reads several ability fields directly and applies these effects:
+
+- **Health Up (flag 0):** sets `pev->max_health` to 45.0 when owned, versus 40.0 without the ability; current health is clamped against the resulting maximum.
+- **Long Jump (flag 3) and Silent Walk (flag 4):** select movement-state values written to `pev + 0x250`. The branch depends on class state and the two ability flags; the exact semantic name of this entvars slot and the meaning of each mode value remain unresolved.
+- **Regeneration (flag 10):** when the timer at player +0x7D4 expires and current health is below `pev->max_health`, adds 1.0 health and schedules the next tick 10.0 seconds later.
+- **Mass Resurrection (flag 17):** the player-state update path checks its active state and cooldown, then calls the entity-scan routine at RVA 0x73400 and resets its pending marker/cooldown state.
+- **Shield (flag 12):** requires the ability flag, an active state at +0x7F8, an elapsed timer at +0x830, and the toggle/state byte at +0x834. On activation it emits the associated sounds and updates a short timer at +0x27C; a nearby-entity visual/effect loop follows in the same update routine.
+
+### Ammo Up (flag 6)
+
+The ammo award/pickup path around RVA 0x441E6 changes its threshold from 1 to 5 when flag 6 is owned. This is a fivefold pickup/award threshold in that path; the separate maximum-ammo handling still needs to be checked before calling it a universal ammo-capacity multiplier.
+
+### Bullet-damage ability (flag 11)
+
+The damage routine around RVA 0x73D02 selects a 0.15 damage scale when flag 11 is owned and the incoming damage-type mask includes bit 0x2; the alternate path uses 0.5. This is the raw multiplier observed in the branch. The menu's “30% damage from bullets” wording does not match these literal intermediate multipliers one-to-one, so the surrounding armor/health calculation must be retained when porting it.
