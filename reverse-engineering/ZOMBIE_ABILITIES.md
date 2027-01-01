@@ -187,3 +187,12 @@ The damage path around RVA 0x0DEA0 checks flag 5 on the player object associated
 ### Critical Strike (flag 15)
 
 The attack/damage path around RVA 0x1A0FF checks flag 15 on the attacking player. The critical branch also requires the target to pass its virtual-method/state checks and the target's enemy handle to resolve to the same player. When accepted, it replaces the pending damage amount with the target's current health value; if the attacker has class-state value 1 (Crasher), that amount is doubled. It selects one of the three existing zombie claw-strike sounds at random and writes 0x80 to the player's +0x2D4 effect/state field before continuing through the common damage path. The surrounding condition-bit gate is preserved; this is not a universal always-on damage multiplier.
+
+
+### Long Jump (flag 3)
+
+The jump-input hook around RVA 0x75F6C checks flag 3, the player's jump-button state, and a cooldown timestamp at player +0x7D0. When eligible it invokes the player-state update routine at RVA 0x74510 with mode 3 and emits the associated jump sound. In that update routine, when the movement-state value at `pev + 0x250` equals 6 and flag 3 is owned, `pev->gravity` is clamped to 0.7. The special movement-state transition and cooldown are part of the ability; do not implement it as merely increasing the normal jump impulse.
+
+### Silent Walk (flag 4)
+
+The movement/noise helper around RVA 0x77150 checks flag 4 while constructing an output condition/mask. When flag 4 is absent (and the player's secondary state at +0x10 is clear), it ORs bit 0x4 into the output mask; when Silent Walk is owned, that bit is not added. This is consistent with suppressing the associated movement/noise alert, although the exact consumer of that output bit is still being traced.
