@@ -209,3 +209,10 @@ The command handler at RVA 0x727A0 checks flag 18 and an active command state at
 
 
 The grouped reads of flags 13–18 around RVA 0x79CC6 are part of a status-code builder: it combines several owned-ability flags and writes a compact selection value to player +0x83C. These reads alone do not prove the Frenzy or other high-tier effects. The runtime effect of Frenzy (flag 13) remains unresolved.
+
+
+## Status-message path and abilities with no confirmed server effect
+
+The grouped flag scan around RVA 0x79BA4–0x79E13 is a status synchronization routine. It derives two compact status values at player +0x838 and +0x83C from combinations of owned flags, then sends those values with the player's class state and another player status field through the engine user-message writer. These reads are therefore not proof of gameplay effects.
+
+A complete cross-reference search of the player ability slots found no separate server gameplay consumer for flags 13 (Frenzy) or 14 (Stealth): outside the generic ownership helpers, their only reads are in the status-code builder; the Stealth accessor at 0x725D0 is called from the purchase/status path. Flag 16 (Babycrab gun) is checked during player initialization/respawn to display its ownership message, but no projectile/fire path was found. These three purchases exist in the menu and ownership system, but their actual server effects are not implemented or are supplied by code outside this server DLL. Do not assume the menu description proves a working effect.
