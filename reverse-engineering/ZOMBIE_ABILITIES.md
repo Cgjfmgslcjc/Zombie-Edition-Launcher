@@ -121,3 +121,22 @@ Beyond purchase handling, the following flag checks have been located in server 
 | 18 | Move Command | direct field read near 0x727AC | Enables the move-command handler. |
 
 Flags 0, 3, 4, 10, and 13 have not yet been tied to a complete runtime call path in this pass. Their purchase and storage are confirmed; do not infer their effects from the menu names alone.
+
+
+## Runtime effect details recovered in the current pass
+
+### Mass Resurrection (flag 17)
+
+The runtime branch at RVA 0x73380 requires flag 17, an active state at player +0x7F8, and the cooldown timestamp at +0x7E8 to have elapsed. It emits the ability sound, sets a pending activation marker at +0x808, and stores current global time +2.0 seconds at +0x7EC. The associated routine at RVA 0x73400 gathers up to 25 entities within a 512-unit sphere around the player. It filters candidates through virtual slots +0xA4 and +0x88; for candidates with a nonzero marker at entity +0x2C0, it invokes virtual slot 0 and clears that marker. The exact entity-class meaning of those virtual checks and the +0x2C0 marker still needs to be named, but this is the concrete server-side resurrection candidate loop.
+
+### Move Command (flag 18)
+
+The handler beginning at RVA 0x727A0 checks flag 18 and an additional player state at +0x7F8. It then uses the player's view/aim direction and a trace/target-selection path before calling a command helper. This is a server-side target-directed command feature, not merely a chat-menu label; the exact target filters and order semantics remain under analysis.
+
+### Acid Throw (flag 2)
+
+The runtime path around RVA 0x1AD11 checks flag 2 and maintains a dedicated ability state, ammunition/value at player +0x110, state byte at +0x58, and cooldown/timer fields. It calls the ability update helper with the current stored amount. The flag gates a real state machine rather than a one-time purchase effect.
+
+### Babycrab gun (flag 16)
+
+The player initialization/respawn path at RVA 0x73260 checks flag 16 and emits the corresponding ownership message. The same routine resets player movement/state, restores health from the player object's saved health field, and assigns armor according to the selected class. This confirms the flag is integrated into the player lifecycle, but the actual projectile/fire path still needs a separate xref trace.
