@@ -116,7 +116,7 @@ Beyond purchase handling, the following flag checks have been located in server 
 | 12 | Shield | direct field read near 0x72A23 | A separate shield/defense path reads the flag. |
 | 14 | Stealth | direct field read near 0x725D0 | A dedicated accessor returns the stored flag; the runtime stealth effect is not yet identified. |
 | 15 | Critical Strike | 0x1A0FF | Enters the critical-hit damage/effect path. |
-| 16 | Babycrab gun | direct field read near 0x73271 | Player initialization/respawn path checks ownership and emits the corresponding status message; projectile firing path not yet identified. |
+| 16 | Babycrab gun | direct field read near 0x73271 | Player initialization/respawn path checks flag 16 and calls named-item helper 0x787A0 with `weapon_babycrab`; the weapon class is registered, but its firing path still needs to be traced. |
 | 17 | Mass Resurrection | direct field read near 0x73383 | A resurrection path reads the flag. |
 | 18 | Move Command | direct field read near 0x727AC | Enables the move-command handler. |
 
@@ -139,7 +139,7 @@ The runtime path around RVA 0x1AD11 checks flag 2 and maintains a dedicated abil
 
 ### Babycrab gun (flag 16)
 
-The player initialization/respawn path at RVA 0x73260 checks flag 16 and emits the corresponding ownership message. The same routine resets player movement/state, restores health from the player object's saved health field, and assigns armor according to the selected class. This confirms the flag is integrated into the player lifecycle, but the actual projectile/fire path still needs a separate xref trace.
+The player initialization/respawn path at RVA 0x73260 checks flag 16 and calls helper 0x787A0 with classname `weapon_babycrab`, granting the weapon. The same routine resets player movement/state, restores health from the player object's saved health field, and assigns armor according to the selected class. The server DLL also registers `monster_babycrab`; the decorated method `CBabyCrab::BabyLeapTouch` confirms the babycrab touch/leap behavior exists. The weapon's primary/secondary attack path remains to be mapped.
 
 
 ## Class selection and spawn statistics
@@ -216,3 +216,13 @@ The grouped reads of flags 13–18 around RVA 0x79CC6 are part of a status-code 
 The grouped flag scan around RVA 0x79BA4–0x79E13 is a status synchronization routine. It derives two compact status values at player +0x838 and +0x83C from combinations of owned flags, then sends those values with the player's class state and another player status field through the engine user-message writer. These reads are therefore not proof of gameplay effects.
 
 A complete cross-reference search of the player ability slots found no separate server gameplay consumer for flags 13 (Frenzy) or 14 (Stealth): outside the generic ownership helpers, their only reads are in the status-code builder; the Stealth accessor at 0x725D0 is called from the purchase/status path. Flag 16 (Babycrab gun) is checked during player initialization/respawn to display its ownership message, but no projectile/fire path was found. These three purchases exist in the menu and ownership system, but their actual server effects are not implemented or are supplied by code outside this server DLL. Do not assume the menu description proves a working effect.
+
+
+### Weapon grants and class evidence
+
+The named-item helper at RVA 0x787A0 creates the requested entity by classname, spawns it, marks it for player ownership, and adds it to the player. This confirms the two ability unlocks are actual weapon grants:
+
+- Barnacles (flag 7): the player initialization path grants `weapon_barnaclegun`. The server DLL contains `CBarnacleGun::ShootAgain`, `CBarnacle::BarnacleThink`, `CBarnacle::WaitTillDead`, `monster_barnacle`, and `barnaclespit` symbols/classnames.
+- Babycrab gun (flag 16): the player initialization path grants `weapon_babycrab`. The server DLL contains `monster_babycrab` and `CBabyCrab::BabyLeapTouch`.
+
+The exact firing/think call chains for these weapons remain to be recovered; the presence of the classnames and methods means they must not be treated as unimplemented abilities.
