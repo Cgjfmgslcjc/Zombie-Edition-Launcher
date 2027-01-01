@@ -3135,3 +3135,13 @@ The two leap-check routines were re-traced with the base pointer and entvars poi
 The trace uses the monster's own hull data and checks whether the elevated, laterally offset jump point is unobstructed. The launch vector is then calculated from the resulting displacement and `sv_gravity`, and stored at `+0x2D4`. The enemy handle at `+0x100` gates whether the leap check is eligible; it is not the source of the candidate endpoint coordinates.
 
 This also clarifies why RunTask 0x5E separately consumes `m_vecEnemyLKP` at `+0x25C`: the launch trajectory is a self-relative ballistic impulse, while the enemy last-known position controls the monster's facing during the airborne phase.
+
+
+## 93. Exact distance gates in the two leap checks
+
+The second argument to both range-check methods is the distance argument (the methods use the standard two-float range-check calling convention). The disassembly exposes these exact gates:
+
+- In RVA 0x32170, the distance is compared with 128.0. Distances at or below 128 bypass the extra condition test. Greater distances require bit 0x80000000 to be set in the state word at object +0x254. The method then validates m_hEnemy, performs the clear-hull trace, and calculates/stores the launch vector.
+- In RVA 0x32380, the enemy is first resolved and must have FL_ONGROUND (bit 0x200 in its pev flags). If the jump cooldown has elapsed, the object's +0xFC bit 0x20 is clear, and the distance is at or below 512.0, this method has an early success return before the full trajectory calculation. Otherwise it enters the full path: the cooldown must have elapsed, and distances above 128.0 again require bit 0x80000000 at +0x254; then the enemy handle is validated, the same hull-clearance/ballistic calculation runs, and +0x2D4 is written.
+
+The early-success branch in RVA 0x32380 does not write +0x2D4 itself. The code therefore distinguishes an eligibility shortcut from the full path that refreshes the ballistic launch vector. Do not simplify the two checks into one shared distance threshold: their grounded-state, cooldown, +0xFC bit, and +0x254 bit gates differ.
