@@ -3199,3 +3199,14 @@ The corrected HandleAnimEvent method at RVA 0x31D30 has three class-specific eve
 - Event 3 is the leap-launch event. It sets `pev->movetype` (offset +0x108) to 6 (`MOVETYPE_TOSS`), clears `FL_ONGROUND` (bit 0x200 in `pev->flags`), copies `m_vecJumpVelocity` (+0x2D4) into `pev->velocity`, and sets `m_flNextJump` (+0x2D0) to global time + 3.0 seconds.
 
 This closes the state transition seen in GetSchedule: after event 3, the monster is in MOVETYPE_TOSS with FL_ONGROUND cleared. While airborne, GetSchedule can request FZombieJumpAttack (type 0x2E); once the same entity is observed with FL_ONGROUND set, it changes movetype back to MOVETYPE_STEP and requests FZombieJumpLand (type 0x30).
+
+
+## 101. Recovered ballistic scale used to construct m_vecJumpVelocity
+
+Both leap-check routines use the same gravity-derived scale after the hull trace succeeds. Let g be the value returned by the `sv_gravity` cvar and let D be the candidate displacement from the monster's origin. The x87 sequence evaluates:
+
+`scale = sqrt(320 / g) * g / 160 = sqrt(320 * g) / 160`
+
+It then stores each component of `D * scale` into `m_vecJumpVelocity` at +0x2D4. Because the candidate point is constructed with a +160 Z displacement, the resulting vertical component is `sqrt(320 * g)`, the standard initial vertical speed required to reach a 160-unit rise under gravity g. The horizontal components use the same scale factor and the randomized X/Y displacement.
+
+The trace start is raised 36 units above the monster origin, while the candidate endpoint is raised 160 units and receives the two random horizontal offsets. The candidate is rejected if the hull trace is obstructed or its fraction is not exactly 1.0. This records the actual constants and formula without substituting a generic jump-velocity approximation.
