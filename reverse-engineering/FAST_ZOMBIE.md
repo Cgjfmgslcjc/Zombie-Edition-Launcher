@@ -3010,3 +3010,16 @@ This directly links the previously analyzed base StartTask branch for task ID `0
 The table establishes the task's schedule position and parameter value (zero). The StartTask implementation independently proves that the branch does not read `flData`; therefore the zero parameter does not supply the target or distance threshold. The target handle must already be valid when this task begins, or the base task will fail through its invalid/too-close path.
 
 This narrows the producer search to code that prepares the landing schedule or its target handle before task index 3 executes. It still does not identify the setter itself.
+
+
+## 84. Another +0x114 producer candidate at RVA 0x71B20
+
+A broader cross-reference of calls to the EHANDLE assignment helper at RVA 0x18800 found a second relevant pattern in the function at RVA 0x71B20:
+
+- It obtains an entity pointer by calling the receiver's virtual function at vtable byte offset +0xCC.
+- If the returned entity is non-null, it assigns that pointer to the EHANDLE at receiver +0x114.
+- It then reads the receiver and target entity bounds, constructs a spatial offset, and passes the geometry to helper RVA 0xA11D0.
+
+This is a genuine setter-like path for the +0x114 member, unlike a coincidental raw integer write. However, the only data-table reference to function RVA 0x71B20 found in the original DLL is in the vtable region around VA 0x100C9AC4. It is not present in the Fast Zombie vtable beginning at VA 0x100C078C. The Fast Zombie table's corresponding slot is a different function.
+
+Therefore this is recorded as a separate entity-class producer candidate, not as the Fast Zombie setter. The remaining question is whether the function can be reached indirectly through a shared base method or a callback on a Fast Zombie instance. Until that call path is demonstrated, the Fast Zombie assignment source remains unresolved.
