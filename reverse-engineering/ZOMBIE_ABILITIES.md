@@ -182,3 +182,8 @@ The periodic armor-update path around RVA 0x0CD5D checks flag 1 before updating 
 ### Ignore Armor (flag 5)
 
 The damage path around RVA 0x0DEA0 checks flag 5 on the player object associated with the relevant entity. For the first matching damage-bit group (`damageBits & 0x86`), absence of the flag subtracts 20.0 from the pending damage; for the second group (`damageBits & 0xC6`), absence of the flag multiplies pending damage by 0.5. When flag 5 is present, those reductions are skipped. The routine then forwards the adjusted damage through the common damage application helper. This is an offensive armor-bypass effect, not a defensive damage-resistance effect.
+
+
+### Critical Strike (flag 15)
+
+The attack/damage path around RVA 0x1A0FF checks flag 15 on the attacking player. The critical branch also requires the target to pass its virtual-method/state checks and the target's enemy handle to resolve to the same player. When accepted, it replaces the pending damage amount with the target's current health value; if the attacker has class-state value 1 (Crasher), that amount is doubled. It selects one of the three existing zombie claw-strike sounds at random and writes 0x80 to the player's +0x2D4 effect/state field before continuing through the common damage path. The surrounding condition-bit gate is preserved; this is not a universal always-on damage multiplier.
