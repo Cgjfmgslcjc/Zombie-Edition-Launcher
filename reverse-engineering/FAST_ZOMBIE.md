@@ -3169,3 +3169,15 @@ FZombieJumpLand uses task 0x3D twice:
 - At the end, task data 22.0 becomes schedule type 0x16, which falls through to the base schedule-type handler.
 
 This explains why the JumpLand task list carries two different task-0x3D values: it changes the schedule to request on the next transition, rather than setting a render amount or a movement vector. The field at +0x294 is distinct from `m_iTargetRanderamt` at +0x2F4 and `m_iFrustration` at +0x2F8.
+
+
+## 96. Additional JumpLand task behavior: ideal activity, facing, and movement completion
+
+Several remaining tasks in FZombieJumpLand can now be tied to concrete base StartTask branches:
+
+- Task 0x3B maps to RVA 0x85C48. It converts task data to an integer and writes it to object +0x184 (`m_IdealActivity`). In JumpLand its data is 1.
+- Task 0x1F maps to RVA 0x85966. It copies `m_vecEnemyLKP` from +0x25C into a temporary vector, calls helper 0x5A770 to update ideal yaw toward that position, and then calls the base task-completion helper at RVA 0x85380.
+- Task 0x13 maps to RVA 0x86012. It requests a route using movement mode 4 through helper 0x5410; it stores route mode 4 when successful or mode 3 on failure, and sets `m_IdealActivity` to 4 when the monster is not in the airborne state.
+- Task 0x5B maps to RVA 0x86207. It calls helper 0x57530, which checks the current route/movement state, then evaluates the monster's task-state flag at +0xFC before continuing through the common task-completion path.
+
+Together with sections 89, 94, and 95, this gives a much clearer JumpLand flow: set a pending exposed/fallback schedule type, set activity and memory bits, validate the current enemy through task 0x49, configure route/movement state, clear or replace memory bits, face the enemy's last-known position, and finally restore the ordinary schedule-type override. None of these mapped tasks uses m_hTargetEnt.
