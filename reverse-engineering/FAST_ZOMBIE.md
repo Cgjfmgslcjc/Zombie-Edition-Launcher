@@ -3220,3 +3220,16 @@ The exact task data in the schedule arrays closes the normal leap sequence:
 - FZombieJumpLand begins with task 0x3D data 45.0, setting pending type 0x2D (FZombieExposed), runs its landing/movement/memory tasks, and ends with task 0x3D data 22.0, setting pending type 0x16 for the base schedule handler.
 
 This confirms that +0x294 is used as a schedule-transition override across the leap chain: JumpAttack queues JumpLand, and JumpLand queues Exposed before finally returning to the base schedule path. The GetSchedule MOVETYPE_TOSS/FL_ONGROUND check is the state-based selector during the transition, while the task 0x3D values explicitly prepare the successor schedule.
+
+
+## 103. Original archive inventory and remaining reverse-engineering inputs
+
+The full 31-entry `ZombieEd11.rar` archive was listed after the server-DLL pass. Besides `zombie/dlls/hl.dll`, the remaining executable/resource inputs are:
+
+- `zombie/cl_dlls/client.dll` (421,888 bytes): client-side HUD, prediction, event, and presentation code; not yet reverse-engineered in this pass.
+- `zombie/cached.wad` and `zombie/cached_old.wad` (616,036 bytes each), plus `zombie/editor.wad` (41,360 bytes): texture resources.
+- `zombie/devkit/zombie.fgd` (71,639 bytes) and `zombie/devkit/zombiehulls.txt`: editor entity definitions and hull notes.
+- `zombie/events/barnaclegun.sc`: client event script.
+- Configuration, menu/splash assets, and text-scheme files.
+
+The archive contains no separate model or sound files; those are expected to be supplied by the game's shared content or other installation packages. No additional custom `monster_*` classname beyond the already identified Fast Zombie, base Zombie, dead Zombie, and four infected-human variants was found in the server DLL string scan. The next distinct executable target after completing the Fast Zombie server behavior is therefore the client DLL, rather than another custom zombie NPC in this archive.
