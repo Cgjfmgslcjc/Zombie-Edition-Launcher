@@ -172,3 +172,8 @@ The ammo award/pickup path around RVA 0x441E6 changes its threshold from 1 to 5 
 ### Bullet-damage ability (flag 11)
 
 The damage routine around RVA 0x73D02 selects a 0.15 damage scale when flag 11 is owned and the incoming damage-type mask includes bit 0x2; the alternate path uses 0.5. This is the raw multiplier observed in the branch. The menu's “30% damage from bullets” wording does not match these literal intermediate multipliers one-to-one, so the surrounding armor/health calculation must be retained when porting it.
+
+
+### Armor Up (flag 1)
+
+The periodic armor-update path around RVA 0x0CD5D checks flag 1 before updating `pev->armorvalue` at offset +0x1BC. When owned, it adds an extra 1.0 armor on top of the path's normal +2.0 increment, then calls the player's armor-update virtual method at slot +0x30. The same routine maintains timer/counter fields around player +0x348 through +0x354; the exact tick cadence depends on those timers and has not been reduced to a single fixed interval yet.
