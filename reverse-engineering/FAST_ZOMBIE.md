@@ -3090,3 +3090,17 @@ The ten schedule tables were decoded directly from the original DLL, including t
 The base StartTask jump table at VA 0x10086528 has four task branches that resolve the inherited EHANDLE at object offset +0x114: task IDs 0x07 (branch RVA 0x85A14), 0x22 (0x8591B), 0x52 (0x8640E), and 0x53 (0x86456). None of those four task IDs appears in any of the ten Fast Zombie schedules. In contrast, JumpLand task 0x49 maps to branch RVA 0x856DC and resolves m_hEnemy at +0x100.
 
 This is the strongest evidence so far that m_hTargetEnt is merely an inherited CBaseMonster save-table member for this class, not an active Fast Zombie AI dependency. Its presence in the save/restore descriptor does not imply that the Fast Zombie's own schedules assign or consume it. Combined with the absence of +0x114 accesses in the Fast Zombie-specific methods, the current port should not invent a Fast Zombie target-handle assignment path. The field can remain part of the inherited layout unless further evidence shows an external/custom schedule invoking task IDs 0x07, 0x22, 0x52, or 0x53 on this entity.
+
+
+## 90. JumpAttack task 0x5E and the jump-schedule trigger task 0x25
+
+The Fast Zombie StartTask override at RVA 0x32730 handles task 0x25 by checking the airborne/state flag at object +0xFC. If the flag is not set, it writes 4 to +0x194, then calls virtual slot +0x174 with schedule type 0x2E. The Fast Zombie schedule-type dispatcher maps its custom schedule types to the class's dedicated schedule tables; this call is the explicit jump-schedule trigger.
+
+For task 0x5E, StartTask returns without additional setup. RunTask at RVA 0x32770 handles both task 0x26 and 0x5E through the custom path. It:
+
+1. Copies the saved direction vector at object +0x25C into a temporary vector and calls helper 0x5A770 to update ideal yaw according to the current movement/activity state.
+2. Reads the current animation frame from pev +0x28 and compares it with 0.0.
+3. Selects the model sequence named fly_down when the frame is at or below zero, or fly_up when it is above zero; it writes the resolved sequence index to pev +0x128 and resets pev +0x130 to zero.
+4. Calls the sequence/animation update virtual methods, then applies the activity/ground-state transition checks. Unrecognized task IDs fall back to base RunTask at RVA 0x84D50.
+
+This distinguishes the two vectors used by the leap behavior: +0x25C is the facing/animation direction consumed by RunTask 0x5E, while +0x2D4 is the launch velocity consumed by the jump animation event and flight transition. The custom task does not access m_hTargetEnt.
