@@ -145,8 +145,8 @@ produce a misleading partial implementation and is intentionally deferred.
 The `PrescheduleThink` override at RVA `0x000325F0` contains a separate stealth/visibility behavior:
 
 - It starts with a target render amount of 255 (fully opaque).
-- Only on skill level 3 does it consider fading. It requires a valid enemy handle, the fast zombie's own `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the enemy's `FL_ONGROUND` bit to be set.
-- When those conditions hold, the target render amount becomes 20.
+- Only on skill level 3 does it consider fading. It requires a valid `m_hEnemy` handle, the Fast Zombie's own `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the Fast Zombie's own `FL_ONGROUND` bit to be set.
+- When those conditions hold, `m_iTargetRanderamt` at `this + 0x2F4` becomes 20; otherwise it is set to 255.
 - The current `pev->renderamt` moves toward the target in steps of 50 per preschedule update. When fading down from exactly 255, it plays `debris/beamstart1.wav` once at the transition.
 - It sets `pev->rendermode` to 2 (`kRenderTransTexture`) while performing this alpha behavior.
 
@@ -3145,3 +3145,15 @@ The second argument to both range-check methods is the distance argument (the me
 - In RVA 0x32380, the enemy is first resolved and must have FL_ONGROUND (bit 0x200 in its pev flags). If the jump cooldown has elapsed, the object's +0xFC bit 0x20 is clear, and the distance is at or below 512.0, this method has an early success return before the full trajectory calculation. Otherwise it enters the full path: the cooldown must have elapsed, and distances above 128.0 again require bit 0x80000000 at +0x254; then the enemy handle is validated, the same hull-clearance/ballistic calculation runs, and +0x2D4 is written.
 
 The early-success branch in RVA 0x32380 does not write +0x2D4 itself. The code therefore distinguishes an eligibility shortcut from the full path that refreshes the ballistic launch vector. Do not simplify the two checks into one shared distance threshold: their grounded-state, cooldown, +0xFC bit, and +0x254 bit gates differ.
+
+
+## 94. Memory-flag tasks explain the +0x254 leap-check gate
+
+The inherited save-table descriptor identifies object offset +0x254 as `m_afMemory` (FIELD_INTEGER), not an unnamed custom condition word. The base StartTask jump table maps task ID 0x59 to RVA 0x8547A and task ID 0x5A to RVA 0x8549F:
+
+- Task 0x59 converts its task float to an integer and ORs the result into `m_afMemory`.
+- Task 0x5A converts its task float to an integer, inverts that mask, and ANDs it out of `m_afMemory`.
+
+In FZombieJumpLand, the first task 0x59 carries float bit pattern 0xCF000000 (−2147483648.0); the conversion produces 0x80000000, setting the high memory bit. Task 0x5A later carries the same value and clears that bit. The second task 0x59 carries 2.0 and sets bit 0x2. This directly explains why the leap-check routines gate long-distance attempts on `(m_afMemory & 0x80000000) != 0`: the schedule explicitly sets and clears that inherited memory bit.
+
+The save-table descriptor also resolves the custom render field precisely: `m_iTargetRanderamt` is FIELD_INTEGER at offset +0x2F4. PrescheduleThink at RVA 0x325F0 writes 20 or 255 to this field before moving `pev->renderamt` toward it.
