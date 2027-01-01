@@ -201,3 +201,8 @@ The movement/noise helper around RVA 0x77150 checks flag 4 while constructing an
 ### Barnacles (flag 7)
 
 The interaction method at RVA 0x0B840 checks flag 7 on the player and requires a valid target argument with its state field at +0x10 clear. It then calls helper 0xA4540. That helper validates the interaction, sets a class-dependent bit in the player's `pev->weapons` mask, loads the corresponding pair of model indices into the Barnacle entity, and—when the interaction succeeds—plays the associated sound and invokes the entity's virtual effect method at slot +0x160. This is a genuine Barnacle-style entity interaction path, not just the ownership notification emitted during player initialization.
+
+
+### Move Command (flag 18)
+
+The command handler at RVA 0x727A0 checks flag 18 and an active command state at player +0x7F8. It obtains the player's view direction, traces a 1024-unit aim ray, then searches up to 25 entities within a 512-unit sphere around the player. Candidates must pass virtual slot +0xA4 and return class/type value 8 from virtual slot +0x20; a second trace checks visibility/alignment against the aimed point. For each accepted candidate, it calls helper 0x73EC0 with the traced destination. That helper validates a local route and forwards the destination into the monster movement/route helper at RVA 0x57710. This confirms that Move Command orders nearby eligible zombie entities to move toward the point under the player's crosshair.
