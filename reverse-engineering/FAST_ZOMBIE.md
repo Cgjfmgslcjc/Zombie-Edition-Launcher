@@ -3157,3 +3157,15 @@ The inherited save-table descriptor identifies object offset +0x254 as `m_afMemo
 In FZombieJumpLand, the first task 0x59 carries float bit pattern 0xCF000000 (−2147483648.0); the conversion produces 0x80000000, setting the high memory bit. Task 0x5A later carries the same value and clears that bit. The second task 0x59 carries 2.0 and sets bit 0x2. This directly explains why the leap-check routines gate long-distance attempts on `(m_afMemory & 0x80000000) != 0`: the schedule explicitly sets and clears that inherited memory bit.
 
 The save-table descriptor also resolves the custom render field precisely: `m_iTargetRanderamt` is FIELD_INTEGER at offset +0x2F4. PrescheduleThink at RVA 0x325F0 writes 20 or 255 to this field before moving `pev->renderamt` toward it.
+
+
+## 95. JumpLand task 0x3D sets the pending schedule-type override at +0x294
+
+The base StartTask branch for task 0x3D is RVA 0x864D5. It converts the task's float data to an integer and writes the result to object +0x294. This field is consumed by the base monster scheduler at RVA 0x84C35: when the schedule transition condition is met, a nonzero +0x294 value is passed to virtual GetScheduleOfType at vtable slot +0x174; if +0x294 is zero, the scheduler requests type 0x29 instead. The field is therefore a pending schedule-type override, although its original member name is not present in the recovered save table.
+
+FZombieJumpLand uses task 0x3D twice:
+
+- At the start, task data 45.0 becomes schedule type 0x2D, which the Fast Zombie dispatcher maps to FZombieExposed.
+- At the end, task data 22.0 becomes schedule type 0x16, which falls through to the base schedule-type handler.
+
+This explains why the JumpLand task list carries two different task-0x3D values: it changes the schedule to request on the next transition, rather than setting a render amount or a movement vector. The field at +0x294 is distinct from `m_iTargetRanderamt` at +0x2F4 and `m_iFrustration` at +0x2F8.
