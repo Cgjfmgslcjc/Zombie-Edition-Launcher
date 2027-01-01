@@ -2951,7 +2951,7 @@ This also corrects the proposed next-search lead: following `0x10010200` alone d
 
 ## 82. Fast Zombie's own method bodies do not directly write m_hTargetEnt
 
-A byte-level cross-reference pass over the Fast Zombie implementation region was performed against the original DLL. The class-specific method bodies include Spawn (`0x31FF0`), Precache (`0x320E0`), both leap checks (`0x32170`, `0x32380`), PrescheduleThink (`0x325F0`), HandleAnimEvent (`0x32730`), RunTask (`0x32770`), GetSchedule (`0x32870`), and schedule dispatch (`0x32990`). None of these method bodies directly reads or writes `this + 0x114`.
+A byte-level cross-reference pass over the Fast Zombie implementation region was performed against the original DLL. The class-specific method bodies include Spawn (`0x31FF0`), Precache (`0x320E0`), both leap checks (`0x32170`, `0x32380`), PrescheduleThink (`0x325F0`), HandleAnimEvent (`0x31D30`), StartTask (`0x32730`), RunTask (`0x32770`), GetSchedule (`0x32870`), and schedule dispatch (`0x32990`). None of these method bodies directly reads or writes `this + 0x114`.
 
 The Fast Zombie Think callback at RVA `0xA0B0` does resolve and clear `this + 0x100` (`m_hEnemy`) through the EHANDLE helpers, but it does not assign `m_hTargetEnt`. This is consistent with the earlier separation of the active enemy handle, the candidate latch at `+0x2D8`, and the landing-task target handle at `+0x114`.
 
@@ -3070,3 +3070,23 @@ The vtable comparison now identifies the exact virtual slot used by the separate
 - RVA 0x31C0 is a callback thunk: it reads a function pointer from object offset +0x20 and forwards the task argument to it. It does not execute RVA 0x71E30.
 
 This closes an important false lead. The targetname-based +0x114 setter at RVA 0x71E30 belongs to a different virtual implementation; Fast Zombie overrides that slot with its callback thunk. The shared +0xCC resolver and compatible object offsets are not sufficient to transfer the setter behavior to Fast Zombie. The Fast Zombie-specific producer remains unresolved.
+
+
+## 89. All ten Fast Zombie schedules avoid the inherited m_hTargetEnt task branches
+
+The ten schedule tables were decoded directly from the original DLL, including their task-array pointers, task counts, task IDs, and task data. The task IDs present across all ten schedules are:
+
+- FZombieFail: 0x56, 0x3B, 0x02, 0x3C
+- FZombieExposed: 0x56, 0x24, 0x3D, 0x3C
+- FZombieTakeCoverFromEnemy: 0x56, 0x01, 0x3D, 0x47, 0x13, 0x5B, 0x59, 0x1F
+- FZombieTakeCoverFromEnemy2: 0x56, 0x01, 0x1F, 0x3D, 0x4B, 0x13, 0x5B, 0x59, 0x1F
+- FZombieTakeCoverFromBestSound: 0x3D, 0x56, 0x46, 0x13, 0x5B, 0x59, 0x57
+- FZombieHide: 0x56, 0x3B, 0x01, 0x3C
+- FZombieHunt: 0x08, 0x13, 0x5B
+- FZombieJump: 0x56, 0x3F, 0x3C
+- FZombieJumpAttack: 0x3D, 0x5E
+- FZombieJumpLand: 0x3D, 0x3B, 0x59, 0x49, 0x13, 0x5A, 0x5B, 0x59, 0x1F, 0x3D
+
+The base StartTask jump table at VA 0x10086528 has four task branches that resolve the inherited EHANDLE at object offset +0x114: task IDs 0x07 (branch RVA 0x85A14), 0x22 (0x8591B), 0x52 (0x8640E), and 0x53 (0x86456). None of those four task IDs appears in any of the ten Fast Zombie schedules. In contrast, JumpLand task 0x49 maps to branch RVA 0x856DC and resolves m_hEnemy at +0x100.
+
+This is the strongest evidence so far that m_hTargetEnt is merely an inherited CBaseMonster save-table member for this class, not an active Fast Zombie AI dependency. Its presence in the save/restore descriptor does not imply that the Fast Zombie's own schedules assign or consume it. Combined with the absence of +0x114 accesses in the Fast Zombie-specific methods, the current port should not invent a Fast Zombie target-handle assignment path. The field can remain part of the inherited layout unless further evidence shows an external/custom schedule invoking task IDs 0x07, 0x22, 0x52, or 0x53 on this entity.
