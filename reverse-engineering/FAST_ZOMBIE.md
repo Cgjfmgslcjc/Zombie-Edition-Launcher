@@ -2933,3 +2933,17 @@ The only direct caller found in this path is RVA `0x00062829`. Immediately befor
 Therefore, `0x000635C0` initializes a newly created Nihilanth energy-ball entity and copies target-related handles into that entity's own fields. It is not evidence that the Fast Zombie instance's `this + 0x114` is assigned there. The writes at `+0x114` are a same-offset false positive caused by another entity class using the same inherited layout.
 
 This pass narrows the search rather than closing it: the Fast Zombie `m_hTargetEnt` producer remains unconfirmed. Future candidates must be tied to the Fast Zombie receiver (the instance using the Fast Zombie vtable/call chain), not merely match offset `+0x114` or call the generic EHANDLE assignment helper.
+
+
+## 81. The targetname-based +0x114 setter is a separate vtable path
+
+The routine at VA `0x10010200` does write an EHANDLE at `this + 0x114`, but its caller chain can now be distinguished from the Fast Zombie class.
+
+- The routine is called directly from VA `0x10010680` (the call at `0x100106EB`).
+- VA `0x10010680` is present in the function-pointer table beginning at VA `0x100BC1C8`.
+- Fast Zombie's vtable begins at VA `0x100C078C`, with its Spawn and Precache entries at RVAs `0x31FF0` and `0x320E0`; this is a different table.
+- The caller at `0x10010680` uses its own event-ID dispatch and passes a value obtained from its own `pev` data to `0x10010200`. The latter resolves a named entity and stores the resulting EHANDLE at its receiver's `+0x114`.
+
+Consequently, the targetname-resolution routine is a real `+0x114` setter for the class represented by the `0x100BC1C8` vtable, but there is no evidence that this receiver is a Fast Zombie. It must not be cited as the Fast Zombie `m_hTargetEnt` producer.
+
+This also corrects the proposed next-search lead: following `0x10010200` alone does not close the Fast Zombie assignment path. The Fast Zombie-specific producer remains unresolved; the search must continue from its own vtable methods and inherited base-method call chain.
