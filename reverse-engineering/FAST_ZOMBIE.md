@@ -2958,3 +2958,19 @@ The Fast Zombie Think callback at RVA `0xA0B0` does resolve and clear `this + 0x
 The Fast Zombie vtable at VA `0x100C078C` also contains many inherited/base-method entries (including entries pointing into low-RVA shared code), so absence of a write in the class-specific methods does not prove the member is never assigned. It instead narrows the likely producer to an inherited base-class method or a shared engine/gameplay helper invoked outside the class-specific method bodies.
 
 No assignment source is claimed in this section. The next pass should map the inherited vtable slots to their base implementations and cross-reference those implementations' EHANDLE writes, especially any base monster target/schedule setup path that can execute on a Fast Zombie instance.
+
+
+## 83. Fast Zombie StartTask fallback is not the m_hTargetEnt producer
+
+The Fast Zombie override at RVA `0x00031D30` dispatches its custom task IDs locally. For task IDs outside its three special branches, it forwards the task to RVA `0x0005AB50` (the call at VA `0x10031D4C`).
+
+The forwarded routine is a task-ID dispatcher: it reads the task ID from the task argument, handles the base task range beginning at `0x3E8` (1000), and includes the special `0x7D1` (2001) case. Its inspected body uses monster state, schedules, and entity/animation helpers, but it does not access `this + 0x114` or call the EHANDLE assignment helper with that member as its destination.
+
+This excludes the Fast Zombie StartTask fallback itself as the direct setter for `m_hTargetEnt`. It does not exclude other inherited methods: the target handle is consumed by the base task/schedule logic at RVA `0x00085A14`, so the producer may belong to a different base virtual method or to the schedule-selection/target-resolution path that prepares that task.
+
+The evidence now separates three different layers:
+- Fast Zombie custom StartTask (`0x31D30`): handles jump-specific tasks and forwards other IDs.
+- Base task dispatcher reached by that fallback (`0x5AB50`): no `+0x114` setter found in its body.
+- Base task path consuming `m_hTargetEnt` (`0x85A14`): resolves the handle and uses its origin, but does not assign it.
+
+The assignment source remains open; no speculative setter is recorded.
