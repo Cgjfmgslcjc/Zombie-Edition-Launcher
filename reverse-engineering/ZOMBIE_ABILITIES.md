@@ -114,9 +114,9 @@ Beyond purchase handling, the following flag checks have been located in server 
 | 8 | Zombie Commands | 0x95C20 | Enables the zombie chat-command parser and sets the command-state bit at +0x2C8. |
 | 11 | 30% damage from bullets | direct field read near 0x73D02 | A dedicated runtime path reads this flag; full damage formula remains to be isolated. |
 | 12 | Shield | direct field read near 0x72A23 | A separate shield/defense path reads the flag. |
-| 14 | Stealth | direct field read near 0x725D0 | A dedicated accessor returns the stored flag. |
+| 14 | Stealth | direct field read near 0x725D0 | A dedicated accessor returns the stored flag; the runtime stealth effect is not yet identified. |
 | 15 | Critical Strike | 0x1A0FF | Enters the critical-hit damage/effect path. |
-| 16 | Babycrab gun | direct field read near 0x73271 | A dedicated projectile/ability path reads the flag. |
+| 16 | Babycrab gun | direct field read near 0x73271 | Player initialization/respawn path checks ownership and emits the corresponding status message; projectile firing path not yet identified. |
 | 17 | Mass Resurrection | direct field read near 0x73383 | A resurrection path reads the flag. |
 | 18 | Move Command | direct field read near 0x727AC | Enables the move-command handler. |
 
@@ -206,3 +206,6 @@ The interaction method at RVA 0x0B840 checks flag 7 on the player and requires a
 ### Move Command (flag 18)
 
 The command handler at RVA 0x727A0 checks flag 18 and an active command state at player +0x7F8. It obtains the player's view direction, traces a 1024-unit aim ray, then searches up to 25 entities within a 512-unit sphere around the player. Candidates must pass virtual slot +0xA4 and return class/type value 8 from virtual slot +0x20; a second trace checks visibility/alignment against the aimed point. For each accepted candidate, it calls helper 0x73EC0 with the traced destination. That helper validates a local route and forwards the destination into the monster movement/route helper at RVA 0x57710. This confirms that Move Command orders nearby eligible zombie entities to move toward the point under the player's crosshair.
+
+
+The grouped reads of flags 13–18 around RVA 0x79CC6 are part of a status-code builder: it combines several owned-ability flags and writes a compact selection value to player +0x83C. These reads alone do not prove the Frenzy or other high-tier effects. The runtime effect of Frenzy (flag 13) remains unresolved.
