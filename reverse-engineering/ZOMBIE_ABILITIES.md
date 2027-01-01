@@ -33,15 +33,15 @@ The numeric suffix in `zomtypechooseNN` is the command selector. The flag index 
 | `zomtypechoose31` | Barnacles | 7 | 30 |
 | `zomtypechoose32` | Zombie Commands | 8 | 30 |
 | — | Reserved/unmapped flag | 9 | — |
-| `zomtypechoose40` | Regeneration | 10 | 30 |
-| `zomtypechoose41` | 30% damage from bullets | 11 | 30 |
+| `zomtypechoose40` | Regeneration | 10 | 80 |
+| `zomtypechoose41` | 30% damage from bullets | 11 | 80 |
 | `zomtypechoose42` | Shield (protect headcrab) | 12 | 80 |
 | `zomtypechoose50` | Frenzy | 13 | 80 |
 | `zomtypechoose51` | Stealth | 14 | 80 |
 | `zomtypechoose52` | Critical Strike | 15 | 80 |
 | `zomtypechoose60` | Babycrab gun | 16 | 80 |
-| `zomtypechoose61` | Mass Resurrection | 17 | 20 |
-| `zomtypechoose62` | Move Command | 18 | 20 |
+| `zomtypechoose61` | Mass Resurrection | 17 | 80 |
+| `zomtypechoose62` | Move Command | 18 | 80 |
 
 The flag index is taken from the immediate argument passed to `0x72300` and `0x72410` in each matching command branch. The cost is the exact integer threshold compared against the balance and subtracted from it.
 
@@ -51,7 +51,7 @@ The flag index is taken from the immediate argument passed to `0x72300` and `0x7
 |---|---|---:|---:|
 | `zomtypechoose0` | Crasher | 1 | 20 |
 | `zomtypechoose1` | Rusher | 2 | 20 |
-| `zomtypechoose2` | Breeder | 3 | 30 |
+| `zomtypechoose2` | Breeder | 3 | 20 |
 
 These commands use the separate class/tier helpers rather than the ability ownership flags. The handler checks the tier/class state before applying the selection and prints class-specific success or rejection messages.
 
@@ -65,3 +65,8 @@ These commands use the separate class/tier helpers rather than the ability owner
 - Preserve the separate class-state system; class selection is not just another ability flag.
 - The purchase handler's costs are server-side values. The client menu labels should be compared against these values before reproducing the UI.
 - This mapping only covers purchase/ownership. The actual runtime effects (regeneration, stealth, shield, critical strike, commands, resurrection, etc.) still need their own server-side call-path analysis.
+
+
+## Client-menu cost cross-check
+
+The client DLL menu labels independently display the same costs recovered from the server purchase checks: the low-tier abilities (commands 10–32) are 30 GP; the higher-tier abilities (commands 40–62) are 80 GP; and all three class selections are 20 GP. The server balance values are the integer costs deducted by the purchase handler. This cross-check corrects the initial misread of the class-2 and high-tier ability branches: Mass Resurrection and Move Command each cost 80, and Breeder costs 20.
