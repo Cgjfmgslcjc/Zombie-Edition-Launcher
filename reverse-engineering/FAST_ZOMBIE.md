@@ -3189,8 +3189,8 @@ The Fast Zombie GetSchedule override at RVA 0x32870 has a narrow custom path bef
 
 1. It only enters the custom branch when `m_MonsterState` at +0x18C is 1 or 2.
 2. It requires condition bit 0x10000000 in `m_afConditions` at +0xFC to be clear; if set, it immediately falls back to the base GetSchedule.
-3. It reads the entity field at `pev + 0x170`. When that value equals 6, condition bit 0x20000000 selects schedule type 0x30 (FZombieJumpLand); otherwise it selects type 0x2E (FZombieJumpAttack).
+3. It reads `pev->deadflag` at offset +0x170. When that value equals 6, condition bit 0x20000000 selects schedule type 0x30 (FZombieJumpLand); otherwise it selects type 0x2E (FZombieJumpAttack).
 4. Outside that special state, condition bit 0x20000 increments `m_iFrustration` at +0x2F8. Once the counter exceeds 3, it resets the counter to zero and requests schedule type 0x13 (FZombieTakeCoverFromBestSound).
 5. If the frustration branch is not taken, condition bit 0x800 requests schedule type 0x16; otherwise the method falls back to the base GetSchedule.
 
-The raw field comparison `pev + 0x170 == 6` is recorded without assigning a semantic name to that entvars member. The condition masks and schedule-type results are direct from the branch logic. This provides the exact frustration threshold and explains how the jump attack/landing schedules are selected separately.
+The raw comparison is `pev->deadflag == 6`; the meaning of this mod-specific deadflag value is not inferred. The condition masks and schedule-type results are direct from the branch logic. This provides the exact frustration threshold and explains how the jump attack/landing schedules are selected separately.
