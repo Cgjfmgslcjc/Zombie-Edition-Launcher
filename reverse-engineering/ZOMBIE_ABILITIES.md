@@ -226,3 +226,10 @@ The named-item helper at RVA 0x787A0 creates the requested entity by classname, 
 - Babycrab gun (flag 16): the player initialization path grants `weapon_babycrab`. The server DLL contains `monster_babycrab` and `CBabyCrab::BabyLeapTouch`.
 
 The exact firing/think call chains for these weapons remain to be recovered; the presence of the classnames and methods means they must not be treated as unimplemented abilities.
+
+
+### Babycrab gun (flag 16): weapon grant and projectile spawn
+
+The player initialization path at RVA 0x73260 calls the named-item helper 0x787A0 with `weapon_babycrab` when flag 16 is set. The weapon fire path around RVA 0x09BF3 creates `monster_babycrab` through entity-creation helper 0x19270, positions it using the player's view/aim vector, assigns the launch vector, decrements the weapon's ammo count, updates its attack timers, and invokes the weapon's follow-up virtual method. The spawned entity has its own custom initialization path around RVA 0x0FCC0: it marks a high spawnflag, sets the inherited `m_afMemory` high bit under the corresponding state branch, and chooses a random `m_flDiviation` delay (short or long interval depending on whether that memory bit was already set). The decorated server method `CBabyCrab::BabyLeapTouch` is the touch/leap callback for the spawned creature.
+
+This confirms Babycrab gun is a real projectile/creature-spawning weapon. Its exact ammo defaults, launch-speed constants, and the complete BabyLeapTouch damage/attachment behavior remain to be mapped.
