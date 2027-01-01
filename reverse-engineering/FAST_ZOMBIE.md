@@ -2947,3 +2947,14 @@ The routine at VA `0x10010200` does write an EHANDLE at `this + 0x114`, but its 
 Consequently, the targetname-resolution routine is a real `+0x114` setter for the class represented by the `0x100BC1C8` vtable, but there is no evidence that this receiver is a Fast Zombie. It must not be cited as the Fast Zombie `m_hTargetEnt` producer.
 
 This also corrects the proposed next-search lead: following `0x10010200` alone does not close the Fast Zombie assignment path. The Fast Zombie-specific producer remains unresolved; the search must continue from its own vtable methods and inherited base-method call chain.
+
+
+## 82. Fast Zombie's own method bodies do not directly write m_hTargetEnt
+
+A byte-level cross-reference pass over the Fast Zombie implementation region was performed against the original DLL. The class-specific method bodies include Spawn (`0x31FF0`), Precache (`0x320E0`), both leap checks (`0x32170`, `0x32380`), PrescheduleThink (`0x325F0`), HandleAnimEvent (`0x32730`), RunTask (`0x32770`), GetSchedule (`0x32870`), and schedule dispatch (`0x32990`). None of these method bodies directly reads or writes `this + 0x114`.
+
+The Fast Zombie Think callback at RVA `0xA0B0` does resolve and clear `this + 0x100` (`m_hEnemy`) through the EHANDLE helpers, but it does not assign `m_hTargetEnt`. This is consistent with the earlier separation of the active enemy handle, the candidate latch at `+0x2D8`, and the landing-task target handle at `+0x114`.
+
+The Fast Zombie vtable at VA `0x100C078C` also contains many inherited/base-method entries (including entries pointing into low-RVA shared code), so absence of a write in the class-specific methods does not prove the member is never assigned. It instead narrows the likely producer to an inherited base-class method or a shared engine/gameplay helper invoked outside the class-specific method bodies.
+
+No assignment source is claimed in this section. The next pass should map the inherited vtable slots to their base implementations and cross-reference those implementations' EHANDLE writes, especially any base monster target/schedule setup path that can execute on a Fast Zombie instance.
