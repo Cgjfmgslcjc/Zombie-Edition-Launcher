@@ -114,17 +114,11 @@ The class vtable confirms the following virtual methods:
 
 | Method | RVA | Recovered behavior |
 |---|---:|---|
-| `HandleAnimEvent` | `0x00031D30` | Handles animation-event IDs 1, 2, and 3; forwards unrecognized events to the base animation-event handler at `0x0005AB50`. |
+| `HandleAnimEvent` | `0x00031D30` | Handles left/right slash events 1 and 2, and jump-launch event 3; forwards unrecognized events to the base animation-event handler at `0x0005AB50`. |
 | `StartTask` | `0x00032730` | Handles task IDs `0x25` and `0x5e`; forwards other tasks to the base StartTask at `0x000853F0`. |
 | `RunTask` | `0x00032770` | Recognizes task IDs `0x26` and `0x5e`; the custom path uses a separate vector at `this + 0x25c` for facing/animation transitions; the launch velocity is `m_vecJumpVelocity` at `this + 0x2d4`. |
 
-`StartTask`'s task-ID-3 branch sets `MOVETYPE_FLY`, clears `FL_ONGROUND`,
-copies the calculated launch vector at `this + 0x2d4` into `pev->velocity`, and
-sets the next-jump time. Its other two special task branches still need their
-full state transitions mapped. The `RunTask` and `HandleAnimEvent` handlers
-fall back to their corresponding base methods for unrecognized values. The
-custom task ID `0x5e` appears in the `FZombieJumpAttack` schedule; its symbolic
-name is not present in the recovered string table.
+`HandleAnimEvent` event 3 sets `pev->movetype` to 6 (`MOVETYPE_TOSS`), clears `FL_ONGROUND`, copies the calculated launch vector at `this + 0x2d4` into `pev->velocity`, and sets `m_flNextJump` to global time + 3.0 seconds. Events 1 and 2 are the left/right slash attack events; both invoke the melee trace/attack helper with a 70.0 damage parameter. The `StartTask` and `RunTask` handlers fall back to their corresponding base methods for unrecognized task IDs. The custom task ID `0x5e` appears in the `FZombieJumpAttack` schedule; its symbolic name is not present in the recovered string table.
 
 A further custom routine begins at RVA `0x000325F0`. It first calls a base
 monster routine and then updates fast-zombie-specific state, including a
@@ -3194,3 +3188,14 @@ The Fast Zombie GetSchedule override at RVA 0x32870 has a narrow custom path bef
 5. If the frustration branch is not taken, condition bit 0x800 requests schedule type 0x16; otherwise the method falls back to the base GetSchedule.
 
 The `MOVETYPE_TOSS`/`FL_ONGROUND` transition is explicit in the code; the condition masks and schedule-type results are direct from the branch logic. This provides the exact frustration threshold and explains how the jump attack/landing schedules are selected separately.
+
+
+## 100. Animation event 3 launches with MOVETYPE_TOSS; events 1 and 2 are melee slashes
+
+The corrected HandleAnimEvent method at RVA 0x31D30 has three class-specific event branches:
+
+- Event 1 logs/labels `Slash left!` and invokes the melee trace/attack helper with range 70.0.
+- Event 2 logs/labels `Slash right!` and invokes the same melee trace/attack helper with range 70.0.
+- Event 3 is the leap-launch event. It sets `pev->movetype` (offset +0x108) to 6 (`MOVETYPE_TOSS`), clears `FL_ONGROUND` (bit 0x200 in `pev->flags`), copies `m_vecJumpVelocity` (+0x2D4) into `pev->velocity`, and sets `m_flNextJump` (+0x2D0) to global time + 3.0 seconds.
+
+This closes the state transition seen in GetSchedule: after event 3, the monster is in MOVETYPE_TOSS with FL_ONGROUND cleared. While airborne, GetSchedule can request FZombieJumpAttack (type 0x2E); once the same entity is observed with FL_ONGROUND set, it changes movetype back to MOVETYPE_STEP and requests FZombieJumpLand (type 0x30).
