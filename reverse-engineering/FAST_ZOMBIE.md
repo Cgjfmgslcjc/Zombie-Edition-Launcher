@@ -3037,3 +3037,17 @@ The Fast Zombie vtable at VA 0x100C078C has function RVA 0x18CA0 at byte slot +0
 This establishes that the Fast Zombie's +0xCC virtual method is a targetname resolver. It does not itself assign m_hTargetEnt.
 
 The separate candidate setter at RVA 0x71B20 calls the receiver's own virtual slot +0xCC and stores the returned entity in +0x114. The shared use of slot +0xCC makes the two routines conceptually related, but the candidate setter's vtable owner is not the Fast Zombie vtable and no direct call from Fast Zombie to RVA 0x71B20 has been found. The relationship is therefore a lead, not proof that the Fast Zombie uses that setter.
+
+
+## 86. The 0x71BF0-0x71CA0 target-navigation routine family
+
+Further disassembly around the +0x114 setter reveals a coherent neighboring routine family:
+
+- RVA 0x71BF0 clears a small state field at +0x1C, calls the receiver's virtual +0xCC resolver, and stores the returned entity in the EHANDLE at +0x114.
+- It resolves that handle through helper 0x187F0. If invalid, it calls the receiver's virtual +0x154 fallback.
+- If valid, it installs callback RVA 0x71CA0 at object offset +0xD8, computes a point using the target's bounds and the receiver's origin/bounds, and calls shared vector/trace helpers.
+- RVA 0x71CA0 resolves +0x114 again, checks target state, and proceeds through the target-directed movement/interaction path; if the handle is invalid it again invokes virtual slot +0x154.
+
+This shows that the +0x114 handle in this routine family is not an arbitrary saved reference: it is the target entity for a target-directed movement/interaction callback. The setter at RVA 0x71B20 also derives its target through virtual slot +0xCC and computes a bounds-relative destination.
+
+However, the method family is still not proven to be part of Fast Zombie's call chain. Fast Zombie's own +0xCC implementation is a targetname resolver, which is compatible with the interface used here, but interface compatibility alone does not prove that Fast Zombie invokes these routines. The assignment source for the Fast Zombie instance therefore remains open.
