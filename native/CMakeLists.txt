@@ -108,6 +108,11 @@ zombie_replace_sdk_text(
     "LINK_ENTITY_TO_CLASS( player, CBasePlayer )"
     "// player is registered by native/server/zombie_player.cpp"
 )
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "gmsgStatusValue = REG_USER_MSG( \"StatusValue\", 3 );"
+    "gmsgStatusValue = REG_USER_MSG( \"StatusValue\", 3 );\n\tgmsgZombieExp = REG_USER_MSG( \"Exp\", -1 );"
+)
 
 # These are recovered Zombie Edition server entities, compiled into the
 # ARM64 server DLL rather than merely shipped as data files.
