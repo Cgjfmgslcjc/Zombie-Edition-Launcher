@@ -3284,3 +3284,17 @@ This code is not part of Fast Zombie:
 - The virtual method at Fast Zombie's own slot `+0xCC` resolves to RVA `0x18CA0`, a targetname lookup helper. That lookup capability alone does not establish that Fast Zombie calls the unrelated `0x71B20` setter.
 
 The setter is therefore another valid `+0x114` writer for a different entity class, not proof of the Fast Zombie producer. The useful distinction is that Fast Zombie inherits a targetname lookup virtual at `+0xCC`, but the method that copies its result into `m_hTargetEnt` has not yet been found in the Fast Zombie call chain.
+
+
+## 107. Base RunTask has a second independent consumer of m_hTargetEnt
+
+The base RunTask dispatcher at RVA `0x84D50` contains another explicit `m_hTargetEnt` read, separate from JumpLand StartTask task `0x49`:
+
+- At RVA `0x84DA2`, it compares the active task ID with `0x41`.
+- For task `0x41`, it resolves the handle at `this + 0x114`.
+- For the alternate branch, it resolves `this + 0x100` (`m_hEnemy`).
+- Both paths then calculate a distance from the selected entity to the monster and use that distance in the task's completion/range logic.
+
+This is a second base task path that deliberately distinguishes a target entity from the current enemy. It reinforces that `m_hTargetEnt` is a general-purpose movement/task target inherited by Fast Zombie, not a synonym for the active combat enemy.
+
+The branch is read-only with respect to the handle. It does not reveal who assigns it. The producer search must therefore include the setup paths for base task `0x41` as well as the setup path for JumpLand task `0x49`; both may share an earlier target-acquisition helper.
