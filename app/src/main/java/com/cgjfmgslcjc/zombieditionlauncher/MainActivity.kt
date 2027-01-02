@@ -290,12 +290,25 @@ class MainActivity : AppCompatActivity() {
         status.text = message
     }
 
-    private fun isEngineInstalled(): Boolean = try {
-        packageManager.getPackageInfo(ENGINE_PACKAGE, 0)
-        true
-    } catch (_: PackageManager.NameNotFoundException) {
-        false
+    /**
+     * Prefer the regular Xash3D package, but accept the separately installed
+     * .test build as well. Package visibility is declared in AndroidManifest.
+     */
+    private fun installedEnginePackage(): String? {
+        val candidates = listOf(TEST_ENGINE_PACKAGE, ENGINE_PACKAGE)
+        return candidates.firstOrNull { packageName ->
+            try {
+                packageManager.getPackageInfo(packageName, 0)
+                true
+            } catch (_: PackageManager.NameNotFoundException) {
+                false
+            } catch (_: Exception) {
+                false
+            }
+        }
     }
+
+    private fun isEngineInstalled(): Boolean = installedEnginePackage() != null
 
     private fun findGameCodeLibraryDir(): File? {
         // Game-code .so files are packaged in this launcher APK. Xash3D
@@ -320,8 +333,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun launchEngineOnly() {
+        val enginePackage = installedEnginePackage() ?: run {
+            showEngineMissing()
+            return
+        }
         try {
-            startActivity(Intent().setClassName(ENGINE_PACKAGE, ENGINE_ACTIVITY).apply {
+            startActivity(Intent().setClassName(enginePackage, ENGINE_ACTIVITY).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra("gamedir", "valve")
                 putExtra("basedir", validRoot?.absolutePath ?: DEFAULT_DATA_PATH)
@@ -350,6 +367,10 @@ class MainActivity : AppCompatActivity() {
         }
         // Xash3D's exported XashActivity accepts these extras. The engine app
         // and this launcher remain separate installed packages.
+        val enginePackage = installedEnginePackage() ?: run {
+            showEngineMissing()
+            return
+        }
         try {
             val serverLibrary = File(libs, "libhl_android_arm64.so")
             val clientLibrary = File(libs, "libclient_android_arm64.so")
@@ -359,7 +380,7 @@ class MainActivity : AppCompatActivity() {
                 "-clientlib", clientLibrary.absolutePath,
                 "-console", "-log"
             ).joinToString(" ")
-            startActivity(Intent().setClassName(ENGINE_PACKAGE, ENGINE_ACTIVITY).apply {
+            startActivity(Intent().setClassName(enginePackage, ENGINE_ACTIVITY).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 putExtra("gamedir", mod.name)
                 putExtra("basedir", root.absolutePath)
@@ -428,6 +449,7 @@ class MainActivity : AppCompatActivity() {
         private const val DEFAULT_DATA_PATH = "/storage/emulated/0/xash"
         private const val REQUEST_STORAGE = 4102
         private const val ENGINE_PACKAGE = "su.xash.engine"
+        private const val TEST_ENGINE_PACKAGE = "su.xash.engine.test"
         private const val ENGINE_ACTIVITY = "su.xash.engine.XashActivity"
         private const val ENGINE_URL = "https://github.com/FWGS/xash3d-fwgs/releases"
     }
