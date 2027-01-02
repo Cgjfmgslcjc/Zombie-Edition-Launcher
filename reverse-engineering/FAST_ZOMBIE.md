@@ -2003,59 +2003,26 @@ The mode selection is:
 The previous sentence identifying value 4 as ACT_FLY is withdrawn.
 
 
-## 59. Identify +0x254 as m_afCapability and decode JumpLand capability tasks
+## 59. Correct distinction between m_afMemory and m_afCapability
 
-The member at `this+0x254` is the inherited
-`CBaseMonster::m_afCapability` bitmask, not a separate custom route
-flag field.
+The earlier attribution of `this+0x254` to `m_afCapability` was incorrect. The save/restore descriptor identifies this member as **`CBaseMonster::m_afMemory`**.
 
-Evidence:
-- Fast Zombie Spawn initializes it to raw `0x2340`.
-- In the portable HLSDK capability definitions,
-  `0x2340 = bits_CAP_MELEE_ATTACK1 (0x2000) |
-  bits_CAP_DOORS_GROUP (0x340)`.
-- The original code uses the member in the same bit-test/OR/AND
-  patterns as the SDK capability mask.
+The two bitmasks are separate:
 
-### JumpLand tasks 0x59 and 0x5a
+- `m_afMemory` is at `this+0x254`. Fast Zombie range-attack checks read this field and test bit `0x80000000`.
+- `m_afCapability` is at `this+0x278`. Fast Zombie Spawn initializes this separate field to `0x2340`.
+- Helper `0x574F0` clears bit `0x20` from `m_afCapability` at `+0x278`; that operation is unrelated to JumpLand's temporary memory bits.
 
-The base StartTask handlers:
-- `0x59`: OR integer-converted `flData` into `m_afCapability`.
-- `0x5a`: clear integer-converted `flData` bits from
-  `m_afCapability`.
+### Tasks 0x59 and 0x5A
 
-Their uses in `FZombieJumpLand` now decode as:
+The original StartTask handlers write `this+0x254`:
 
-| Task | Data | Capability effect |
-|---|---:|---|
-| `0x59` | `-2147483648.0` | Set high bit `0x80000000` |
-| `0x5a` | `-2147483648.0` | Clear high bit `0x80000000` |
-| `0x59` | `2.0` | Set `bits_CAP_JUMP` (`0x2`) |
+- Task `0x59`: OR integer-converted task data into `m_afMemory`.
+- Task `0x5A`: clear integer-converted task-data bits from `m_afMemory`.
 
-The stock SDK names `bits_CAP_JUMP = 1<<1` and
-`bits_CAP_CLIMB = 1<<5`.
+In `FZombieJumpLand`, the high bit is set before the far-cover/movement sequence and cleared after the movement-activity task. Both range-attack checks test `m_afMemory & 0x80000000` when the enemy is farther than 128 units. The bit therefore enables the long-range trajectory check.
 
-### Meaning of the custom high capability bit
-
-Both Fast Zombie range-attack checks test `m_afCapability & 0x80000000`
-when the enemy distance exceeds 128 units. If the bit is clear, the
-range attack is rejected; if set, the range check proceeds to the
-enemy/trajectory trace validation.
-
-Thus the high bit is a custom long-range attack permission used by
-Fast Zombie. Its original symbolic name is unknown; keep it as a
-version-specific capability bit rather than inventing a C++ identifier.
-
-### Route cleanup capability change
-
-Helper `0x574F0` clears bit `0x20` from `m_afCapability`, which is
-the stock `bits_CAP_CLIMB`. It also clears route state and sets
-`this+0x238 = 1` (`ACT_IDLE`).
-
-This replaces the earlier generic description of `+0x254` as
-unidentified custom flags: it is the monster's capability mask, with
-one additional Zombie Edition high bit.
-
+The separate task `(0x59, 2)` sets bit `0x2` in `m_afMemory`; its symbolic meaning has not been established. It must not be named `bits_CAP_JUMP` without further evidence.
 
 ## 60. Reconstructed FZombieJumpLand schedule, task by task
 
@@ -2067,12 +2034,12 @@ schedule has the following evidence-backed behavior:
 |---:|---|---|
 | 1 | `0x3d, 45` | Set failure schedule type 45 |
 | 2 | `0x3b, 1` | Set `m_IdealActivity = ACT_IDLE` |
-| 3 | `0x59, -2147483648` | Enable custom `m_afCapability` bit `0x80000000` (permits range attack checks beyond 128 units) |
-| 4 | `0x49, 0` | Require current target within 1.0 unit; copy target origin and initialize mode-1 linked-goal route |
+| 3 | `0x59, -2147483648` | Set `m_afMemory` bit `0x80000000` (permits range attack checks beyond 128 units) |
+| 4 | `0x49, 0` | Enemy-relative far-cover/navigation search using `m_hEnemy`; not a `m_hTargetEnt` arrival check |
 | 5 | `0x13, 0` | Select `ACT_WALK` or `ACT_RUN` based on whether the model has an ACT_RUN sequence |
 | 6 | `0x5a, -2147483648` | Disable the custom high capability bit |
 | 7 | `0x5b, 0` | Wait until the custom route operation ends, then clear route state |
-| 8 | `0x59, 2` | Add `bits_CAP_JUMP` to `m_afCapability` |
+| 8 | `0x59, 2` | Set `m_afMemory` bit `0x2` (symbolic meaning unresolved) |
 | 9 | `0x1f, 0` | Face the stored target vector; select left/right turn activity when yaw error reaches 45 degrees |
 | 10 | `0x3d, 22` | Set failure schedule type 22 for the subsequent state |
 
@@ -2766,8 +2733,8 @@ The relevant base StartTask table entries are:
 | `0x49` | `0x856DC` | Enemy-relative far-cover/navigation search; uses enemy handle, graph/position queries and the movement validator |
 | `0x13` | `0x86012` | Select custom movement activity mode: sets `this+0x238=4` when ACT_RUN is available, otherwise 3 (ACT_WALK) |
 | `0x5B` | `0x86207` | Check custom route-queue state; paired with RunTask `0x8509D` to wait for route completion |
-| `0x59` | `0x8547A` | OR task data into `m_afCapability` |
-| `0x5A` | `0x8549F` | Clear task-data bits from `m_afCapability` |
+| `0x59` | `0x8547A` | OR task data into `m_afMemory` |
+| `0x5A` | `0x8549F` | Clear task-data bits from `m_afMemory` |
 | `0x3C` | `0x855C6` | Resolve and install a schedule by numeric schedule type |
 | `0x3D` | `0x864D5` | Set the task-failure schedule override in `this+0x294` |
 | `0x3F` | `0x85588` | Set `m_IdealActivity` from task data |
@@ -3315,20 +3282,21 @@ The distinction is important for the port:
 This gives a concrete candidate input for the still-missing setter (the monster's `pev->target` field), but the Fast Zombie callsite that copies the resolved entity into `m_hTargetEnt` remains unlocated.
 
 
-## 109. JumpLand task 0x49 has no null guard for m_hTargetEnt
+## 109. Corrected target-handle null-guard path: generic task 0x07
 
-The EHANDLE resolver at RVA `0x18840` first calls the validity helper at `0x187B0`. If the edict/serial pair is invalid or empty, `0x187B0` returns zero and `0x18840` returns a null pointer.
+The earlier attribution of this null-dereference to JumpLand task `0x49` was incorrect. Fast Zombie task `0x49` is the enemy-relative far-cover/navigation operation described in section 74 and uses `m_hEnemy`.
 
-JumpLand StartTask task `0x49` at RVA `0x85A14` calls `0x18840` for `this + 0x114` at VA `0x10085A22`, then immediately dereferences the result at VA `0x10085A27` with `mov eax, [eax + 0x4]`. There is no intervening null test and no failure branch for an invalid handle.
+The actual unsafe path is the generic base StartTask task `0x07`:
 
-This is a hard precondition, not merely a preferred state: task `0x49` requires `m_hTargetEnt` to be valid when it starts, otherwise this path dereferences null. That sharply constrains the missing producer search. A correct port must not blindly copy this unsafe sequence; it should either reproduce the original guaranteed setup or explicitly fail/skip the task when the target handle is invalid, while preserving the valid-target movement behavior.
+- EHANDLE resolver RVA `0x18840` returns null when the edict/serial pair is invalid.
+- Generic StartTask task `0x07` resolves `this+0x114` (`m_hTargetEnt`) and dereferences the returned pointer without a null check.
+- No Fast Zombie custom schedule contains task `0x07`.
 
-The original binary still does not reveal the Fast Zombie-specific assignment source. The evidence now indicates that if the supplied JumpLand schedule is reached with an empty `m_hTargetEnt`, the original code itself has a crash path.
+**Disposition:** keep this as a post-port compatibility test only. Do not add a speculative setter or alter the recovered Fast Zombie schedules. After the full native port, test whether any real Fast Zombie runtime path can invoke generic task `0x07` with an invalid `m_hTargetEnt`. Only address it if that condition is reproduced.
 
+## 110. Fast Zombie schedules do not contain a target-handle setup task
 
-## 110. None of the ten Fast Zombie custom schedules contains a target-handle setup task
-
-All ten schedule task arrays were decoded directly from the data section and cross-checked against the base StartTask branches:
+All ten custom schedule task arrays were decoded directly from the data section:
 
 | Schedule | Task IDs in execution order |
 |---|---|
@@ -3343,10 +3311,9 @@ All ten schedule task arrays were decoded directly from the data section and cro
 | FZombieJumpAttack | 3D, 5E |
 | FZombieJumpLand | 3D, 3B, 59, 49, 13, 5A, 5B, 59, 1F, 3D |
 
-The base StartTask branches for the task IDs used by these schedules were checked for writes to this + 0x114; none assigns the EHANDLE. Task 0x49 is the only task in these ten custom schedules that directly consumes m_hTargetEnt. The other target-handle consumers found so far are generic base movement/task paths, not target setup performed by these schedule arrays.
+Task `0x49` is the enemy-relative far-cover operation and uses `m_hEnemy`; it does not consume `m_hTargetEnt`. None of the tasks in these ten schedules assigns `m_hTargetEnt`.
 
-This closes the custom-schedule side of the search: no preceding task in FZombieJump, FZombieJumpAttack, FZombieJumpLand, or the other seven Fast Zombie schedules populates m_hTargetEnt. The handle must be valid before the Fast Zombie enters the custom schedule sequence, or be supplied by an external callback. The original setter remains unresolved.
-
+The generic task `0x07` null-handle dereference is outside these schedule arrays. Its post-port test disposition is recorded in section 111.
 
 ## 111. Deferred compatibility check: generic target-handle task 0x07 validity
 
@@ -3806,3 +3773,23 @@ The task jump table has been checked again against the actual task ID in the sch
 - None of the ten recovered Fast Zombie custom schedules contains task ID `0x07`.
 
 Therefore the earlier JumpLand-specific null-handle diagnosis was a task-table indexing error and is withdrawn. The user-requested post-port check remains recorded, but its correct scope is whether Fast Zombie can enter the generic task-0x07 path with an invalid `m_hTargetEnt`. Do not spend current implementation time fixing or synthesizing that handle. Complete the Fast Zombie port first, then run the targeted test only if the runtime can reach task 0x07.
+
+
+## 132. Native Fast Zombie port: compileable implementation pass
+
+The native server implementation is in `native/server/fast_zombie.cpp` and is registered in the Android server CMake target.
+
+The port currently includes:
+- original model and claw/launch sound precache set;
+- Spawn configuration, including the original initial `MOVETYPE_NONE` value;
+- custom schedule/type selection and sound-aware schedule selection;
+- custom activity, schedule, fail-schedule, movement-activity, memory-bit and route-wait task remapping;
+- local five-candidate cover probing, graph cover, far-cover and best-sound cover handlers;
+- jump trajectory checks, leap animation task, melee damage, punch-angle and lateral knockback;
+- skill-3 render fade and the `*Using...` sentence transition.
+
+The original task IDs are explicitly remapped to local IDs above `LAST_COMMON_TASK`; do not assume the portable SDK task enum matches the original DLL after the common task range.
+
+The Android native compile workflow has passed on several preceding revisions. The current revision still requires its own compile result and, after compilation, in-game runtime validation. This is not an APK build and does not establish gameplay parity.
+
+The generic task `0x07` invalid-`m_hTargetEnt` issue remains deferred as requested. No speculative target assignment has been added.
