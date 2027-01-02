@@ -11,9 +11,10 @@
 namespace
 {
 /*
- * The original DLL inserts two yaw-adjustment tasks before its common
- * remember/forget/wait tasks. Translate those raw task IDs to the portable
- * SDK's enum values; the original 0x5E leap task is also assigned a local ID.
+ * The original DLL adds five custom tasks after shared task 0x56:
+ * yaw +/- adjustment, capability set/clear, and route-queue wait.
+ * Remap them above LAST_COMMON_TASK; the original 0x5E leap task is
+ * assigned the next local ID.
  */
 enum FastZombieTasks
 {
@@ -73,8 +74,8 @@ Task_t tlFZombieTakeCoverFromEnemy2[] =
     { TASK_PLAY_SEQUENCE, 22.0f },
     { TASK_EAT, 384.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
-    { TASK_REMEMBER, 2.0f },
+    { TASK_FZ_WAIT_ROUTE, 0.0f },
+    { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy2[] =
@@ -88,8 +89,8 @@ Task_t tlFZombieTakeCoverFromBestSound[] =
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_FIND_LATERAL_COVER_FROM_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
-    { TASK_REMEMBER, 2.0f },
+    { TASK_FZ_WAIT_ROUTE, 0.0f },
+    { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FZ_TURN_YAW_ADD, 179.0f },
 };
 Schedule_t slFZombieTakeCoverFromBestSound[] =
@@ -113,7 +114,7 @@ Task_t tlFZombieHunt[] =
 {
     { TASK_GET_PATH_TO_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
+    { TASK_FZ_WAIT_ROUTE, 0.0f },
 };
 Schedule_t slFZombieHunt[] =
 {
@@ -149,8 +150,8 @@ Task_t tlFZombieJumpLand[] =
     { TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
     { TASK_FZ_CLEAR_CAPABILITY, -2147483648.0f },
-    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
-    { TASK_REMEMBER, 2.0f },
+    { TASK_FZ_WAIT_ROUTE, 0.0f },
+    { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
     { TASK_PLAY_SEQUENCE, 22.0f },
 };
@@ -251,7 +252,7 @@ void CFastZombie::Spawn()
     UTIL_SetSize(pev, Vector(-16, -16, 0), Vector(16, 16, 72));
 
     pev->solid = SOLID_SLIDEBOX;
-    pev->movetype = MOVETYPE_STEP;
+    pev->movetype = MOVETYPE_NONE;
     pev->deadflag = DEAD_NO;
     pev->health = 60.0f;
     pev->friction = 1.0f;
@@ -480,7 +481,13 @@ void CFastZombie::StartTask(Task_t *pTask)
         TaskComplete();
         return;
     case TASK_FZ_WAIT_ROUTE:
-        if (MovementIsComplete())
+    {
+        const bool bRouteActive =
+            m_movementGoal != MOVEGOAL_NONE &&
+            m_iRouteIndex >= 0 &&
+            m_iRouteIndex < ROUTE_SIZE &&
+            m_Route[m_iRouteIndex].vecLocation.x != 0.0f;
+        if (!bRouteActive)
         {
             if (HasConditions(bits_COND_TASK_FAILED))
                 TaskFail();
@@ -488,6 +495,7 @@ void CFastZombie::StartTask(Task_t *pTask)
                 TaskComplete();
         }
         return;
+    }
     case TASK_FZ_JUMP:
         return;
     case TASK_MELEE_ATTACK2:
