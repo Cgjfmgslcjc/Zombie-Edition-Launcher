@@ -193,9 +193,9 @@ public:
 
     static TYPEDESCRIPTION m_SaveData[];
 
-    float m_flDiviation;
     float m_flNextJump;
     Vector m_vecJumpVelocity;
+    float m_flDiviation;
     int m_iTargetRanderamt;
     int m_iFrustration;
 
@@ -251,7 +251,7 @@ void CFastZombie::Spawn()
     UTIL_SetSize(pev, Vector(-16, -16, 0), Vector(16, 16, 72));
 
     pev->solid = SOLID_SLIDEBOX;
-    pev->movetype = MOVETYPE_NONE;
+    pev->movetype = MOVETYPE_STEP;
     pev->deadflag = DEAD_NO;
     pev->health = 60.0f;
     pev->friction = 1.0f;
@@ -409,7 +409,8 @@ Schedule_t *CFastZombie::GetScheduleOfType(int Type)
 
 Schedule_t *CFastZombie::GetSchedule()
 {
-    if (m_MonsterState == MONSTERSTATE_ALERT)
+    if (m_MonsterState == MONSTERSTATE_IDLE ||
+        m_MonsterState == MONSTERSTATE_ALERT)
     {
         if (HasConditions(bits_COND_HEAR_SOUND))
         {
@@ -465,11 +466,11 @@ void CFastZombie::StartTask(Task_t *pTask)
     {
     case TASK_FZ_TURN_YAW_ADD:
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y + pTask->flData);
-        TaskComplete();
+        SetTurnActivity();
         return;
     case TASK_FZ_TURN_YAW_SUB:
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y - pTask->flData);
-        TaskComplete();
+        SetTurnActivity();
         return;
     case TASK_FZ_JUMP:
         return;
@@ -486,15 +487,12 @@ void CFastZombie::StartTask(Task_t *pTask)
 
 void CFastZombie::RunTask(Task_t *pTask)
 {
-    if (pTask->iTask == TASK_FZ_WAIT_ROUTE)
+    if (pTask->iTask == TASK_FZ_TURN_YAW_ADD ||
+        pTask->iTask == TASK_FZ_TURN_YAW_SUB)
     {
-        if (MovementIsComplete())
-        {
-            if (HasConditions(bits_COND_TASK_FAILED))
-                TaskFail();
-            else
-                TaskComplete();
-        }
+        ChangeYaw((int)pev->yaw_speed);
+        if (FacingIdeal())
+            TaskComplete();
         return;
     }
 
@@ -529,7 +527,7 @@ void CFastZombie::PrescheduleThink()
     int iTarget = 255;
     if (CVAR_GET_FLOAT("skill") == 3.0f &&
         m_hEnemy.Get() != NULL &&
-        m_hEnemy->pev->view_ofs.x == 0.0f &&
+        m_hEnemy->pev->deadflag == DEAD_NO &&
         m_Activity != ACT_RUN &&
         (pev->flags & FL_ONGROUND))
     {
@@ -542,11 +540,11 @@ void CFastZombie::PrescheduleThink()
         if (pev->renderamt >= 255.0f && iTarget < 255)
             SENTENCEG_PlayRndSz(ENT(pev), "*Using...", 0.8f, 0.2f, 0, 100);
 
-        pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 50.0f);
+        pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 10.0f);
     }
     else if (pev->renderamt < (float)iTarget)
     {
-        pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 50.0f);
+        pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 10.0f);
     }
 
     pev->renderfx = (pev->renderamt >= 255.0f) ? 0 : 2;
