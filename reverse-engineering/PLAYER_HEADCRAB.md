@@ -13,7 +13,7 @@ The original player think routine checks the player's spawnflags for bit 32 and 
 - Player save field SpawnedAsHeadcrab: object offset 0x820.
 - Player save field IsHeadCrabNow: object offset 0x10.
 
-StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING and normal gravity (1.0), calls GiveNamedItem("item_crabsuit"), then sets pev->maxspeed (entvars +0x1BC) to 0 and writes IsHeadCrabNow and SpawnedAsHeadcrab. The state flags are written after the pickup, not before it. item_crabsuit chooses weapon_claws versus weapon_hclaws from the player's IsHeadCrabNow value at touch time. Because StartAsHeadcrab writes that value only after GiveNamedItem returns. GiveNamedItem dispatches the item touch synchronously, so the original initial pickup selects weapon_claws; weapon_hclaws is selected only when the state is already set before a later crab-suit pickup.
+StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING and normal gravity (1.0), calls GiveNamedItem("item_crabsuit"), then sets pev->maxspeed (entvars +0x1BC) to 0 and writes IsHeadCrabNow and SpawnedAsHeadcrab. The state flags are written after the pickup, not before it. item_crabsuit chooses weapon_claws versus weapon_hclaws from the player's IsHeadCrabNow value at touch time. GiveNamedItem dispatches the item touch synchronously, so the original ordering selects weapon_claws even though this is the "Headcrab from start" spawnflag. This is internally inconsistent with the intended headcrab presentation. The Android port deliberately writes IsHeadCrabNow before GiveNamedItem for this map-start path, so the pickup grants weapon_hclaws and its standalone headcrab viewmodel (models/v_hclaws.mdl). This is an intentional correction to the original ordering, not byte-for-byte reproduction.
 
 The spawn point's flags must therefore be carried into the player entity. The stock portable SDK GetPlayerSpawnSpot copies origin and angles but does not copy spawnflags; the Android patch now copies the selected spawn point's spawnflags as well.
 
@@ -41,7 +41,7 @@ server/zombie_player.cpp now provides:
 
 - item_crabsuit with the recovered headcrab model and pickup behavior;
 - weapon_claws and weapon_hclaws registrations and viewmodels;
-- map-driven headcrab-start handling from info_player_start spawnflag 32, including the original zero-maxspeed immobilization and post-pickup state writes;
+- map-driven headcrab-start handling from info_player_start spawnflag 32; the port sets the state before item pickup so it receives weapon_hclaws, then applies the original zero-maxspeed immobilization;
 - player initialization and Think hooks in the single-player game rules,
   with crab-only behavior gated so ordinary Half-Life player spawns retain
   their native spawn stats;
