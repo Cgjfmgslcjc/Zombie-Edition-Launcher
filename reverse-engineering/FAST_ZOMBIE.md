@@ -3762,3 +3762,51 @@ The Fast Zombie private-data factory/constructor path at RVA `0x31C5F` allocates
 Fast Zombie Spawn at RVA `0x31FF0` was rechecked through its complete body. It calls Precache, configures the hull and movement/health state, initializes several custom fields, and finally invokes virtual slot `+0x124` (the inherited lifecycle/state routine at RVA `0x59C80`). That routine clears `m_hEnemy` at `+0x100`, resets monster state, and schedules its own think callback; it does not set `m_hTargetEnt`.
 
 Thus neither object construction, Fast Zombie Spawn, nor the lifecycle routine called at the end of Spawn explains the non-null target handle required by JumpLand task `0x49`. The original null-handle risk remains recorded for post-port runtime validation only; no fix is being applied during the port.
+
+
+## 130. Corrected Fast Zombie schedule-type dispatch and recovered full schedule records
+
+The Fast Zombie `GetScheduleOfType` override at RVA `0x32990` uses a byte lookup table at VA `0x10032A58`. The table values are switch-case IDs, **not** a base-fallback marker when the value is 8. Case 8 returns `FZombieJumpAttack`; only case 0 delegates to base `GetScheduleOfType`.
+
+Recovered dispatch:
+- Case 0: base `GetScheduleOfType`.
+- Case 1: `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2`, selected by the health comparison at RVA `0x329B0`.
+- Case 2: `FZombieTakeCoverFromBestSound`.
+- Case 3: `FZombieExposed`.
+- Case 4: `FZombieFail` only while `m_MonsterState == 2`; otherwise base.
+- Case 5: `FZombieHide` only while `m_MonsterState == 2`; otherwise base.
+- Case 6: `FZombieHunt`.
+- Case 7: `FZombieJumpLand`.
+- Case 8: `FZombieJumpAttack`.
+
+The lookup maps schedule type values as follows (input type is the table index + 8):
+- Type 8 -> base; types 9-11 -> JumpAttack.
+- Type 12 -> dynamic TakeCoverFromEnemy/Enemy2.
+- Types 13-17 -> JumpAttack.
+- Type 18 -> TakeCoverFromBestSound.
+- Type 19 -> Exposed.
+- Types 20-22 -> JumpAttack.
+- Type 23 -> conditional Fail.
+- Types 24-40 -> JumpAttack.
+- Type 41 -> conditional Hide.
+- Types 42-44 -> JumpAttack.
+- Type 45 -> Hunt.
+- Types 46-47 -> conditional Fail.
+- Type 48 -> JumpLand.
+
+The ten schedule records were decoded directly from the original data section. Task IDs below are hexadecimal; each task is shown as `(task, flData)`. Interrupt and sound masks are the original raw values.
+
+| Schedule | Tasks | Interrupt mask | Sound mask |
+|---|---|---:|---:|
+| FZombieFail | `56/0, 3B/1, 02/2, 3C/12` | `0x28B00` | `0x24` |
+| FZombieExposed | `56/0, 24/0, 3D/46, 3C/18` | `0x800` | `0` |
+| FZombieTakeCoverFromEnemy | `56/0, 01/0.2, 3D/22, 47/0, 13/0, 5B/0, 59/2, 1F/0` | `0x30800` | `0x20` |
+| FZombieTakeCoverFromEnemy2 | `56/0, 01/0.2, 1F/0, 3D/22, 4B/384, 13/0, 5B/0, 59/2, 1F/0` | `0x32000` | `0x20` |
+| FZombieTakeCoverFromBestSound | `3D/46, 56/0, 46/0, 13/0, 5B/0, 59/2, 57/179` | `0x10000` | `0` |
+| FZombieHide | `56/0, 3B/1, 01/2, 3C/12` | `0x38314` | `0x20` |
+| FZombieHunt | `08/0, 13/0, 5B/0` | `0x30800` | `0x20` |
+| FZombieJump | `56/0, 3F/7, 3C/47` | `0` | `0` |
+| FZombieJumpAttack | `3D/48, 5E/0` | `0` | `0` |
+| FZombieJumpLand | `3D/45, 3B/1, 59/-2147483648, 49/0, 13/0, 5A/-2147483648, 5B/0, 59/2, 1F/0, 3D/22` | `0` | `0` |
+
+This corrects the earlier assumption that lookup value 8 meant base fallback. It also makes the ten schedule records reproducible in the native implementation without guessing their task data or interrupt masks.
