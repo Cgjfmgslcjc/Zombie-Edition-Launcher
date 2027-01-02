@@ -3640,3 +3640,15 @@ The entity-side cross-reference for the `+0x2C0` marker reaches the ordinary Zom
 In the Mass Resurrection scan at RVA `0x73400`, the call through vtable offset `+0x00` is the entity's first virtual method. The known Fast Zombie and ordinary Zombie vtables both place Spawn in this first slot. Thus the scan's operation is not a generic delete: for each candidate passing the virtual predicates and carrying a nonzero `+0x2C0` marker, it invokes that entity's Spawn implementation and then clears the marker.
 
 This is consistent with the server's Mass Resurrection label: the ability re-runs the candidate entity's Spawn path within the nearby scan. The exact eligibility predicates at vtable offsets `+0xA4` and `+0x88` remain to be symbolically mapped, so the port must preserve those gates rather than broadening the effect to every entity in range.
+
+
+## 124. Mass Resurrection eligibility predicates: dead ordinary Zombies, not Fast Zombies
+
+The two virtual predicates used by the Mass Resurrection entity scan are now identified from the actual entity vtables:
+
+- Vtable slot `+0x88` points to shared helper RVA `0x33F0`. It returns true when `pev->deadflag` at `pev + 0x170` is not 2. Because the Mass Resurrection scan requires this predicate to return zero, the candidate must have `deadflag == 2` (fully dead).
+- Vtable slot `+0xA4` differs by class. The ordinary Zombie vtable points to RVA `0xA82B0`, which returns 1. The Fast Zombie vtable points to RVA `0x30D0`, which returns 0.
+
+Combined with the nonzero `+0x2C0` marker and the subsequent Spawn virtual call, this means the recovered Mass Resurrection scan accepts ordinary Zombie entities that are fully dead and still carry the marker. The known Fast Zombie class is explicitly rejected by its `+0xA4` override.
+
+The recovered behavior is therefore narrower than "resurrect every zombie NPC": it targets the ordinary Zombie class path and does not include Fast Zombies through the same predicate. Other infected-human classes must be checked individually before deciding whether they participate.
