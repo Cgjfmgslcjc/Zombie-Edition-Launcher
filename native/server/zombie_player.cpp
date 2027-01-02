@@ -250,15 +250,14 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         !zombiePlayer->m_bSpawnedAsHeadcrab)
     {
         player->pev->flags |= FL_DUCKING;
-        player->pev->view_ofs = Vector(0, 0, 1);
 
-        player->GiveNamedItem("item_crabsuit");
-
-        // Original StartAsHeadcrab sets pev->gravity to zero during the
-        // initial conversion; it does not freeze maxspeed.
-        player->pev->gravity = 0.0f;
+        // Match StartAsHeadcrab at original DLL RVA 0x73B30 exactly:
+        // establish the headcrab state before giving item_crabsuit, because
+        // the pickup selects weapon_hclaws from m_bIsHeadCrabNow.
+        player->pev->gravity = 1.0f;
         zombiePlayer->m_bIsHeadCrabNow = TRUE;
         zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
+        player->GiveNamedItem("item_crabsuit");
     }
 }
 
