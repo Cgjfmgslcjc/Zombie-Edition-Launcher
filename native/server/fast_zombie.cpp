@@ -476,7 +476,7 @@ void CFastZombie::StartTask(Task_t *pTask)
         return;
     case TASK_MELEE_ATTACK2:
         if (!HasConditions(bits_COND_TASK_FAILED))
-            m_IdealActivity = ACT_MELEE_ATTACK2;
+            m_IdealActivity = ACT_RUN;
         (void)GetScheduleOfType(0x2E);
         return;
     default:
@@ -499,21 +499,23 @@ void CFastZombie::RunTask(Task_t *pTask)
     if (pTask->iTask == TASK_FZ_JUMP || pTask->iTask == TASK_RELOAD)
     {
         MakeIdealYaw(m_vecEnemyLKP);
-        ChangeYaw((int)pev->ideal_yaw);
+        ChangeYaw((int)pev->yaw_speed);
 
-        const bool bFlyDown = (pev->frame <= 1.0f);
-        const int iSequence = LookupSequence(bFlyDown ? "fly_down" : "fly_up");
-        if (iSequence >= 0)
+        const char *pszSequence =
+            (pev->velocity.z <= 0.0f) ? "fly_down" : "fly_up";
+        const int iSequence = LookupSequence(pszSequence);
+        if (iSequence >= 0 && pev->sequence != iSequence)
+        {
             pev->sequence = iSequence;
-        if (bFlyDown)
-            pev->frame = 0.0f;
+            ResetSequenceInfo();
+        }
 
-        ResetSequenceInfo();
-        pev->ideal_yaw = 360.0f;
+        StudioFrameAdvance();
+        DispatchAnimEvents();
 
         if ((pev->flags & FL_ONGROUND) &&
             !HasConditions(bits_COND_TASK_FAILED))
-            TaskComplete();
+            m_IdealActivity = ACT_RUN;
         return;
     }
 
@@ -541,12 +543,13 @@ void CFastZombie::PrescheduleThink()
             SENTENCEG_PlayRndSz(ENT(pev), "*Using...", 0.8f, 0.2f, 0, 100);
 
         pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 10.0f);
+        pev->renderfx = 2;
     }
     else if (pev->renderamt < (float)iTarget)
     {
         pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 10.0f);
+        if (pev->renderamt >= 255.0f)
+            pev->renderfx = 0;
     }
-
-    pev->renderfx = (pev->renderamt >= 255.0f) ? 0 : 2;
 }
 
