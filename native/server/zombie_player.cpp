@@ -282,10 +282,14 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     {
         player->pev->flags |= FL_DUCKING;
         player->pev->gravity = 1.0f;
-        player->GiveNamedItem("item_crabsuit");
-        player->pev->maxspeed = 0.0f;
+
+        // GiveNamedItem dispatches item_crabsuit::MyTouch synchronously.
+        // Set the headcrab state first so the pickup selects weapon_hclaws
+        // (v_hclaws.mdl), rather than the zombie-arm weapon_claws.
         zombiePlayer->m_bIsHeadCrabNow = TRUE;
         zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
+        player->GiveNamedItem("item_crabsuit");
+        player->pev->maxspeed = 0.0f;
     }
 
     // Original PlayerThink runs these player-wide systems regardless of
