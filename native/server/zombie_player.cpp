@@ -327,7 +327,7 @@ public:
 
         // The original item removes the previous weapon set before giving
         // claws. Its choice is made from IsHeadCrabNow at pickup time; the
-        // map-start routine writes that flag only after GiveNamedItem returns.
+        // map-start path sets that flag before granting this item.
         player->RemoveAllItems(TRUE);
         player->GiveNamedItem(
             zombiePlayer->m_bIsHeadCrabNow ? "weapon_hclaws" : "weapon_claws");
