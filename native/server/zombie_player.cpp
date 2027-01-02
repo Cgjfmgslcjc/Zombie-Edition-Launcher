@@ -345,10 +345,12 @@ public:
 
     BOOL Deploy() override
     {
-        if (m_pPlayer)
+        const BOOL deployed = DefaultDeploy(m_pszViewModel,
+                                            "models/p_crowbar.mdl",
+                                            1, "crowbar");
+        if (deployed && m_pPlayer)
             static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = TRUE;
-        return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
-                             1, "crowbar");
+        return deployed;
     }
 
     void Holster(int skiplocal = 0) override
