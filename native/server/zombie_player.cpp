@@ -39,20 +39,33 @@ bool IsHeadcrabWeapon(const char *classname)
          !strcmp(classname, "weapon_hclaws"));
 }
 
+float ZombieClassHealthCap(const CZombiePlayer *player)
+{
+    if (player->m_iZombieClass == 1)
+        return player->m_bCrHealthUp ? 45.0f : 40.0f;
+    if (player->m_iZombieClass == 2)
+        return 25.0f;
+    return 30.0f;
+}
+
+void UpdateZombieClassHealth(CZombiePlayer *player)
+{
+    const float healthCap = ZombieClassHealthCap(player);
+    player->pev->max_health = healthCap;
+    if (player->pev->health > healthCap)
+        player->pev->health = healthCap;
+}
+
 void ApplyCrabSuit(CZombiePlayer *player)
 {
-    float health = 30.0f;
+    float health = ZombieClassHealthCap(player);
     float maxSpeed = 80.0f;
     float viewHeight = 28.0f;
 
     if (player->m_iZombieClass == 1)
-    {
-        health = player->m_bCrHealthUp ? 45.0f : 40.0f;
         maxSpeed = 100.0f;
-    }
     else if (player->m_iZombieClass == 2)
     {
-        health = 25.0f;
         maxSpeed = 60.0f;
         viewHeight = 14.0f;
     }
@@ -199,6 +212,10 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         return;
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+
+    // Original CBasePlayer::PlayerThink (RVA 0x74510) enforces class health
+    // caps continuously, including the +5 health upgrade for class 1.
+    UpdateZombieClassHealth(zombiePlayer);
 
     // info_player_start spawnflag 32 is "Headcrab from start" in the
     // original FGD. The original gives the crab suit before setting
