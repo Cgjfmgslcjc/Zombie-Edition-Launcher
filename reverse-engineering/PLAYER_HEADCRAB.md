@@ -61,13 +61,14 @@ The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
 need to be recovered before wiring XP into gameplay.
 
-The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. weapon_hclaws installs the player's HClawsTouch callback after successful deployment. The Android touch-bite first pass filters same-class entities, applies the skill headcrab bite damage, and plays the original headbite sound; the original callback's additional movement and animation effects are still pending. The normal claw melee attack is also a first pass and does not yet match the original CClaws::ShootAgain trace and timing.
+The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. The normal claw melee attack is a first pass and does not yet match the original CClaws::ShootAgain trace and timing. The original CBasePlayer::HClawsTouch routine has been disassembled, but its callback installation point and full movement/state transition have not yet been ported; the earlier guessed contact-bite implementation was removed rather than left in place.
 
 ## 4. Remaining player work
 
 The current implementation is the first server-side pass. The following still require direct recovery and client integration:
 
 - exact original claw attack trace, damage, animation-event timing, and secondary-attack behavior;
+- original HClawsTouch callback installation, touch filtering, and player state transition;
 - original player class/state transitions and the full zombieclass rules;
 - baby-headcrab and barnacle-gun weapon behavior;
 - headcrab view/camera and any attached-model rendering;
