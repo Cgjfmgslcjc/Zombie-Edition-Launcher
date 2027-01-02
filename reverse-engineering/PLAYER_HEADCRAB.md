@@ -50,17 +50,17 @@ server/zombie_player.cpp now provides:
 - removal of the player's previous inventory when the crab suit is acquired;
 - a headcrab-state pickup gate so ordinary stock guns cannot be added while the crab suit/headcrab state is active;
 - the original class 0/1/2 health, max-speed, and view-height values;
-- one-time player-state initialization, so experience and upgrades are not
-  wiped by ordinary respawns;
+- the original per-life reset behavior: experience and all purchased upgrade
+  flags are cleared on each player spawn; transient headcrab/zombification
+  state is also reset;
 - continuous class health caps from PlayerThink RVA 0x74510: class 1 has
   40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
   30; current health is clamped when it exceeds the active cap;
 - CrRegeneration restores one health point every 10 seconds while below the
-  active cap.
-
-The two original AP timers have not been ported: their exact trigger
-conditions still need to be recovered. No speculative armor-decay behavior
-is retained.
+  active cap;
+- armor loses one point every 30 seconds, and while Frenzy is active loses
+  one additional point every 0.3 seconds. Both timers are restored in the
+  Android player Think path.
 
 The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
