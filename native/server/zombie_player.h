@@ -15,6 +15,7 @@ public:
 
     void SetZombieBloodColor(int color) { m_bloodColor = color; }
     void EXPORT HClawsTouch(CBaseEntity *other);
+    int Classify(void) override;
 
     int m_iDeadZombieBodyNum;
     BOOL m_bIsHeadCrabNow;
