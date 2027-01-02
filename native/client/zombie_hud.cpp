@@ -46,9 +46,8 @@ public:
         }
 
         const float remaining = m_flExpireTime - flTime;
-        const float alpha = remaining < 0.35f
-            ? 255.0f * (remaining / 0.35f) : 255.0f;
-        (void)alpha;
+        const float fade = remaining < 0.35f
+            ? remaining / 0.35f : 1.0f;
 
         char text[32];
         sprintf(text, "EXP +%d", m_iExperience);
@@ -63,11 +62,15 @@ public:
 
         if (m_hExpSprite)
         {
-            SPR_Set(m_hExpSprite, 255, 255, 255);
+            SPR_Set(m_hExpSprite,
+                    static_cast<int>(255.0f * fade),
+                    static_cast<int>(210.0f * fade),
+                    static_cast<int>(96.0f * fade));
             SPR_DrawAdditive(0, x, y, NULL);
         }
 
-        DrawSetTextColor(255.0f, 210.0f, 96.0f);
+        DrawSetTextColor(255.0f * fade, 210.0f * fade,
+                         96.0f * fade);
         DrawConsoleString(x + spriteWidth + 4, y + 2, text);
         return 1;
     }
