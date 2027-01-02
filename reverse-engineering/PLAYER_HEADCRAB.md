@@ -58,9 +58,9 @@ server/zombie_player.cpp now provides:
   30; current health is clamped when it exceeds the active cap;
 - CrRegeneration restores one health point every 10 seconds while below the
   active cap;
-- armor loses one point every 30 seconds, and while Frenzy is active loses
-  one additional point every 0.3 seconds. Both timers are restored in the
-  Android player Think path.
+- the original AP timers reduce pev->maxspeed, not armor: one point every
+  30 seconds, plus one point every 0.3 seconds while the shield is off. The
+  0.3-second drain is suspended while m_bShieldOn is true.
 
 The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
