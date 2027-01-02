@@ -221,24 +221,25 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
         player->m_flHPRegenTime = gpGlobals->time + 10.0f;
     }
 
-    // Original PlayerThink drains one armor point every 0.3 seconds while
-    // Frenzy is active, and one armor point every 30 seconds passively.
-    if (player->pev->armorvalue > 0.0f &&
-        player->m_bFrenzy &&
+    // Original PlayerThink applies AP decay to maxspeed, not armor:
+    // one point every 0.3 seconds while the shield is off, plus one point
+    // every 30 seconds unconditionally.
+    if (player->pev->maxspeed > 0.0f &&
+        !player->m_bShieldOn &&
         gpGlobals->time >= player->m_flAPFrDecreaseTime)
     {
-        player->pev->armorvalue -= 1.0f;
-        if (player->pev->armorvalue < 0.0f)
-            player->pev->armorvalue = 0.0f;
+        player->pev->maxspeed -= 1.0f;
+        if (player->pev->maxspeed < 0.0f)
+            player->pev->maxspeed = 0.0f;
         player->m_flAPFrDecreaseTime = gpGlobals->time + 0.3f;
     }
 
-    if (player->pev->armorvalue > 0.0f &&
+    if (player->pev->maxspeed > 0.0f &&
         gpGlobals->time >= player->m_flAPDecreaseTime)
     {
-        player->pev->armorvalue -= 1.0f;
-        if (player->pev->armorvalue < 0.0f)
-            player->pev->armorvalue = 0.0f;
+        player->pev->maxspeed -= 1.0f;
+        if (player->pev->maxspeed < 0.0f)
+            player->pev->maxspeed = 0.0f;
         player->m_flAPDecreaseTime = gpGlobals->time + 30.0f;
     }
 }
