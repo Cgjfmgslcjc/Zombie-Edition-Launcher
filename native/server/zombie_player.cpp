@@ -279,12 +279,17 @@ int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
 
 int CZombiePlayer::Classify(void)
 {
-    // Headcrab-form players belong to the alien-monster relationship class.
-    // The stock relationship matrix makes alien monsters neutral to one
-    // another, preventing zombies and fast zombies from selecting them as
-    // enemies while retaining their hostility toward human players.
-    if (m_bIsHeadCrabNow ||
-        (pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0)
+    // Infected players join the alien-monster faction, so stock zombies
+    // and fast zombies recognize them as allies. While still in headcrab
+    // form they use the stock headcrab prey class; NPC headcrabs separately
+    // ignore all player entities in their leap-touch callback.
+    if (m_bIsHeadCrabNow)
+        return CLASS_ALIEN_PREY;
+
+    if (m_iZombieClass >= 0 && m_iZombieClass <= 3)
+        return CLASS_ALIEN_MONSTER;
+
+    if ((pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0)
         return CLASS_ALIEN_MONSTER;
 
     return CLASS_PLAYER;
