@@ -7,9 +7,9 @@ set(BUILD_SERVER ON CACHE BOOL "" FORCE)
 set(BUILD_CLIENT ON CACHE BOOL "" FORCE)
 set(MOBILE_HACKS ON CACHE BOOL "" FORCE)
 set(64BIT ON CACHE BOOL "" FORCE)
-set(GAMEDIR "." CACHE STRING "" FORCE)
-set(SERVER_INSTALL_DIR "." CACHE STRING "" FORCE)
-set(CLIENT_INSTALL_DIR "." CACHE STRING "" FORCE)
+set(GAMEDIR "zombie" CACHE STRING "Zombie Edition game directory" FORCE)
+set(SERVER_INSTALL_DIR "dlls" CACHE STRING "Server library install directory" FORCE)
+set(CLIENT_INSTALL_DIR "cl_dlls" CACHE STRING "Client library install directory" FORCE)
 
 FetchContent_Declare(hlsdk_portable
     GIT_REPOSITORY https://github.com/FWGS/hlsdk-portable.git
