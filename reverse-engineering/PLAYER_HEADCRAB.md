@@ -23,7 +23,7 @@ The original DLL registers item_crabsuit; its world model is models/headcrab.mdl
 
 The handler:
 
-1. Rejects a player who already has the crab-suit flag (pev->flags bit 0x40000000).
+1. Rejects a player who already has the crab-suit flag (pev->weapons bit 0x40000000).
 2. Calls the player's remove-items routine.
 3. Gives weapon_hclaws when IsHeadCrabNow is set, otherwise weapon_claws.
 4. Sets the player's Claws state.
