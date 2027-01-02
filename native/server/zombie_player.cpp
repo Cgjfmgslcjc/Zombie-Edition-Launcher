@@ -59,20 +59,21 @@ void UpdateZombieClassHealth(CZombiePlayer *player)
 void ApplyCrabSuit(CZombiePlayer *player)
 {
     float health = ZombieClassHealthCap(player);
-    float maxSpeed = 80.0f;
+    float armor = 80.0f;
     float viewHeight = 28.0f;
 
     if (player->m_iZombieClass == 1)
-        maxSpeed = 100.0f;
+        armor = 100.0f;
     else if (player->m_iZombieClass == 2)
     {
-        maxSpeed = 60.0f;
+        armor = 60.0f;
         viewHeight = 14.0f;
     }
 
+    // The original item_crabsuit writes pev->armorvalue here, not maxspeed.
     player->pev->health = health;
     player->pev->max_health = health;
-    player->pev->maxspeed = maxSpeed;
+    player->pev->armorvalue = armor;
     player->pev->view_ofs.z = viewHeight;
     player->SetZombieBloodColor(BLOOD_COLOR_GREEN);
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
@@ -203,7 +204,6 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->pev->flags &= ~FL_ZOMBIE_CRAB_SUIT;
     zombiePlayer->pev->health = 30.0f;
     zombiePlayer->pev->max_health = 30.0f;
-    zombiePlayer->pev->maxspeed = 80.0f;
     zombiePlayer->pev->view_ofs = Vector(0, 0, 28);
     zombiePlayer->SetZombieBloodColor(BLOOD_COLOR_RED);
 }
