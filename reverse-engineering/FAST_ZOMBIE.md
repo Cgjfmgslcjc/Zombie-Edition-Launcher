@@ -3233,3 +3233,29 @@ The full 31-entry `ZombieEd11.rar` archive was listed after the server-DLL pass.
 - Configuration, menu/splash assets, and text-scheme files.
 
 The archive contains no separate model or sound files; those are expected to be supplied by the game's shared content or other installation packages. No additional custom `monster_*` classname beyond the already identified Fast Zombie, base Zombie, dead Zombie, and four infected-human variants was found in the server DLL string scan. The next distinct executable target after completing the Fast Zombie server behavior is therefore the client DLL, rather than another custom zombie NPC in this archive.
+
+
+## 104. JumpLand does not establish m_hTargetEnt before task 0x49
+
+The raw schedule data at VA `0x100DE510` points to the FZombieJumpLand task array at VA `0x100DE4C0`. Decoding its ten task records in order gives:
+
+| Order | Task ID | Task data |
+|---:|---:|---:|
+| 1 | `0x3D` | 45.0 |
+| 2 | `0x3B` | 1.0 |
+| 3 | `0x59` | -2147483648.0 |
+| 4 | `0x49` | 0.0 |
+| 5 | `0x13` | 0.0 |
+| 6 | `0x5A` | -2147483648.0 |
+| 7 | `0x5B` | 0.0 |
+| 8 | `0x59` | 2.0 |
+| 9 | `0x1F` | 0.0 |
+| 10 | `0x3D` | 22.0 |
+
+Task `0x49` is therefore the fourth task in JumpLand. The three preceding tasks have already been mapped: task `0x3D` sets the pending schedule-type override at `+0x294`; task `0x3B` sets ideal activity at `+0x184`; and task `0x59` sets a bit in `m_afMemory` at `+0x254`. None of these branches assigns the EHANDLE at `+0x114`.
+
+This proves that JumpLand's own task sequence does not prepare `m_hTargetEnt` before task `0x49` consumes it. The handle must already have been populated before JumpLand reaches that task, or be populated by an external callback that runs between task transitions. The schedule table itself provides no target-handle setter.
+
+The route code confirms the member's role but is not its producer. In the movement-route dispatcher at RVA `0x57560`, route mode 1 resolves `this + 0x114` and passes the target entity's origin to route builder `0x58A90`; route mode 2 instead resolves `this + 0x100` (`m_hEnemy`) and uses the enemy last-known position. The movement update routine at RVA `0x596E0` independently selects the target handle for route mode 1 and the enemy handle for route mode 2. These are read/consume paths, not assignments.
+
+The remaining producer search is consequently narrowed to the code that prepares or transitions the Fast Zombie into FZombieJumpLand, including the preceding FZombieJumpAttack completion path and any inherited movement-target setup callback. No assignment is inferred from the route readers.
