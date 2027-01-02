@@ -3652,3 +3652,21 @@ The two virtual predicates used by the Mass Resurrection entity scan are now ide
 Combined with the nonzero `+0x2C0` marker and the subsequent Spawn virtual call, this means the recovered Mass Resurrection scan accepts ordinary Zombie entities that are fully dead and still carry the marker. The known Fast Zombie class is explicitly rejected by its `+0xA4` override.
 
 The recovered behavior is therefore narrower than "resurrect every zombie NPC": it targets the ordinary Zombie class path and does not include Fast Zombies through the same predicate. Other infected-human classes must be checked individually before deciding whether they participate.
+
+
+## 125. Rusher Long Jump runtime gate and cooldown
+
+The Rusher Long Jump ability is stored as `RuLongJump` at player offset `+0x794` (internal ability index 3, command `zomtypechoose20`, 30 points). Its runtime check is in the player movement/ability routine at RVA `0x75EB0`.
+
+The custom long-jump path requires all of the following:
+- The player is on ground (the `FL_ONGROUND` bit is set).
+- Water level is below 2 and the `FL_WATERJUMP` bit is not set.
+- A ground entity is present.
+- The jump-button state bit tested at player offset `+0x2F0` is set.
+- Player horizontal/total velocity magnitude passes the 50-unit threshold.
+- The standard long-jump equipment flag `m_fLongJump` at `+0x4B4` is set.
+- The purchased Rusher ability `RuLongJump` at `+0x794` is set.
+
+On the successful path the routine emits one of the two jump/scream sounds (`player/fz_scream1.wav` or `player/leap1.wav`) and writes the next-jump timestamp at `+0x7D0` to global time + 6.0 seconds. The ability is therefore not a simple unconditional jump-height multiplier: it is a gated movement action with a six-second cooldown and an additional standard long-jump equipment-state requirement.
+
+The client menu price is 30 gp; the server purchase branch independently confirms the 30-point threshold and grants internal ability index 3. The runtime path does not itself grant `m_fLongJump`; that equipment flag is maintained by a separate player/item path and must be preserved as a distinct prerequisite in the port.
