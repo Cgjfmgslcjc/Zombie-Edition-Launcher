@@ -365,8 +365,6 @@ void CFastZombie::HandleAnimEvent(MonsterEvent_t *pEvent)
         pev->flags &= ~FL_ONGROUND;
         pev->velocity = m_vecJumpVelocity;
         m_flNextJump = gpGlobals->time + 3.0f;
-        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON, "debris/beamstart1.wav",
-                       0.8f, 0.2f, 0, PITCH_NORM);
         break;
     default:
         CBaseMonster::HandleAnimEvent(pEvent);
