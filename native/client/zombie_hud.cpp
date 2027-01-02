@@ -10,8 +10,11 @@ namespace
 class CHudZombieExperience : public CHudBase
 {
 public:
+    static CHudZombieExperience *s_Instance;
+
     int Init() override
     {
+        s_Instance = this;
         gHUD.AddHudElem(this);
         gEngfuncs.pfnHookUserMsg("Exp", MsgFunc_Exp);
         Reset();
@@ -45,13 +48,16 @@ public:
         const float remaining = m_flExpireTime - flTime;
         const float alpha = remaining < 0.35f
             ? 255.0f * (remaining / 0.35f) : 255.0f;
+        (void)alpha;
 
         char text[32];
         sprintf(text, "EXP +%d", m_iExperience);
 
         const int spriteWidth = m_hExpSprite
             ? SPR_Width(m_hExpSprite, 0) : 0;
-        const int textWidth = gEngfuncs.pfnDrawConsoleStringLen(text);
+        int textWidth = 0;
+        int textHeight = 0;
+        GetConsoleStringSize(text, &textWidth, &textHeight);
         const int x = ScreenWidth - spriteWidth - textWidth - 18;
         const int y = YRES(42);
 
@@ -71,22 +77,21 @@ private:
     {
         BEGIN_READ(buffer, size);
         const int value = READ_BYTE();
-        if (value < 0)
+        if (value < 0 || !s_Instance)
             return 1;
 
-        g_Experience.m_iExperience = value;
-        g_Experience.m_flExpireTime = gHUD.m_flTime + 2.0f;
-        g_Experience.m_iFlags |= HUD_ACTIVE;
+        s_Instance->m_iExperience = value;
+        s_Instance->m_flExpireTime = gHUD.m_flTime + 2.0f;
+        s_Instance->m_iFlags |= HUD_ACTIVE;
         return 1;
     }
 
     HSPRITE m_hExpSprite = 0;
     int m_iExperience = 0;
     float m_flExpireTime = 0.0f;
-
-    friend void ::ZombieHudInit();
 };
 
+CHudZombieExperience *CHudZombieExperience::s_Instance = NULL;
 CHudZombieExperience g_Experience;
 }
 
