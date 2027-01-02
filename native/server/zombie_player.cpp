@@ -10,6 +10,18 @@
 
 namespace
 {
+const char *const g_CrabClawHitSounds[] =
+{
+    "zombie/claw_strike1.wav",
+    "zombie/claw_strike2.wav",
+    "zombie/claw_strike3.wav"
+};
+const char *const g_CrabClawMissSounds[] =
+{
+    "zombie/claw_miss1.wav",
+    "zombie/claw_miss2.wav"
+};
+
 constexpr int ZOMBIE_SPAWN_HEADCRAB = 32;
 constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
 
@@ -132,7 +144,7 @@ public:
     }
 
 private:
-    void Precache()
+    void Precache() override
     {
         PRECACHE_MODEL("models/headcrab.mdl");
         PRECACHE_MODEL("models/v_zclaws.mdl");
@@ -207,7 +219,7 @@ public:
     }
 
 protected:
-    virtual void Precache()
+    void Precache() override
     {
         PRECACHE_MODEL(m_pszViewModel);
         PRECACHE_MODEL("models/p_crowbar.mdl");
@@ -266,22 +278,6 @@ protected:
     float m_flAttackDelay = 0.65f;
     float m_flHeavyAttackDelay = 0.9f;
 
-private:
-    static const char *const g_CrabClawHitSounds[];
-    static const char *const g_CrabClawMissSounds[];
-};
-
-const char *const CWeaponCrabClaws::g_CrabClawHitSounds[] =
-{
-    "zombie/claw_strike1.wav",
-    "zombie/claw_strike2.wav",
-    "zombie/claw_strike3.wav"
-};
-
-const char *const CWeaponCrabClaws::g_CrabClawMissSounds[] =
-{
-    "zombie/claw_miss1.wav",
-    "zombie/claw_miss2.wav"
 };
 
 class CWeaponHCrabClaws : public CWeaponCrabClaws
