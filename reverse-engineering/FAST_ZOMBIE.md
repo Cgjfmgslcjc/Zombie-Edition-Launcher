@@ -3821,3 +3821,8 @@ The original `HandleAnimEvent` at RVA `0x31D30` dispatches animation events 1 an
 - Miss: random one of `zombie/claw_miss1.wav`, `claw_miss2.wav`.
 
 When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -18 degree roll punch and +100 right-vector impulse; the right slash applies +18 degrees and the opposite impulse. Both apply a +5 degree pitch punch. The native implementation was corrected to choose the sound from the actual hit result and to preserve the opposite left/right roll signs.
+
+
+## 134. Leap animation event 3 does not emit the cloak sound
+
+Fast Zombie animation event 3 at RVA `0x31D58` only switches to toss movement, clears `FL_ONGROUND`, copies `m_vecJumpVelocity` into velocity, and sets the next-jump cooldown to current time plus three seconds. It does not emit a sound. The `debris/beamstart1.wav` sample is used by the render-amount/visibility transition path in PrescheduleThink, not by the leap event. The native jump-event sound call was removed; the transition sound remains in PrescheduleThink.
