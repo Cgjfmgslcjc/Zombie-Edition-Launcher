@@ -3790,7 +3790,7 @@ The port currently includes:
 
 The original task IDs are explicitly remapped to local IDs above `LAST_COMMON_TASK`; do not assume the portable SDK task enum matches the original DLL after the common task range.
 
-The Android native compile workflow has passed on several preceding revisions. The current revision still requires its own compile result and, after compilation, in-game runtime validation. This is not an APK build and does not establish gameplay parity.
+The native compile check has passed for the pre-task-correction revision; the latest field-layout, yaw-speed, Spawn and animation-event changes are being checked by the current Android NDK workflow. This check compiles native targets only, does not package an APK, and does not establish gameplay parity.
 
 The generic task `0x07` invalid-`m_hTargetEnt` issue remains deferred as requested. No speculative target assignment has been added.
 
