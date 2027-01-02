@@ -138,7 +138,7 @@ target_sources(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_human_npcs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/fast_zombie.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_player.cpp"
-    # Headcrab player hooks are patched into the portable single-player rules.
+    # Player rules hooks are injected into both single-player and multiplayer rules.
 )
 target_include_directories(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
