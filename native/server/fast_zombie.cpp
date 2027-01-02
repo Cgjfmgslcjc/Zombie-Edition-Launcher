@@ -19,6 +19,9 @@ enum FastZombieTasks
 {
     TASK_FZ_TURN_YAW_ADD = LAST_COMMON_TASK + 1,
     TASK_FZ_TURN_YAW_SUB,
+    TASK_FZ_SET_CAPABILITY,
+    TASK_FZ_CLEAR_CAPABILITY,
+    TASK_FZ_WAIT_ROUTE,
     TASK_FZ_JUMP
 };
 
@@ -53,8 +56,8 @@ Task_t tlFZombieTakeCoverFromEnemy[] =
     { TASK_PLAY_SEQUENCE, 22.0f },
     { TASK_FIND_NODE_COVER_FROM_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
-    { TASK_REMEMBER, 2.0f },
+    { TASK_FZ_WAIT_ROUTE, 0.0f },
+    { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy[] =
@@ -142,10 +145,10 @@ Task_t tlFZombieJumpLand[] =
 {
     { TASK_PLAY_SEQUENCE, 45.0f },
     { TASK_SET_FAIL_SCHEDULE, 1.0f },
-    { TASK_REMEMBER, -2147483648.0f },
+    { TASK_FZ_SET_CAPABILITY, -2147483648.0f },
     { TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_FORGET, -2147483648.0f },
+    { TASK_FZ_CLEAR_CAPABILITY, -2147483648.0f },
     { TASK_WAIT_FOR_MOVEMENT, 0.0f },
     { TASK_REMEMBER, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
@@ -166,7 +169,6 @@ const char *const g_FastZombieMissSounds[] =
 {
     "zombie/claw_miss1.wav",
     "zombie/claw_miss2.wav",
-    "zombie/claw_miss3.wav",
 };
 
 }
@@ -336,29 +338,34 @@ void CFastZombie::HandleAnimEvent(MonsterEvent_t *pEvent)
     case 1:
     case 2:
     {
+        UTIL_MakeVectors(pev->angles);
+        const bool bLeftSlash = (pEvent->event == 1);
+        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
+            bLeftSlash ? RANDOM_SOUND_ARRAY(g_FastZombieHitSounds)
+                       : RANDOM_SOUND_ARRAY(g_FastZombieMissSounds),
+            0.8f, 0.2f, 0, RANDOM_LONG(95, 105));
+
         CBaseEntity *pHit = CheckTraceHullAttack(
             70.0f, (int)(gSkillData.zombieDmgOneSlash + 10.0f), DMG_SLASH);
-        if (pHit)
+        if (pHit && (pHit->pev->flags & (FL_MONSTER | FL_CLIENT)))
         {
-            EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
-                RANDOM_SOUND_ARRAY(g_FastZombieHitSounds),
-                1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
-        }
-        else
-        {
-            EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
-                RANDOM_SOUND_ARRAY(g_FastZombieMissSounds),
-                1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
+            pHit->pev->punchangle.z = bLeftSlash ? 18.0f : -18.0f;
+            pHit->pev->punchangle.x = 5.0f;
+            if (bLeftSlash)
+                pHit->pev->velocity = pHit->pev->velocity + gpGlobals->v_right * 100.0f;
+            else
+                pHit->pev->velocity = pHit->pev->velocity - gpGlobals->v_right * 100.0f;
         }
         break;
     }
     case 3:
+        UTIL_MakeVectors(pev->angles);
         pev->movetype = MOVETYPE_TOSS;
         pev->flags &= ~FL_ONGROUND;
         pev->velocity = m_vecJumpVelocity;
         m_flNextJump = gpGlobals->time + 3.0f;
-        EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "debris/beamstart1.wav",
-                       1.0f, ATTN_NORM, 0, PITCH_NORM);
+        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON, "debris/beamstart1.wav",
+                       0.8f, 0.2f, 0, PITCH_NORM);
         break;
     default:
         CBaseMonster::HandleAnimEvent(pEvent);
@@ -464,6 +471,23 @@ void CFastZombie::StartTask(Task_t *pTask)
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y - pTask->flData);
         TaskComplete();
         return;
+    case TASK_FZ_SET_CAPABILITY:
+        m_afCapability |= (int)pTask->flData;
+        TaskComplete();
+        return;
+    case TASK_FZ_CLEAR_CAPABILITY:
+        m_afCapability &= ~((int)pTask->flData);
+        TaskComplete();
+        return;
+    case TASK_FZ_WAIT_ROUTE:
+        if (MovementIsComplete())
+        {
+            if (HasConditions(bits_COND_TASK_FAILED))
+                TaskFail();
+            else
+                TaskComplete();
+        }
+        return;
     case TASK_FZ_JUMP:
         return;
     case TASK_MELEE_ATTACK2:
@@ -479,6 +503,18 @@ void CFastZombie::StartTask(Task_t *pTask)
 
 void CFastZombie::RunTask(Task_t *pTask)
 {
+    if (pTask->iTask == TASK_FZ_WAIT_ROUTE)
+    {
+        if (MovementIsComplete())
+        {
+            if (HasConditions(bits_COND_TASK_FAILED))
+                TaskFail();
+            else
+                TaskComplete();
+        }
+        return;
+    }
+
     if (pTask->iTask == TASK_FZ_JUMP || pTask->iTask == TASK_RELOAD)
     {
         MakeIdealYaw(m_vecEnemyLKP);
