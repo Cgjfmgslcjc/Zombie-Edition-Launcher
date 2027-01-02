@@ -17,29 +17,20 @@ namespace
  */
 enum FastZombieTasks
 {
+    // The original DLL inserts two yaw tasks after TASK_TURN_RIGHT (0x56).
+    // The portable SDK's common task IDs then resume at REMEMBER/FORGET.
     TASK_FZ_TURN_YAW_ADD = LAST_COMMON_TASK + 1,
     TASK_FZ_TURN_YAW_SUB,
-    TASK_FZ_SET_MEMORY,
-    TASK_FZ_CLEAR_MEMORY,
-    TASK_FZ_WAIT_ROUTE,
-    TASK_FZ_JUMP,
-    TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED,
-    TASK_FZ_SET_SCHEDULE,
-    TASK_FZ_SET_FAIL_SCHEDULE,
-    TASK_FZ_SET_ACTIVITY,
-    TASK_FZ_SET_MOVE_ACTIVITY,
-    TASK_FZ_FIND_LOCAL_COVER,
-    TASK_FZ_FIND_GRAPH_COVER,
-    TASK_FZ_FIND_FAR_COVER,
-    TASK_FZ_FIND_SOUND_COVER
+    // The original Fast Zombie's custom leap task is raw ID 0x5E.
+    TASK_FZ_JUMP
 };
 
 Task_t tlFZombieFail[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
+    { TASK_SET_FAIL_SCHEDULE, 1.0f },
     { TASK_WAIT_FACE_ENEMY, 2.0f },
-    { TASK_FZ_SET_SCHEDULE, 12.0f },
+    { TASK_CLEAR_FAIL_SCHEDULE, 12.0f },
 };
 Schedule_t slFZombieFail[] =
 {
@@ -50,8 +41,8 @@ Task_t tlFZombieExposed[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_MELEE_ATTACK1, 0.0f },
-    { TASK_FZ_SET_FAIL_SCHEDULE, 46.0f },
-    { TASK_FZ_SET_SCHEDULE, 18.0f },
+    { TASK_PLAY_SEQUENCE, 46.0f },
+    { TASK_CLEAR_FAIL_SCHEDULE, 18.0f },
 };
 Schedule_t slFZombieExposed[] =
 {
@@ -62,11 +53,11 @@ Task_t tlFZombieTakeCoverFromEnemy[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_WAIT, 0.2f },
-    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
-    { TASK_FZ_FIND_LOCAL_COVER, 0.0f },
-    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_MEMORY, 2.0f },
+    { TASK_PLAY_SEQUENCE, 22.0f },
+    { TASK_FIND_NODE_COVER_FROM_ENEMY, 0.0f },
+    { TASK_WALK_PATH, 0.0f },
+    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
+    { TASK_REMEMBER, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy[] =
@@ -79,11 +70,11 @@ Task_t tlFZombieTakeCoverFromEnemy2[] =
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_WAIT, 0.2f },
     { TASK_FACE_HINTNODE, 0.0f },
-    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
-    { TASK_FZ_FIND_GRAPH_COVER, 384.0f },
-    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_MEMORY, 2.0f },
+    { TASK_PLAY_SEQUENCE, 22.0f },
+    { TASK_EAT, 384.0f },
+    { TASK_WALK_PATH, 0.0f },
+    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
+    { TASK_REMEMBER, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy2[] =
@@ -93,12 +84,12 @@ Schedule_t slFZombieTakeCoverFromEnemy2[] =
 
 Task_t tlFZombieTakeCoverFromBestSound[] =
 {
-    { TASK_FZ_SET_FAIL_SCHEDULE, 46.0f },
+    { TASK_PLAY_SEQUENCE, 46.0f },
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_FZ_FIND_SOUND_COVER, 0.0f },
-    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_MEMORY, 2.0f },
+    { TASK_FIND_LATERAL_COVER_FROM_ENEMY, 0.0f },
+    { TASK_WALK_PATH, 0.0f },
+    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
+    { TASK_REMEMBER, 2.0f },
     { TASK_FZ_TURN_YAW_ADD, 179.0f },
 };
 Schedule_t slFZombieTakeCoverFromBestSound[] =
@@ -109,9 +100,9 @@ Schedule_t slFZombieTakeCoverFromBestSound[] =
 Task_t tlFZombieHide[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
+    { TASK_SET_FAIL_SCHEDULE, 1.0f },
     { TASK_WAIT, 2.0f },
-    { TASK_FZ_SET_SCHEDULE, 12.0f },
+    { TASK_CLEAR_FAIL_SCHEDULE, 12.0f },
 };
 Schedule_t slFZombieHide[] =
 {
@@ -121,8 +112,8 @@ Schedule_t slFZombieHide[] =
 Task_t tlFZombieHunt[] =
 {
     { TASK_GET_PATH_TO_ENEMY, 0.0f },
-    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_WAIT_ROUTE, 0.0f },
+    { TASK_WALK_PATH, 0.0f },
+    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
 };
 Schedule_t slFZombieHunt[] =
 {
@@ -132,8 +123,8 @@ Schedule_t slFZombieHunt[] =
 Task_t tlFZombieJump[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_FZ_SET_ACTIVITY, 7.0f },
-    { TASK_FZ_SET_SCHEDULE, 47.0f },
+    { TASK_PLAY_SEQUENCE_FACE_TARGET, 7.0f },
+    { TASK_CLEAR_FAIL_SCHEDULE, 47.0f },
 };
 Schedule_t slFZombieJump[] =
 {
@@ -142,7 +133,7 @@ Schedule_t slFZombieJump[] =
 
 Task_t tlFZombieJumpAttack[] =
 {
-    { TASK_FZ_SET_FAIL_SCHEDULE, 48.0f },
+    { TASK_PLAY_SEQUENCE, 48.0f },
     { TASK_FZ_JUMP, 0.0f },
 };
 Schedule_t slFZombieJumpAttack[] =
@@ -152,16 +143,16 @@ Schedule_t slFZombieJumpAttack[] =
 
 Task_t tlFZombieJumpLand[] =
 {
-    { TASK_FZ_SET_FAIL_SCHEDULE, 45.0f },
-    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
-    { TASK_FZ_SET_MEMORY, -2147483648.0f },
-    { TASK_FZ_FIND_FAR_COVER, 0.0f },
-    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_CLEAR_MEMORY, -2147483648.0f },
-    { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_MEMORY, 2.0f },
+    { TASK_PLAY_SEQUENCE, 45.0f },
+    { TASK_SET_FAIL_SCHEDULE, 1.0f },
+    { TASK_REMEMBER, -2147483648.0f },
+    { TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, 0.0f },
+    { TASK_WALK_PATH, 0.0f },
+    { TASK_FORGET, -2147483648.0f },
+    { TASK_WAIT_FOR_MOVEMENT, 0.0f },
+    { TASK_REMEMBER, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
-    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
+    { TASK_PLAY_SEQUENCE, 22.0f },
 };
 Schedule_t slFZombieJumpLand[] =
 {
@@ -212,7 +203,6 @@ public:
 
 private:
     BOOL BuildJumpVelocity(float flDist);
-    BOOL FindLocalCoverFromEnemy();
 };
 
 LINK_ENTITY_TO_CLASS(monster_fast_zombie, CFastZombie)
@@ -469,61 +459,6 @@ Schedule_t *CFastZombie::GetSchedule()
     return CBaseMonster::GetSchedule();
 }
 
-BOOL CFastZombie::FindLocalCoverFromEnemy()
-{
-    if (m_hEnemy.Get() == NULL)
-        return FALSE;
-
-    UTIL_MakeVectors(pev->angles);
-
-    Vector vecAway = pev->origin - m_hEnemy->pev->origin;
-    vecAway.z = 0.0f;
-    if (vecAway.Length2D() < 1.0f)
-        vecAway = gpGlobals->v_forward;
-    else
-        vecAway.Normalize();
-
-    Vector vecRight = gpGlobals->v_right;
-    vecRight.z = 0.0f;
-    if (vecRight.Length2D() > 1.0f)
-        vecRight.Normalize();
-
-    const float flRadius = fminf(CoverRadius() * 0.5f, 384.0f);
-    const Vector vecOrigin = pev->origin;
-    const Vector vecCandidates[5] =
-    {
-        vecOrigin + vecAway * flRadius,
-        vecOrigin + vecAway * flRadius + vecRight * (flRadius * 0.5f),
-        vecOrigin + vecAway * flRadius - vecRight * (flRadius * 0.5f),
-        vecOrigin + vecRight * flRadius,
-        vecOrigin - vecRight * flRadius
-    };
-
-    const Vector vecEnemyEye = m_hEnemy->pev->origin + m_hEnemy->pev->view_ofs;
-    for (int i = 0; i < ARRAYSIZE(vecCandidates); ++i)
-    {
-        Vector vecCandidate = vecCandidates[i];
-        vecCandidate.z = vecOrigin.z;
-
-        TraceResult trMove;
-        UTIL_TraceHull(vecOrigin, vecCandidate, dont_ignore_monsters,
-                       human_hull, ENT(pev), &trMove);
-        if (trMove.fStartSolid || trMove.fAllSolid || trMove.flFraction < 1.0f)
-            continue;
-
-        TraceResult trSight;
-        UTIL_TraceLine(vecEnemyEye, vecCandidate + pev->view_ofs,
-                       ignore_monsters, ENT(m_hEnemy->pev), &trSight);
-        if (!trSight.fStartSolid && trSight.flFraction >= 1.0f)
-            continue;
-
-        if (MoveToLocation(ACT_RUN, 0.0f, vecCandidate))
-            return TRUE;
-    }
-
-    return FALSE;
-}
-
 void CFastZombie::StartTask(Task_t *pTask)
 {
     switch (pTask->iTask)
@@ -536,99 +471,11 @@ void CFastZombie::StartTask(Task_t *pTask)
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y - pTask->flData);
         TaskComplete();
         return;
-    case TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED:
-        m_IdealActivity = (Activity)(int)pTask->flData;
-        if (HasConditions(bits_COND_TASK_FAILED))
-            TaskFail();
-        else
-            TaskComplete();
-        return;
-    case TASK_FZ_SET_SCHEDULE:
-    {
-        Schedule_t *pSchedule = GetScheduleOfType((int)pTask->flData);
-        if (pSchedule)
-            ChangeSchedule(pSchedule);
-        else
-            TaskFail();
-        return;
-    }
-    case TASK_FZ_SET_FAIL_SCHEDULE:
-        m_failSchedule = (int)pTask->flData;
-        TaskComplete();
-        return;
-    case TASK_FZ_SET_ACTIVITY:
-        m_IdealActivity = (Activity)(int)pTask->flData;
-        TaskComplete();
-        return;
-    case TASK_FZ_SET_MOVE_ACTIVITY:
-        m_movementActivity = (LookupActivity(ACT_RUN) != -1) ? ACT_RUN : ACT_WALK;
-        TaskComplete();
-        return;
-    case TASK_FZ_FIND_LOCAL_COVER:
-        if (FindLocalCoverFromEnemy())
-            TaskComplete();
-        else
-            TaskFail();
-        return;
-    case TASK_FZ_FIND_GRAPH_COVER:
-    case TASK_FZ_FIND_FAR_COVER:
-    {
-        if (m_hEnemy.Get() == NULL)
-        {
-            TaskFail();
-            return;
-        }
-
-        float flMaxDist = CoverRadius();
-        if (pTask->iTask == TASK_FZ_FIND_GRAPH_COVER)
-            flMaxDist = fminf(pTask->flData, flMaxDist * 0.5f);
-
-        if (FindCover(m_hEnemy->pev->origin, m_hEnemy->pev->view_ofs,
-                      0.0f, flMaxDist))
-            TaskComplete();
-        else
-            TaskFail();
-        return;
-    }
-    case TASK_FZ_FIND_SOUND_COVER:
-    {
-        CSound *pSound = PBestSound();
-        if (pSound && FindCover(pSound->m_vecOrigin, g_vecZero,
-                                0.0f, CoverRadius()))
-            TaskComplete();
-        else
-            TaskFail();
-        return;
-    }
-    case TASK_FZ_SET_MEMORY:
-        m_afMemory |= (int)pTask->flData;
-        TaskComplete();
-        return;
-    case TASK_FZ_CLEAR_MEMORY:
-        m_afMemory &= ~((int)pTask->flData);
-        TaskComplete();
-        return;
-    case TASK_FZ_WAIT_ROUTE:
-    {
-        const bool bRouteActive =
-            m_movementGoal != MOVEGOAL_NONE &&
-            m_iRouteIndex >= 0 &&
-            m_iRouteIndex < ROUTE_SIZE &&
-            m_Route[m_iRouteIndex].vecLocation.x != 0.0f;
-        if (!bRouteActive)
-        {
-            if (HasConditions(bits_COND_TASK_FAILED))
-                TaskFail();
-            else
-                TaskComplete();
-        }
-        return;
-    }
     case TASK_FZ_JUMP:
         return;
     case TASK_MELEE_ATTACK2:
         if (!HasConditions(bits_COND_TASK_FAILED))
-            TaskComplete();
+            m_IdealActivity = ACT_MELEE_ATTACK2;
         (void)GetScheduleOfType(0x2E);
         return;
     default:
