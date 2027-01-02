@@ -3592,3 +3592,24 @@ The save table also confirms these additional player fields:
 - `bShieldOn`: integer/boolean at `+0x834`.
 
 The `Cr`, `Ru`, and `Br` prefixes are consistent with Crasher, Rusher, and Breeder respectively. This is no longer inferred from the client menu order: the save-table field names and the purchase command's ability index independently agree.
+
+
+## 120. Confirmed zombie class health values and Crasher regeneration
+
+The player class-stat update routine at RVA `0x74510` reads the saved class ID at `+0x784` and writes `pev->max_health` at `pev + 0x1B0`. The resulting values are:
+
+| Internal class ID | Class | Base max health | With class health upgrade |
+|---:|---|---:|---:|
+| 1 | Crasher | 40 | 45 |
+| 2 | Rusher | 25 | Not applicable |
+| 3 | Breeder | 30 | Not applicable |
+
+For Crasher, the routine checks `CrHealthUp` at `+0x788`: it writes 45 when owned and 40 otherwise. It then clamps current `pev->health` at `pev + 0x160` down to the selected maximum. The Rusher and Breeder branches write 25 and 30 respectively. This confirms the menu's Health Upgrade is a +5 maximum-health upgrade for Crasher.
+
+The same routine contains a regeneration path keyed by `CrRegeneration` at `+0x7AC`. When the regeneration timer at `+0x7D4` expires and current health is below max health, it adds exactly 1.0 health and schedules the next regeneration time 10.0 seconds later. This gives the actual server-side regeneration rate: +1 HP per 10 seconds, capped by the class maximum.
+
+## 121. Shield toggle and bullet-resistance implementation leads
+
+The Shield ability is stored as `CrRockets` at `+0x7B4`, with runtime state in `bShieldOn` at `+0x834` and a timer in `flShieldTime` at `+0x830`. The handler at RVA `0x72A20` requires the ability flag and the player's active-state field at `+0x7F8`, then checks the timer against global time. It sends user-message type `0x23` with subtype `0x14` when enabling the shield and subtype `0x16` when disabling it, includes the player's class ID, updates the shield state byte, and advances the timer. This is a toggle/state machine, not merely a static ownership flag.
+
+The Crasher `Cr30Percent` ability is checked in the player damage routine at RVA `0x73CF1`. The routine initializes a damage scalar to `0.5`; when `Cr30Percent` at `+0x7B0` is owned and the incoming damage-type mask contains bit `0x2`, it changes that scalar to the exact float `0.15`. The client text advertises 30% bullet damage, but the observed intermediate scalar is 15%; the full damage/armor pipeline must be traced before deciding whether this is a real discrepancy or an intermediate multiplier. Do not hardcode 0.30 based only on the UI wording.
