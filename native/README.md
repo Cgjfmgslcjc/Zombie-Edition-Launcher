@@ -75,12 +75,12 @@ implemented.
 - Xash3D FWGS: separately installed engine APK.
 - `zombie/`: user-provided original game data.
 
-The launcher passes its own `nativeLibraryDir` as `gamelibdir`, its own
-package name as `package`, and explicit absolute paths through Xash3D's
-`-dll` and `-clientlib` command-line parameters. These overrides bypass the
-original `dlls/` and `cl_dlls/` path components in `liblist.gam`. The Android
-loader resolves the library basename inside the supplied `gamelibdir`, so the
-original mod folders do not need to be modified.
+The launcher follows the same XashActivity contract used by Gunmod:
+`gamedir=valve` selects the base game, `argv` contains `-game zombie` to select
+the Zombie Edition mod, `basedir` points to the user's Xash data root, and
+`gamelibdir` points to the launcher's `nativeLibraryDir`. The Android loader
+uses `XASH3D_GAMELIBDIR` to locate the ARM64 game-code libraries. Do not add
+unverified `-dll` or `-clientlib` command-line overrides.
 
 ## Build
 
