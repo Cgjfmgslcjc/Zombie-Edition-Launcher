@@ -15,7 +15,6 @@ public:
     int Restore(CRestore &restore) override;
 
     void SetZombieBloodColor(int color) { m_bloodColor = color; }
-    void AddExperience(int amount);
     void EXPORT HClawsTouch(CBaseEntity *other);
     BOOL m_bZombiePlayerInitialized;
     float m_flNextHeadcrabTouch;
@@ -64,8 +63,6 @@ public:
     int m_iT2;
     int m_iT3;
 };
-
-extern int gmsgZombieExp;
 
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item);
 void ZombieEditionPlayerSpawn(CBasePlayer *player);
