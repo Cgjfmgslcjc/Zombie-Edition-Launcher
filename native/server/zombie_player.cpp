@@ -270,8 +270,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
 
-    // This is a single-player title. Run the recovered headcrab player path
-    // only when the map start or crab-suit state explicitly enables it.
+    // This is a single-player title. Map spawnflag 32 activates the
+    // headcrab start path; player-wide health and armor rules run globally.
     const bool headcrabStart =
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
 
