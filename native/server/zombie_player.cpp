@@ -21,6 +21,12 @@ const char *const g_CrabClawMissSounds[] =
     "zombie/claw_miss1.wav",
     "zombie/claw_miss2.wav"
 };
+const char *const g_HeadCrabAttackSounds[] =
+{
+    "headcrab/hc_attack1.wav",
+    "headcrab/hc_attack2.wav",
+    "headcrab/hc_attack3.wav"
+};
 
 constexpr int ZOMBIE_SPAWN_HEADCRAB = 32;
 constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
@@ -240,6 +246,16 @@ protected:
         PRECACHE_EVENT(1, "events/crowbar.sc");
     }
 
+    virtual const char *HitSound()
+    {
+        return RANDOM_SOUND_ARRAY(g_CrabClawHitSounds);
+    }
+
+    virtual const char *MissSound()
+    {
+        return RANDOM_SOUND_ARRAY(g_CrabClawMissSounds);
+    }
+
     void CrabClawAttack(float damage, float delay)
     {
         if (!m_pPlayer)
@@ -261,13 +277,13 @@ protected:
             hit->TakeDamage(m_pPlayer->pev, m_pPlayer->pev,
                             damage, DMG_SLASH);
             EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
-                           RANDOM_SOUND_ARRAY(g_CrabClawHitSounds),
+                           HitSound(),
                            0.9f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
         }
         else
         {
             EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
-                           RANDOM_SOUND_ARRAY(g_CrabClawMissSounds),
+                           MissSound(),
                            0.8f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
         }
 
@@ -312,6 +328,18 @@ public:
         PRECACHE_EVENT(1, "events/crowbar.sc");
     }
 
+protected:
+    const char *HitSound() override
+    {
+        return RANDOM_SOUND_ARRAY(g_HeadCrabAttackSounds);
+    }
+
+    const char *MissSound() override
+    {
+        return "headcrab/hc_headbite.wav";
+    }
+
+public:
     CWeaponHCrabClaws()
     {
         m_iWeaponId = 13;
