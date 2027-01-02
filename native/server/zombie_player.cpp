@@ -58,14 +58,18 @@ void UpdateZombieClassHealth(CZombiePlayer *player)
 
 void ApplyCrabSuit(CZombiePlayer *player)
 {
-    float health = ZombieClassHealthCap(player);
+    float health = 30.0f;
     float armor = 80.0f;
     float viewHeight = 28.0f;
 
     if (player->m_iZombieClass == 1)
+    {
+        health = 40.0f;
         armor = 100.0f;
+    }
     else if (player->m_iZombieClass == 2)
     {
+        health = 25.0f;
         armor = 60.0f;
         viewHeight = 14.0f;
     }
