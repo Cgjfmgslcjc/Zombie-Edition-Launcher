@@ -348,8 +348,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     UpdatePlayerRegeneration(zombiePlayer);
 
     // info_player_start spawnflag 32 is "Headcrab from start" in the
-    // original FGD. The original gives the crab suit before setting
-    // IsHeadCrabNow and SpawnedAsHeadcrab.
+    // original FGD. StartAsHeadcrab sets both state flags before granting
+    // item_crabsuit.
     if ((player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0 &&
         !zombiePlayer->m_bSpawnedAsHeadcrab)
     {
@@ -385,8 +385,8 @@ public:
             return FALSE;
 
         // The original item removes the previous weapon set before giving
-        // claws. It selects hclaws only when IsHeadCrabNow was already set;
-        // the map's headcrab-start path marks that state after this pickup.
+        // claws. StartAsHeadcrab sets IsHeadCrabNow before granting this item,
+        // so a map headcrab start receives weapon_hclaws.
         player->RemoveAllItems(TRUE);
         player->GiveNamedItem(
             zombiePlayer->m_bIsHeadCrabNow ? "weapon_hclaws" : "weapon_claws");
