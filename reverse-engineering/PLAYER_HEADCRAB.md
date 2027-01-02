@@ -13,7 +13,7 @@ The original player think routine checks the player's spawnflags for bit 32 and 
 - Player save field SpawnedAsHeadcrab: object offset 0x820.
 - Player save field IsHeadCrabNow: object offset 0x10.
 
-StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING, restores normal player gravity to 1.0, sets IsHeadCrabNow and SpawnedAsHeadcrab, then calls GiveNamedItem("item_crabsuit"). The state flags are set before the pickup so item_crabsuit selects weapon_hclaws. It does not set gravity to zero or lower view_ofs directly; item_crabsuit applies the class-specific view height.
+StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING and normal gravity (1.0), calls GiveNamedItem("item_crabsuit"), then sets pev->maxspeed (entvars +0x1BC) to 0 and writes IsHeadCrabNow and SpawnedAsHeadcrab. The state flags are written after the pickup, not before it. item_crabsuit's own class selection reads the player's current state at pickup time, so the map-start path's exact weapon result must be verified against the item's internal state and should not be inferred from the later flag write.
 
 The spawn point's flags must therefore be carried into the player entity. The stock portable SDK GetPlayerSpawnSpot copies origin and angles but does not copy spawnflags; the Android patch now copies the selected spawn point's spawnflags as well.
 
@@ -41,7 +41,7 @@ server/zombie_player.cpp now provides:
 
 - item_crabsuit with the recovered headcrab model and pickup behavior;
 - weapon_claws and weapon_hclaws registrations and viewmodels;
-- map-driven headcrab-start handling from info_player_start spawnflag 32;
+- map-driven headcrab-start handling from info_player_start spawnflag 32, including the original zero-maxspeed immobilization;
 - player initialization and Think hooks in the single-player game rules,
   with crab-only behavior gated so ordinary Half-Life player spawns retain
   their native spawn stats;
