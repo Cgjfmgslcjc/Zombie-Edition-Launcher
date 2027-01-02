@@ -272,7 +272,7 @@ void CFastZombie::Spawn()
 
 void CFastZombie::SetYawSpeed()
 {
-    pev->yaw_speed = 120.0f;
+    pev->yaw_speed = 360.0f;
 }
 
 BOOL CFastZombie::BuildJumpVelocity(float flDist)
