@@ -3724,3 +3724,21 @@ A broader scan of instructions that pass an address based on `+0x114` to EHANDLE
 - RVA `0x8B9C0` clears `+0x114` on an associated entity while restoring movement/entvars state. Its callers include RVAs `0x2845A`, `0x8694E`, `0x8B451`, and `0x8B66E`; this is a reset/cleanup path, not evidence of initial Fast Zombie target acquisition.
 
 None of these routines appears as a method entry in the Fast Zombie vtable at VA `0x100C078C`. Their presence in the same DLL and use of the same inherited offset are insufficient to attribute them to Fast Zombie. The remaining search must establish a concrete call edge from a Fast Zombie method or a base method actually invoked on its instance.
+
+
+## 127. Fast Zombie inherited StartTask path does not populate m_hTargetEnt
+
+The Fast Zombie vtable confirms the relevant task dispatch chain:
+- StartTask slot `+0x16C` -> Fast Zombie override RVA `0x32730`; its non-special-task path delegates to base StartTask RVA `0x853F0`.
+- RunTask slot `+0x170` -> Fast Zombie override RVA `0x32770`; its non-special-task path delegates to base RunTask RVA `0x84D50`.
+- GetScheduleOfType slot `+0x174` -> Fast Zombie override RVA `0x32990`.
+
+A possible false lead was task ID `0x26`: base StartTask's dispatch table sends it to RVA `0x85BBC`, but that branch only writes constant `0x1E` to `this + 0x184` and returns. It does not touch `m_hTargetEnt`.
+
+This task is present in base schedule type 22. Its task array at VA `0x100DD000` is:
+`(0x56, 0), (0x1F, 0), (0x26, 0)`.
+Fast Zombie can fall back to base GetSchedule in monster states 1 and 3; base GetSchedule can request schedule type 22 (virtual GetScheduleOfType argument `0x16`) when condition bit `0x800` is set. Fast Zombie's GetScheduleOfType maps this unimplemented schedule type to the base implementation. Even on this reachable inherited schedule path, task `0x26` does not assign the target handle.
+
+The separate task dispatcher at RVA `0x10680` does contain a branch that resolves/replaces an object at offset `+0x114`, but it is not the Fast Zombie StartTask or RunTask implementation: Fast Zombie's vtable slots above point to `0x32730` and `0x32770`, and those explicitly delegate to `0x853F0`/`0x84D50`. Do not attribute the `0x10680` path to Fast Zombie without a real call edge.
+
+This narrows the unresolved question further: neither Fast Zombie's own task overrides, nor the base StartTask branch for task `0x26`, supplies the handle consumed by JumpLand task `0x49`.
