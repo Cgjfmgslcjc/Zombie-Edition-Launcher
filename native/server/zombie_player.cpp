@@ -125,12 +125,12 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_bBrRessurect, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bBrDummy, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_iOldHealth, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_flThrowStrength, FIELD_FLOAT),
+    DEFINE_FIELD(CZombiePlayer, m_flThrowStrength, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flShieldTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bShieldOn, FIELD_BOOLEAN),
-    DEFINE_FIELD(CZombiePlayer, m_iCanGalluc, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_iT2, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_iT3, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_bCanGalluc, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bT2, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_flT3, FIELD_TIME),
 };
 IMPLEMENT_SAVERESTORE(CZombiePlayer, CBasePlayer)
 
@@ -202,9 +202,9 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_flThrowStrength = -2.0f;
     zombiePlayer->m_flShieldTime = gpGlobals->time + 2.0f;
     zombiePlayer->m_bShieldOn = FALSE;
-    zombiePlayer->m_iCanGalluc = 1;
-    zombiePlayer->m_iT2 = 0;
-    zombiePlayer->m_iT3 = 0;
+    zombiePlayer->m_bCanGalluc = TRUE;
+    zombiePlayer->m_bT2 = FALSE;
+    zombiePlayer->m_flT3 = 0.0f;
 
     player->pev->weapons &= ~WEAPON_ZOMBIE_CRAB_SUIT;
     player->pev->gravity = 1.0f;
