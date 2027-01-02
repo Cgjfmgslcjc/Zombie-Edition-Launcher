@@ -106,6 +106,53 @@ zombie_replace_sdk_text(
     "if( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) )\n\t{\n\t\tHealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;\n\t\tint CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;\n\n\t\ty = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;\n\t\tx = CrossWidth / 2;\n\n\t\tSPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );\n\t\tSPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );"
     "if( ( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) || ( gHUD.m_iWeaponBits & 0x40000000 ) )\n\t{\n\t\tHealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;\n\t\tconst bool crabSuit = ( gHUD.m_iWeaponBits & 0x40000000 ) != 0;\n\t\tint CrossWidth;\n\n\t\ty = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;\n\t\tif( crabSuit )\n\t\t{\n\t\t\tconst int emptyIndex = gHUD.GetSpriteIndex( \"crabhealth_empty\" );\n\t\t\tconst int fullIndex = gHUD.GetSpriteIndex( \"crabhealth_full\" );\n\t\t\twrect_t emptyRect = gHUD.GetSpriteRect( emptyIndex );\n\t\t\twrect_t fullRect = gHUD.GetSpriteRect( fullIndex );\n\t\t\tCrossWidth = emptyRect.right - emptyRect.left;\n\t\t\tx = CrossWidth / 2;\n\t\t\tSPR_Set( gHUD.GetSprite( emptyIndex ), r, g, b );\n\t\t\tSPR_DrawAdditive( 0, x, y, &emptyRect );\n\t\t\tconst int barHeight = fullRect.bottom - fullRect.top;\n\t\t\tconst int fillHeight = barHeight * Q_max( 0, Q_min( 100, m_iHealth ) ) / 100;\n\t\t\tif( fillHeight > 0 )\n\t\t\t{\n\t\t\t\tfullRect.top = fullRect.bottom - fillHeight;\n\t\t\t\tSPR_Set( gHUD.GetSprite( fullIndex ), r, g, b );\n\t\t\t\tSPR_DrawAdditive( 0, x, y + ( fullRect.top - gHUD.GetSpriteRect( fullIndex ).top ), &fullRect );\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tCrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;\n\t\t\tx = CrossWidth / 2;\n\t\t\tSPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );\n\t\t\tSPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );\n\t\t}"
 )
+# The original Health user message carries both current and maximum health.
+# Keep the standard first byte intact and append max-health for the crab HUD.
+zombie_replace_sdk_text(
+    "dlls/player.h"
+    "int\t\t\tm_iClientBattery;"
+    "int\t\t\tm_iClientMaxHealth;\n\tint\t\tm_iClientBattery;"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "gmsgHealth = REG_USER_MSG( \"Health\", 1 );"
+    "gmsgHealth = REG_USER_MSG( \"Health\", 2 );"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );\n\t\tWRITE_BYTE( m_iClientHealth );\n\tMESSAGE_END();"
+    "MESSAGE_BEGIN( MSG_ONE, gmsgHealth, NULL, pev );\n\t\tWRITE_BYTE( m_iClientHealth );\n\t\tWRITE_BYTE( (int)pev->max_health );\n\tMESSAGE_END();"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "if( pev->health != m_iClientHealth )"
+    "if( pev->health != m_iClientHealth || (int)pev->max_health != m_iClientMaxHealth )"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "WRITE_BYTE( iHealth );\n\t\tMESSAGE_END();\n\n\t\tm_iClientHealth = (int)pev->health;"
+    "WRITE_BYTE( iHealth );\n\t\t\tWRITE_BYTE( (int)pev->max_health );\n\t\tMESSAGE_END();\n\n\t\tm_iClientHealth = (int)pev->health;\n\t\tm_iClientMaxHealth = (int)pev->max_health;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/health.h"
+    "int m_iHealth;"
+    "int m_iHealth;\n\tint m_iMaxHealth;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/health.cpp"
+    "m_iHealth = 100;"
+    "m_iHealth = 100;\n\tm_iMaxHealth = 100;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/health.cpp"
+    "int x = READ_BYTE();\n\n\tm_iFlags |= HUD_ACTIVE;"
+    "int x = READ_BYTE();\n\tint maxHealth = ( iSize > 1 ) ? READ_BYTE() : 100;\n\n\tm_iFlags |= HUD_ACTIVE;\n\tm_iMaxHealth = maxHealth > 0 ? maxHealth : 100;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/health.cpp"
+    "const int fillHeight = barHeight * Q_max( 0, Q_min( 100, m_iHealth ) ) / 100;"
+    "const int maxHealth = Q_max( 1, m_iMaxHealth );\n\t\t\tconst int fillHeight = barHeight * Q_max( 0, Q_min( maxHealth, m_iHealth ) ) / maxHealth;"
+)
 # The original Zombie Edition baby headcrab uses a lighter health cap and
 # its own leap-touch handler (it does not bite player-class targets).
 zombie_replace_sdk_text(
