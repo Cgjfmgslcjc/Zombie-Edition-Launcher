@@ -5,7 +5,6 @@
 #include "weapons.h"
 #include "items.h"
 #include "skill.h"
-#include "basemonster.h"
 #include "zombie_player.h"
 
 #include <string.h>
@@ -246,71 +245,21 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
 
 void CZombiePlayer::HClawsTouch(CBaseEntity *other)
 {
-    if (!m_bIsHeadCrabNow || !other || !other->pev)
-    {
-        SetTouch(NULL);
-        return;
-    }
-
-    // The original callback ignores same-class contacts. Any other
-    // contact consumes the one-shot callback before its forward trace.
-    if (other->Classify() == Classify())
+    // Original weapon_hclaws installs a player touch callback which dispatches
+    // the headcrab weapon's attack routine. It does not infect or convert the
+    // entity that touched the player.
+    if (!other || !other->pev || !m_pActiveItem)
         return;
 
-    SetTouch(NULL);
-
-    // Original HClawsTouch traces 32 units forward from the gun position
-    // with the head hull before accepting a human NPC contact.
-    UTIL_MakeVectors(pev->v_angle);
-    const Vector start = GetGunPosition();
-    const Vector end = start + gpGlobals->v_forward * 32.0f;
-    TraceResult trace;
-    UTIL_TraceHull(start, end, dont_ignore_monsters, head_hull,
-                   edict(), &trace);
-
-    if (trace.flFraction >= 1.0f || trace.pHit != other->edict())
+    if (strcmp(STRING(m_pActiveItem->pev->classname), "weapon_hclaws") != 0)
         return;
 
-    const int targetClass = other->Classify();
-    if (targetClass != 0 && targetClass != 1)
-    {
-        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
-                       "headcrab/hc_headbite.wav", 0.8f, ATTN_NORM,
-                       0, 100);
-    }
-
-    const char *classname = STRING(other->pev->classname);
-    const bool scientist = !strcmp(classname, "monster_scientist");
-    const bool barney = !strcmp(classname, "monster_barney");
-    const bool grunt = !strcmp(classname, "monster_human_grunt");
-    if (!scientist && !barney && !grunt)
+    CBasePlayerWeapon *weapon =
+        static_cast<CBasePlayerWeapon *>(m_pActiveItem);
+    if (weapon->m_flNextPrimaryAttack > gpGlobals->time)
         return;
 
-    // HClawsTouch removes the headcrab's active weapon, stores its health,
-    // freezes it at 1 HP, and starts the original ten-second zombification.
-    RemoveAllItems(FALSE);
-    pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
-    m_iOldHealth = static_cast<int>(pev->health);
-    pev->health = 1.0f;
-    pev->velocity = g_vecZero;
-    pev->movetype = MOVETYPE_TOSS;
-    pev->flags |= FL_FROZEN;
-    m_bIsZombifying = TRUE;
-    m_flZombify = gpGlobals->time + 10.0f;
-
-    if (scientist)
-        m_iZombieClass = 0;
-    else if (barney)
-        m_iZombieClass = 1;
-    else
-    {
-        CBaseMonster *human = static_cast<CBaseMonster *>(other);
-        m_iZombieClass = static_cast<int>(human->m_hTargetEnt) ? 2 : 3;
-    }
-
-    // The original helper marks the touched human for removal after its
-    // conversion trigger has been accepted.
-    UTIL_Remove(other);
+    weapon->PrimaryAttack();
 }
 
 void FinishPlayerZombification(CZombiePlayer *player)
