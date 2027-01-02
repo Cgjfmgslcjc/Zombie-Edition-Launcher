@@ -111,6 +111,17 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
     if (zombieClass < 0)
         return false;
 
+    // The original HClawsTouch traces a 32-unit head-hull sweep from the
+    // player's gun position along the view direction before consuming a host.
+    UTIL_MakeVectors(player->pev->v_angle);
+    const Vector traceStart = player->GetGunPosition();
+    const Vector traceEnd = traceStart + gpGlobals->v_forward * 32.0f;
+    TraceResult trace;
+    UTIL_TraceHull(traceStart, traceEnd, dont_ignore_monsters, head_hull,
+                   player->edict(), &trace);
+    if (trace.pHit != target->edict())
+        return false;
+
     // HClawsTouch (original RVA 0x72DE0) stores the player's health,
     // briefly reduces health to one, and chooses the infected player class
     // from the host NPC's classname/body. Inventory removal happens once in
