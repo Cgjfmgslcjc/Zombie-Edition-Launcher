@@ -84,6 +84,23 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
+# The original Zombie Edition baby headcrab uses a lighter health cap and
+# its own leap-touch handler (it does not bite player-class targets).
+zombie_replace_sdk_text(
+    "dlls/headcrab.cpp"
+    "void Spawn( void );\n\tvoid Precache( void );\n\tvoid SetYawSpeed( void );\n\tfloat GetDamageAmount( void )"
+    "void Spawn( void );\n\tvoid Precache( void );\n\tvoid SetYawSpeed( void );\n\tvoid StartTask( Task_t *pTask );\n\tvoid EXPORT BabyLeapTouch( CBaseEntity *pOther );\n\tfloat GetDamageAmount( void )"
+)
+zombie_replace_sdk_text(
+    "dlls/headcrab.cpp"
+    "pev->health = gSkillData.headcrabHealth * 0.25f;\t// less health than full grown"
+    "pev->health = gSkillData.headcrabHealth * 0.1f;\t// recovered from Zombie Edition BabyCrab::Spawn"
+)
+zombie_replace_sdk_text(
+    "dlls/headcrab.cpp"
+    "void CBabyCrab::Precache( void )"
+    "void CBabyCrab::StartTask( Task_t *pTask )\n{\n\tm_iTaskStatus = TASKSTATUS_RUNNING;\n\tif( pTask->iTask == TASK_RANGE_ATTACK1 )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, pAttackSounds[0], GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tm_IdealActivity = ACT_RANGE_ATTACK1;\n\t\tSetTouch( &CBabyCrab::BabyLeapTouch );\n\t}\n\telse\n\t\tCHeadCrab::StartTask( pTask );\n}\n\nvoid CBabyCrab::BabyLeapTouch( CBaseEntity *pOther )\n{\n\tif( !pOther || !pOther->pev || pOther->pev->takedamage == DAMAGE_NO ||\n\t\tpOther->Classify() == Classify() || pOther->Classify() == CLASS_PLAYER )\n\t{\n\t\tSetTouch( NULL );\n\t\treturn;\n\t}\n\n\tif( !FBitSet( pev->flags, FL_ONGROUND ) )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pBiteSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tpOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );\n\t}\n\n\tSetTouch( NULL );\n}\n\nvoid CBabyCrab::Precache( void )"
+)
 # Multiplayer uses a separate rules class. Keep its player extension hooks
 # separate from single-player and gate headcrab-only behavior in the player code.
 zombie_replace_sdk_text(
