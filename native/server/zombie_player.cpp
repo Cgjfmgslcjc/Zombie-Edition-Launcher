@@ -39,6 +39,59 @@ bool IsHeadcrabWeapon(const char *classname)
          !strcmp(classname, "weapon_hclaws"));
 }
 
+const char *ZombieConversionClass(const char *classname)
+{
+    if (!classname)
+        return NULL;
+
+    if (!strcmp(classname, "monster_barney"))
+        return "monster_zombie_barney";
+    if (!strcmp(classname, "monster_human_grunt"))
+        return "monster_zombie_grunt1";
+    if (!strcmp(classname, "monster_scientist"))
+        return "monster_zombie_scientist";
+
+    return NULL;
+}
+
+bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
+{
+    if (!player || !target || !target->pev ||
+        !player->m_bIsHeadCrabNow ||
+        (player->pev->flags & FL_ONGROUND) != 0 ||
+        target->pev->deadflag != DEAD_NO ||
+        target->pev->health <= 0.0f ||
+        target->pev->takedamage == DAMAGE_NO ||
+        gpGlobals->time < player->m_flNextParasiteTime)
+        return false;
+
+    const char *zombieClass =
+        ZombieConversionClass(STRING(target->pev->classname));
+    if (!zombieClass)
+        return false;
+
+    // The original HClawsTouch only enters its infection path while airborne
+    // and for living human NPC classes. Spawn the matching recovered
+    // Zombie-Edition conversion entity before removing the source NPC.
+    CBaseEntity *infected = CBaseEntity::Create(
+        zombieClass, target->pev->origin, target->pev->angles,
+        ENT(player->pev));
+    if (!infected)
+        return false;
+
+    // Keep the source's skin/body where the replacement class supports it.
+    infected->pev->skin = target->pev->skin;
+    UTIL_Remove(target);
+
+    player->m_flNextParasiteTime = gpGlobals->time + 1.0f;
+    player->pev->velocity.z = Q_max(player->pev->velocity.z, 120.0f);
+    EMIT_SOUND_DYN(ENT(player->pev), CHAN_WEAPON,
+                   RANDOM_SOUND_ARRAY(g_HeadCrabAttackSounds),
+                   1.0f, ATTN_NORM, 0, PITCH_NORM);
+    player->SetAnimation(PLAYER_ATTACK1);
+    return true;
+}
+
 float ZombieClassHealthCap(const CZombiePlayer *player)
 {
     if (player->m_iZombieClass == 1)
@@ -95,6 +148,7 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_flAPFrDecreaseTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flHPRegenTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flZombify, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_flNextParasiteTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bFrenzy, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bClaws, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bIsZombifying, FIELD_BOOLEAN),
@@ -175,6 +229,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_flAPFrDecreaseTime = gpGlobals->time;
     zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
     zombiePlayer->m_flZombify = 0.0f;
+    zombiePlayer->m_flNextParasiteTime = gpGlobals->time;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
     zombiePlayer->m_bIsZombifying = FALSE;
@@ -255,9 +310,6 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
 
 void CZombiePlayer::HClawsTouch(CBaseEntity *other)
 {
-    // Original weapon_hclaws installs a player touch callback which dispatches
-    // the headcrab weapon's attack routine. It does not infect or convert the
-    // entity that touched the player.
     if (!other || !other->pev || !m_pActiveItem)
         return;
 
@@ -269,7 +321,14 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     if (weapon->m_flNextPrimaryAttack > gpGlobals->time)
         return;
 
-    weapon->PrimaryAttack();
+    // A successful airborne contact with a living human NPC starts the
+    // original human-to-zombie conversion path. Other contacts do not infect.
+    if (TryParasitizeHuman(this, other))
+    {
+        weapon->m_flNextPrimaryAttack = gpGlobals->time + 1.0f;
+        weapon->m_flNextSecondaryAttack = gpGlobals->time + 1.0f;
+        weapon->m_flTimeWeaponIdle = gpGlobals->time + 1.0f;
+    }
 }
 
 
