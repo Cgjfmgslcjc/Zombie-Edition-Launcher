@@ -142,7 +142,7 @@ The `PrescheduleThink` override at RVA `0x000325F0` contains a separate stealth/
 - Only on skill level 3 does it consider fading. It requires a valid `m_hEnemy` handle, the enemy entity's `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the Fast Zombie's own `FL_ONGROUND` bit to be set.
 - When those conditions hold, `m_iTargetRanderamt` at `this + 0x2F4` becomes 20; otherwise it is set to 255.
 - The current `pev->renderamt` moves toward the target in steps of 10 per preschedule update. When fading down from exactly 255, it emits `debris/beamstart1.wav` once at the transition.
-- It sets `pev->rendermode` to 2 (`kRenderTransTexture`) while performing this alpha behavior.
+- It sets `pev->renderfx` to 2 while performing this alpha behavior.
 
 This is a real custom behavior in the original class, not a stock-zombie property. The class-state field at `this + 0x180` maps to `m_Activity` in the portable monster layout; the comparison against 4 is a check for `ACT_RUN`.
 
