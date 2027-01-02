@@ -3348,19 +3348,19 @@ The base StartTask branches for the task IDs used by these schedules were checke
 This closes the custom-schedule side of the search: no preceding task in FZombieJump, FZombieJumpAttack, FZombieJumpLand, or the other seven Fast Zombie schedules populates m_hTargetEnt. The handle must be valid before the Fast Zombie enters the custom schedule sequence, or be supplied by an external callback. The original setter remains unresolved.
 
 
-## 111. Deferred compatibility check: JumpLand task 0x49 handle validity
+## 111. Deferred compatibility check: generic target-handle task 0x07 validity
 
 **Status: recorded for post-port validation; do not change the original behavior or block the port on this issue.**
 
-The null-dereference risk described in section 109 is intentionally deferred at the user's direction. During the current implementation pass, reproduce the recovered Fast Zombie behavior and complete the port first. After the code is integrated, run a focused runtime test to determine whether the Android implementation can reach JumpLand task 0x49 with an invalid m_hTargetEnt.
+The null-dereference path described in the earlier analysis belongs to base StartTask task ID 0x07, not Fast Zombie's JumpLand task 0x49. This is retained as a post-port compatibility check only. Complete the Fast Zombie port first; then test whether any actual Fast Zombie runtime path can invoke task 0x07 with an invalid m_hTargetEnt.
 
 Until that post-port test:
 - Do not add a speculative m_hTargetEnt assignment.
-- Do not alter the original task sequence to hide the condition.
+- Do not alter Fast Zombie's recovered schedule sequence to hide the condition.
 - Do not add an unverified fallback target.
 - Keep this as a known compatibility/test item, not a current implementation blocker.
 
-The runtime test should record the handle validity immediately before task 0x49, the schedule/task transition that led there, and whether the original game data guarantees a valid target. Only if the port reproduces the failure should a fix be designed, with the smallest behavior-preserving change.
+The runtime test should record whether task 0x07 is ever entered by Fast Zombie, the handle validity at entry, and the schedule/task transition that led there. Only if the port actually reaches this path with an invalid handle should a fix be considered.
 
 
 ## 112. Client DLL recovered: zombie gameplay is implemented as a client-side HUD/UI layer too
@@ -3757,11 +3757,11 @@ This rules out the obvious jump-launch producer candidates: the target handle is
 
 ## 129. Fast Zombie allocation and Spawn do not seed m_hTargetEnt
 
-The Fast Zombie private-data factory/constructor path at RVA `0x31C5F` allocates the `0x2FC)-byte object, installs the Fast Zombie vtable at VA `0x100C078C`, and stores the `entvars` pointer at object `+0x4`. It does not initialize the `m_hTargetEnt` member at `+0x114`.
+The Fast Zombie private-data factory/constructor path at RVA `0x31C5F` allocates the `0x2FC`-byte object, installs the Fast Zombie vtable at VA `0x100C078C`, and stores the `entvars` pointer at object `+0x4`. It does not initialize the `m_hTargetEnt` member at `+0x114`.
 
 Fast Zombie Spawn at RVA `0x31FF0` was rechecked through its complete body. It calls Precache, configures the hull and movement/health state, initializes several custom fields, and finally invokes virtual slot `+0x124` (the inherited lifecycle/state routine at RVA `0x59C80`). That routine clears `m_hEnemy` at `+0x100`, resets monster state, and schedules its own think callback; it does not set `m_hTargetEnt`.
 
-Thus neither object construction, Fast Zombie Spawn, nor the lifecycle routine called at the end of Spawn explains the non-null target handle required by JumpLand task `0x49`. The original null-handle risk remains recorded for post-port runtime validation only; no fix is being applied during the port.
+Thus neither object construction, Fast Zombie Spawn, nor the lifecycle routine called at the end of Spawn initializes `m_hTargetEnt`. This is not a JumpLand blocker: task `0x49` uses `m_hEnemy`. The only remaining null-handle concern is the generic task-`0x07` path, which remains deferred for post-port runtime validation.
 
 
 ## 130. Corrected interpretation of the Fast Zombie schedule-type lookup table
@@ -3795,3 +3795,14 @@ The lookup maps schedule type values as follows (table index is input type minus
 - Type 48 -> JumpLand.
 
 This agrees with the independently recovered runtime call sites: StartTask task `0x25` requests type `0x2E` and receives JumpAttack; GetSchedule requests `0x30` for JumpLand, `0x2E` while airborne, `0x13` for TakeCoverFromBestSound, and `0x16` for the base schedule-type path.
+
+
+## 131. Critical correction: the deferred null-handle concern is not in Fast Zombie JumpLand
+
+The task jump table has been checked again against the actual task ID in the schedule record:
+
+- Fast Zombie's `FZombieJumpLand` task ID `0x49` dispatches to RVA `0x856DC`. That branch validates and resolves `this + 0x100` (`m_hEnemy`), not `this + 0x114`.
+- The unguarded `m_hTargetEnt` dereference previously attributed to JumpLand is at RVA `0x85A14`, which is task ID `0x07` (`TASK_MOVE_TO_TARGET_RANGE` in the portable SDK task numbering), not task ID `0x49`.
+- None of the ten recovered Fast Zombie custom schedules contains task ID `0x07`.
+
+Therefore the earlier JumpLand-specific null-handle diagnosis was a task-table indexing error and is withdrawn. The user-requested post-port check remains recorded, but its correct scope is whether Fast Zombie can enter the generic task-0x07 path with an invalid `m_hTargetEnt`. Do not spend current implementation time fixing or synthesizing that handle. Complete the Fast Zombie port first, then run the targeted test only if the runtime can reach task 0x07.
