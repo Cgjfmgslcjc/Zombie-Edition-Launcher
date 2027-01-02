@@ -3426,3 +3426,19 @@ The UI construction code references the class descriptions and labels while crea
 ## 114. Deferred JumpLand bug remains a post-port test only
 
 Section 111 is the active disposition for the task-0x49 invalid-handle concern: it is recorded, intentionally not fixed during reverse engineering, and must not delay implementation. The client UI analysis does not change that decision. Revisit it only after the Fast Zombie/server code has been ported and a runtime test can establish whether the Android build actually reaches task 0x49 with an invalid target handle.
+
+
+## 115. Client-side command/menu hooks confirm separate zombie interaction paths
+
+The client binary contains a separate command-menu configuration path, distinct from the VGUI upgrade catalogue. Its strings include:
+
+- `commandmenu.txt` as the configuration file.
+- `ForceCloseCommandMenu` as a registered/recognized command string.
+- `zomtypechoose%d` as a parameterized zombie-class selection command.
+- `T1Chckd`, `T2Chckd`, `T2NewBut`, and `BuyKey` as internal menu/control identifiers.
+- `Breeder menu`, `Rusher menu`, and `Crasher menu` as class-specific menu names.
+- Error paths for invalid upgrade indices and invalid class values outside 1, 2, or 3.
+
+This establishes three client-side control layers: the class-selection UI, the upgrade purchase UI, and the configurable command menu. The `zomtypechoose%d` string indicates that class selection is emitted through a numbered command family; the exact number-to-class mapping and server-side handler still need to be recovered rather than guessed from menu order.
+
+The invalid-class diagnostic explicitly limits the accepted class selector to values 1, 2, and 3. This is consistent with the three class choices (Breeder, Rusher, Crasher), but the exact mapping from numeric value to displayed class remains unconfirmed in this pass.
