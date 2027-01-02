@@ -692,14 +692,16 @@ void CFastZombie::PrescheduleThink()
     m_iTargetRanderamt = iTarget;
     if (pev->renderamt > (float)iTarget)
     {
+        if (pev->renderamt >= 255.0f && iTarget < 255)
+            SENTENCEG_PlayRndSz(ENT(pev), "*Using...", 0.8f, 0.2f, 0, 100);
+
         pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 50.0f);
-        pev->renderfx = 2;
     }
     else if (pev->renderamt < (float)iTarget)
     {
         pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 50.0f);
-        if (pev->renderamt >= 255.0f)
-            pev->renderfx = 0;
     }
+
+    pev->renderfx = (pev->renderamt >= 255.0f) ? 0 : 2;
 }
 
