@@ -80,14 +80,14 @@ player presentation is instead expressed through the crab-suit weapon bit,
 headcrab state, low camera height, and custom HUD/weapon viewmodels; a
 third-person player-model replacement is not evidenced by this DLL path.
 
-The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl, and their player animation extensions are "claws" and "hclaws" respectively. The normal claw melee attack is a first pass and does not yet match the original CClaws::ShootAgain trace and timing. The original CWeaponHCrabClaws::Deploy installs CBasePlayer::HClawsTouch through the player's touch setter (call RVA 0x43C1A, setter RVA 0x72DD0). The Android port now installs the callback, filters same-class contacts, traces 32 units forward with the head hull, and accepts the original human NPC classnames (scientist, Barney, human grunt). A valid contact removes the headcrab weapon, stores health, freezes the player at 1 HP, and starts the original 10-second zombification timer. The finish path restores health, movement, class speed, fades the screen, and gives weapon_claws (plus weapon_babycrab when that upgrade is active).
+The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl, and their player animation extensions are "claws" and "hclaws" respectively. The original HClawsTouch handler is at RVA 0x44A20. It rejects dead/non-damageable targets, same-class contacts, and player-class targets. Its special conversion path is gated by the headcrab player being airborne and recognizes the human NPC classes Scientist, Barney, and Human Grunt; it creates the corresponding Zombie Edition human-conversion entity and removes the source NPC. The native port now implements that gameplay path: airborne contact by a headcrab player replaces monster_scientist, monster_barney, or monster_human_grunt with monster_zombie_scientist, monster_zombie_barney, or monster_zombie_grunt1. Those registered conversion entities then run their existing staged mutation sequence. A one-second saved cooldown prevents repeated contacts from spawning multiple conversions. The player is deliberately retained so single-player control continues after infecting an NPC; the original handler's entity-removal tail is not copied blindly because it removes the player entity as well as the victim.
 
 ## 4. Remaining player work
 
 The current implementation is the first server-side pass. The following still require direct recovery and client integration:
 
 - exact original claw attack trace, damage, animation-event timing, and secondary-attack behavior;
-- remaining HClawsTouch parity: exact screen/sound effects, NPC-side removal helper behavior, and collision edge cases;
+- remaining HClawsTouch parity: exact impact effects, source-NPC cleanup edge cases, and whether the original player-removal behavior should be represented as a separate post-infection transition;
 - original player class/state transitions and the full zombieclass rules;
 - baby-headcrab and barnacle-gun weapon behavior;
 - headcrab view/camera and any attached-model rendering;
