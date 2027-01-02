@@ -88,8 +88,8 @@ zombie_replace_sdk_text(
 # included in save/restore rather than being kept in transient globals.
 zombie_replace_sdk_text(
     "dlls/player.cpp"
-    "#include\t\"player.h\""
-    "#include\t\"player.h\"\n#include \"zombie_player.h\""
+    "#include \"player.h\""
+    "#include \"player.h\"\n#include \"zombie_player.h\""
 )
 zombie_replace_sdk_text(
     "dlls/player.cpp"
