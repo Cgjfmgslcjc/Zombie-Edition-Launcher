@@ -107,13 +107,13 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     {
         player->pev->flags |= FL_DUCKING;
         player->pev->view_ofs = Vector(0, 0, 1);
-        player->pev->iuser3 = 1;
 
-        // The original spawn path gives the player an item_crabsuit, which
-        // removes ordinary inventory and supplies the matching claw weapon.
+        // The original order is significant: item_crabsuit chooses the
+        // ordinary claws before the spawn routine marks IsHeadCrabNow.
         player->GiveNamedItem("item_crabsuit");
 
         player->pev->maxspeed = 0.0f;
+        player->pev->iuser3 = 1;
         player->pev->iuser4 = 1;
     }
 }
