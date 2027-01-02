@@ -24,12 +24,9 @@ The Spawn routine confirms:
 | `pev->friction` | `1.0` |
 | Blood color | `0xC3` (`BLOOD_COLOR_GREEN`) |
 | `m_flFieldOfView` | `-0.7` |
-| `m_Activity` | `ACT_RESET` |
 | `m_afCapability` | raw value `0x2340` |
 
-The Spawn routine also clears its sequence and invokes a virtual initialization
-method after writing the entity and monster fields. The virtual slot has not
-yet been mapped with enough certainty to name it in the port.
+The Spawn routine writes `m_MonsterState = 0` and invokes a virtual initialization method after writing the entity and monster fields. It does not directly write `m_Activity` in the inspected body.
 
 ## Precache
 
