@@ -11,6 +11,8 @@ class CZombiePlayer : public CBasePlayer
 public:
     static TYPEDESCRIPTION m_SaveData[];
 
+    void SetZombieBloodColor(int color) { m_bloodColor = color; }
+
     int m_iDeadZombieBodyNum;
     BOOL m_bIsHeadCrabNow;
     BOOL m_bHCCheatCheck;
