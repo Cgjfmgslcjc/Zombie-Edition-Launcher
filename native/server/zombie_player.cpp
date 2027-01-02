@@ -345,11 +345,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
     const bool crabPlayer = zombiePlayer->m_bIsHeadCrabNow ||
         (player->pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0;
-    if (!headcrabStart && !crabPlayer)
-        return;
-
-    // Original CBasePlayer::PlayerThink (RVA 0x74510) enforces class health
-    // caps continuously, including the +5 health upgrade for class 1.
+    // Original PlayerThink applies regeneration and armor timers even
+    // outside the headcrab state. Zombification pauses both until it ends.
     if (zombiePlayer->m_bIsZombifying)
     {
         if (gpGlobals->time >= zombiePlayer->m_flZombify)
@@ -357,8 +354,14 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         return;
     }
 
-    UpdateZombieClassHealth(zombiePlayer);
     UpdatePlayerRegeneration(zombiePlayer);
+
+    if (!headcrabStart && !crabPlayer)
+        return;
+
+    // Original CBasePlayer::PlayerThink (RVA 0x74510) enforces class health
+    // caps continuously, including the +5 health upgrade for class 1.
+    UpdateZombieClassHealth(zombiePlayer);
 
     // info_player_start spawnflag 32 is "Headcrab from start" in the
     // original FGD. StartAsHeadcrab sets both state flags before granting
