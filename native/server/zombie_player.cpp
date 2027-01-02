@@ -280,9 +280,17 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     UpdatePlayerRegeneration(zombiePlayer);
     UpdateZombieClassHealth(zombiePlayer);
 
+    // Original PlayerThink forces the camera almost to the floor while the
+    // player is in headcrab form, and clears the transient zombifying flag.
+    if (zombiePlayer->m_bIsHeadCrabNow)
+    {
+        player->pev->view_ofs.z = 1.0f;
+        zombiePlayer->m_bIsZombifying = FALSE;
+    }
+
     // info_player_start spawnflag 32 is "Headcrab from start" in the
-    // original FGD. StartAsHeadcrab sets both state flags before granting
-    // item_crabsuit.
+    // original FGD. StartAsHeadcrab grants item_crabsuit before setting
+    // IsHeadCrabNow and SpawnedAsHeadcrab.
     if ((player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0 &&
         !zombiePlayer->m_bSpawnedAsHeadcrab)
     {
