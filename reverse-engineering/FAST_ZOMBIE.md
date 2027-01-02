@@ -3361,3 +3361,26 @@ Until that post-port test:
 - Keep this as a known compatibility/test item, not a current implementation blocker.
 
 The runtime test should record the handle validity immediately before task 0x49, the schedule/task transition that led there, and whether the original game data guarantees a valid target. Only if the port reproduces the failure should a fix be designed, with the smallest behavior-preserving change.
+
+
+## 112. Client DLL recovered: zombie gameplay is implemented as a client-side HUD/UI layer too
+
+The original archive's `zombie/cl_dlls/client.dll` has now been extracted and fingerprinted separately from the server DLL:
+
+- PE32 i386, image base `0x10000000`, timestamp `2008-11-22 11:43:50`.
+- File size: 421,888 bytes.
+- SHA-256: `3eac040e7096ce7b1a51fc76c4b44e1fcbb36b38135e37fea8de4d547a1e6925`.
+
+Its import table shows a conventional GoldSrc client DLL with VGUI support. Its exported GoldSrc HUD entry points include `HUD_Init`, `HUD_Redraw`, `HUD_UpdateClientData`, `HUD_Frame`, `HUD_PostRunCmd`, `HUD_ProcessPlayerState`, `HUD_StudioEvent`, `HUD_TempEntUpdate`, and the normal player-movement/prediction callbacks.
+
+The string table establishes that the client is not merely a stock HUD. It contains zombie-specific presentation and menu content, including:
+
+- A custom claw weapon sprite reference: `sprites/weapon_claws_alt.spr`.
+- Zombie shop/upgrade descriptions: resurrection of dead zombies, host-health drain with doubled attack speed, protecting the headcrab with claws, commanding other zombies, increased ammo capacity, faster/longer jumping, host-health gain from eating, headcrab health, and a speed/damage upgrade.
+- Zombie Orders UI strings.
+- Team selection UI strings and commands, including `jointeam 1` through `jointeam 5`, team names/colors, and team information text.
+- Standard multiplayer message handlers and HUD strings: `DeathMsg`, `TeamInfo`, `TeamScore`, `ScoreInfo`, `InitHUD`, and `ResetHUD`.
+
+This proves the original mod's infection/zombie gameplay includes client-side HUD, team selection, upgrade/shop UI, and zombie command presentation. These are separate from the server-side NPC behavior and must be ported through the client bridge or launcher UI; implementing only the server entities would leave major visible functionality missing.
+
+No client code has been modified yet. The next client pass will map the message handlers and identify which zombie-specific strings belong to the shop, zombie order menu, team selection, and claw HUD paths.
