@@ -3742,3 +3742,14 @@ Fast Zombie can fall back to base GetSchedule in monster states 1 and 3; base Ge
 The separate task dispatcher at RVA `0x10680` does contain a branch that resolves/replaces an object at offset `+0x114`, but it is not the Fast Zombie StartTask or RunTask implementation: Fast Zombie's vtable slots above point to `0x32730` and `0x32770`, and those explicitly delegate to `0x853F0`/`0x84D50`. Do not attribute the `0x10680` path to Fast Zombie without a real call edge.
 
 This narrows the unresolved question further: neither Fast Zombie's own task overrides, nor the base StartTask branch for task `0x26`, supplies the handle consumed by JumpLand task `0x49`.
+
+
+## 128. Fast Zombie's jump animation event and leap solvers do not initialize m_hTargetEnt
+
+The remaining Fast-Zombie-specific jump path has been checked as a separate producer candidate:
+
+- `HandleAnimEvent` at RVA `0x31D30` handles events 1/2 as melee attacks and event 3 as the leap launch. Event 3 copies the precomputed vector from `this + 0x2D4` to `pev->velocity`, sets toss movement, clears on-ground, and advances `m_flNextJump`. It never reads or writes `this + 0x114`.
+- Leap solver RVAs `0x32170` and `0x32380` resolve `m_hEnemy` at `this + 0x100`, calculate a candidate point/trajectory, and store the accepted velocity in `m_vecJumpVelocity` at `this + 0x2D4`. Neither solver accesses `m_hTargetEnt` at `+0x114`.
+- Fast Zombie StartTask/RunTask overrides (`0x32730`/`0x32770`) likewise contain no target-handle assignment. Their custom task paths use the launch vector / facing vector, while inherited task handling remains delegated to `0x853F0`/`0x84D50`.
+
+This rules out the obvious jump-launch producer candidates: the target handle is not copied from the enemy during trajectory calculation or at the animation event. The enemy handle and jump vector are separate data paths, and the JumpLand task's `m_hTargetEnt` dependency remains unexplained.
