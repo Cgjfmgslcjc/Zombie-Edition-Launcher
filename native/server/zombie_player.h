@@ -15,7 +15,9 @@ public:
     int Restore(CRestore &restore) override;
 
     void SetZombieBloodColor(int color) { m_bloodColor = color; }
+    void EXPORT HClawsTouch(CBaseEntity *other);
     BOOL m_bZombiePlayerInitialized;
+    float m_flNextHeadcrabTouch;
 
     int m_iDeadZombieBodyNum;
     BOOL m_bIsHeadCrabNow;
