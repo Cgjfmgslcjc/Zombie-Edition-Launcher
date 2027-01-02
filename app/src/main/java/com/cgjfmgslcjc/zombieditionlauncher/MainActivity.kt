@@ -373,17 +373,17 @@ class MainActivity : AppCompatActivity() {
         }
         try {
             // Match the proven Gunmod launcher contract:
-            // - XASH3D_GAME points at the base game ("valve").
-            // - -game selects the actual mod directory ("zombie").
-            // - XASH3D_GAMELIBDIR points at this APK's nativeLibraryDir;
-            //   the engine resolves libhl_android_arm64.so and
-            //   libclient_android_arm64.so through its Android loader.
-            // Do not pass custom -dll/-clientlib switches: Gunmod does not
-            // use them, and they are not part of Xash3D's launcher contract.
-            val args = listOf("-game", mod.name, "-console", "-log").joinToString(" ")
+            // XashActivity maps the "gamedir" extra directly to XASH3D_GAME.
+            // This must be the actual mod directory, not the base Half-Life
+            // directory. Zombie's gameinfo.txt/liblist.gam declares its
+            // shared base assets (valve) to the engine.
+            // Keep argv free of "-game": it would override the selected game.
+            // The Android loader resolves our ARM64 game-code libraries via
+            // XASH3D_GAMELIBDIR (gamelibdir), as in the Gunmod launcher.
+            val args = listOf("-console", "-log").joinToString(" ")
             startActivity(Intent().setClassName(enginePackage, ENGINE_ACTIVITY).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("gamedir", "valve")
+                putExtra("gamedir", mod.name)
                 putExtra("basedir", root.absolutePath)
                 putExtra("argv", args)
                 putExtra("gamelibdir", libs.absolutePath)
