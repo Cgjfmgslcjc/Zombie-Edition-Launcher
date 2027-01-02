@@ -198,6 +198,27 @@ zombie_replace_sdk_text(
     "// player is registered by native/server/zombie_player.cpp"
 )
 
+# Zombie faction relationships:
+# - infected players use CLASS_ALIEN_MONSTER so stock zombies treat them as allies;
+# - headcrab-form players use CLASS_ALIEN_PREY, matching NPC headcrabs;
+# - scientists explicitly fear/hate the alien-monster faction;
+# - NPC headcrab leap attacks must never damage player entities.
+zombie_replace_sdk_text(
+    "dlls/scientist.h"
+    "int Classify( void );"
+    "int Classify( void );\n\tint IRelationship( CBaseEntity *pTarget ) override;"
+)
+zombie_replace_sdk_text(
+    "dlls/scientist.cpp"
+    "int CScientist::Classify( void )\n{\n\treturn CLASS_HUMAN_PASSIVE;\n}"
+    "int CScientist::Classify( void )\n{\n\treturn CLASS_HUMAN_PASSIVE;\n}\n\nint CScientist::IRelationship( CBaseEntity *pTarget )\n{\n\tif( pTarget && pTarget->Classify() == CLASS_ALIEN_MONSTER )\n\t\treturn R_HT;\n\treturn CTalkMonster::IRelationship( pTarget );\n}"
+)
+zombie_replace_sdk_text(
+    "dlls/headcrab.cpp"
+    "if( pOther->Classify() == Classify() )"
+    "if( pOther->IsPlayer() || pOther->Classify() == Classify() )"
+)
+
 # These are recovered Zombie Edition server entities, compiled into the
 # ARM64 server DLL rather than merely shipped as data files.
 target_sources(server PRIVATE
