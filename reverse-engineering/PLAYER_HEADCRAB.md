@@ -41,7 +41,7 @@ server/zombie_player.cpp now provides:
 
 - item_crabsuit with the recovered headcrab model and pickup behavior;
 - weapon_claws and weapon_hclaws registrations and viewmodels;
-- map-driven headcrab-start handling from info_player_start spawnflag 32; the port sets the state before item pickup so it receives weapon_hclaws, then applies the original zero-maxspeed immobilization;
+- map-driven headcrab-start handling from info_player_start spawnflag 32; the port sets the state before item pickup so it receives weapon_hclaws and preserves the crab-suit movement speed. The original StartAsHeadCrab writes maxspeed=0 after pickup, which would leave this port permanently unable to leap or parasitize, so that immobilizing write is intentionally omitted;
 - player initialization and Think hooks in the single-player game rules,
   with crab-only behavior gated so ordinary Half-Life player spawns retain
   their native spawn stats;
@@ -87,7 +87,7 @@ The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their vi
 The current implementation is the first server-side pass. The following still require direct recovery and client integration:
 
 - exact original claw attack trace, damage, animation-event timing, and secondary-attack behavior;
-- remaining HClawsTouch parity: exact trace acceptance, host death/corpse handling, screen-fade effects, and post-conversion animation timing;
+- remaining HClawsTouch parity: exact trace acceptance edge cases, host death/corpse handling, screen-fade effects, and post-conversion animation timing;
 - original player class/state transitions and the full zombieclass rules;
 - baby-headcrab and barnacle-gun weapon behavior;
 - headcrab view/camera and any attached-model rendering;
