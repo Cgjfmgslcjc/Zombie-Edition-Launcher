@@ -3324,3 +3324,25 @@ JumpLand StartTask task `0x49` at RVA `0x85A14` calls `0x18840` for `this + 0x11
 This is a hard precondition, not merely a preferred state: task `0x49` requires `m_hTargetEnt` to be valid when it starts, otherwise this path dereferences null. That sharply constrains the missing producer search. A correct port must not blindly copy this unsafe sequence; it should either reproduce the original guaranteed setup or explicitly fail/skip the task when the target handle is invalid, while preserving the valid-target movement behavior.
 
 The original binary still does not reveal the Fast Zombie-specific assignment source. The evidence now indicates that if the supplied JumpLand schedule is reached with an empty `m_hTargetEnt`, the original code itself has a crash path.
+
+
+## 110. None of the ten Fast Zombie custom schedules contains a target-handle setup task
+
+All ten schedule task arrays were decoded directly from the data section and cross-checked against the base StartTask branches:
+
+| Schedule | Task IDs in execution order |
+|---|---|
+| FZombieFail | 56, 3B, 02, 3C |
+| FZombieExposed | 56, 24, 3D, 3C |
+| FZombieTakeCoverFromEnemy | 56, 01, 3D, 47, 13, 5B, 59, 1F |
+| FZombieTakeCoverFromEnemy2 | 56, 01, 1F, 3D, 4B, 13, 5B, 59, 1F |
+| FZombieTakeCoverFromBestSound | 3D, 56, 46, 13, 5B, 59, 57 |
+| FZombieHide | 56, 3B, 01, 3C |
+| FZombieHunt | 08, 13, 5B |
+| FZombieJump | 56, 3F, 3C |
+| FZombieJumpAttack | 3D, 5E |
+| FZombieJumpLand | 3D, 3B, 59, 49, 13, 5A, 5B, 59, 1F, 3D |
+
+The base StartTask branches for the task IDs used by these schedules were checked for writes to this + 0x114; none assigns the EHANDLE. Task 0x49 is the only task in these ten custom schedules that directly consumes m_hTargetEnt. The other target-handle consumers found so far are generic base movement/task paths, not target setup performed by these schedule arrays.
+
+This closes the custom-schedule side of the search: no preceding task in FZombieJump, FZombieJumpAttack, FZombieJumpLand, or the other seven Fast Zombie schedules populates m_hTargetEnt. The handle must be valid before the Fast Zombie enters the custom schedule sequence, or be supplied by an external callback. The original setter remains unresolved.
