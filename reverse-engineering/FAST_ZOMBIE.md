@@ -3259,3 +3259,14 @@ This proves that JumpLand's own task sequence does not prepare `m_hTargetEnt` be
 The route code confirms the member's role but is not its producer. In the movement-route dispatcher at RVA `0x57560`, route mode 1 resolves `this + 0x114` and passes the target entity's origin to route builder `0x58A90`; route mode 2 instead resolves `this + 0x100` (`m_hEnemy`) and uses the enemy last-known position. The movement update routine at RVA `0x596E0` independently selects the target handle for route mode 1 and the enemy handle for route mode 2. These are read/consume paths, not assignments.
 
 The remaining producer search is consequently narrowed to the code that prepares or transitions the Fast Zombie into FZombieJumpLand, including the preceding FZombieJumpAttack completion path and any inherited movement-target setup callback. No assignment is inferred from the route readers.
+
+
+## 105. Fast Zombie GetSchedule and base fallback do not assign m_hTargetEnt
+
+The Fast Zombie GetSchedule override at RVA `0x32870` was checked again as a possible pre-JumpLand producer. Its custom branches inspect `m_MonsterState` at `+0x18C`, condition bits at `+0xFC`, `pev->movetype` at `pev + 0x108`, and `pev->flags` at `pev + 0x1A4`. It requests schedule types through virtual slot `+0x174`; the grounded airborne transition requests type `0x30` (FZombieJumpLand), while the airborne branch requests type `0x2E` (FZombieJumpAttack). No branch reads or writes `this + 0x114), and there is no EHANDLE assignment call in this method.
+
+When its custom state checks do not select a special schedule, the override calls the base GetSchedule implementation at RVA `0x866C0`. The base implementation was cross-checked across its body: it manipulates schedule/condition state and may clear `m_hEnemy` at `+0x100`, but it contains no access to `m_hTargetEnt` at `+0x114` and no assignment to that handle.
+
+This rules out both the Fast Zombie's schedule-selection override and its ordinary base GetSchedule fallback as the direct producer of the handle before the JumpLand transition. The transition itself is only a schedule-type request; it does not carry an entity pointer or populate `m_hTargetEnt`.
+
+The remaining likely source is earlier target setup in the inherited monster task/movement flow, or an external gameplay callback that stores a target handle before the airborne/landing schedule sequence. The handle producer is still unconfirmed.
