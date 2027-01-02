@@ -3823,3 +3823,12 @@ When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -1
 ## 135. Leap animation event 3 does not emit the cloak sound
 
 Fast Zombie animation event 3 at RVA `0x31D58` only switches to toss movement, clears `FL_ONGROUND`, copies `m_vecJumpVelocity` into velocity, and sets the next-jump cooldown to current time plus three seconds. It does not emit a sound. The `debris/beamstart1.wav` sample is used by the render-amount/visibility transition path in PrescheduleThink, not by the leap event. The native jump-event sound call was removed; the transition sound remains in PrescheduleThink.
+
+
+## 136. Fast Zombie GetSchedule state switch: ALERT is the special jump state
+
+The original GetSchedule switch at RVA `0x32870` compares `m_MonsterState` against 1, 2 and 3. With the HLSDK state enum (`IDLE=1`, `ALERT=2`, `COMBAT=3`), states 1 and 3 share the sound-selection path, while state 2 enters the special jump/combat path:
+- IDLE and COMBAT: if hearing sound, `m_iType & 0x20` requests schedule type `0x13`; `m_iType & 0x01` requests type `0x09`; otherwise delegate to base GetSchedule.
+- ALERT: enemy-dead condition delegates to base; toss movement chooses JumpAttack while airborne and JumpLand after landing; a best-sound condition requests type `0x13`; light/heavy damage increments frustration; CAN_RANGE_ATTACK2 requests base schedule type `0x16`; otherwise delegate to base.
+
+The conditional schedule cases in GetScheduleOfType are also state 2, therefore they are conditional on `MONSTERSTATE_ALERT`, not `MONSTERSTATE_COMBAT`: type `0x08` selects FZombieHide and type `0x29` selects FZombieFail only in ALERT. The native dispatch was corrected to use these exact state cases.
