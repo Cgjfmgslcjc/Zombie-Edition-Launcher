@@ -49,7 +49,7 @@ server/zombie_player.cpp now provides:
   class, upgrade, regeneration, shield, and progression state fields;
 - removal of the player's previous inventory when the crab suit is acquired;
 - a headcrab-state pickup gate so ordinary stock guns cannot be added while the crab suit/headcrab state is active;
-- the original class 0/1/2 health, max-speed, and view-height values;
+- the original class 0/1/2 health and max-speed values; the headcrab state also forces the player's view offset Z to 1 unit in PlayerThink;
 - the original per-life reset behavior: experience and all purchased upgrade
   flags are cleared on each player spawn; transient headcrab/zombification
   state is also reset;
@@ -66,6 +66,20 @@ The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
 need to be recovered before wiring XP into gameplay.
 
+The original client DLL has three headcrab HUD sprite sets: crabhealth,
+crabsuit, and crabflash. Its Health message reads two bytes (current health
+and maximum health), and the health gauge scales against the second value.
+The Android client patch selects the crab sprite sets when weapon bit
+0x40000000 is present; the server now sends the maximum-health byte and
+updates the message when either current or maximum health changes.
+
+The original StartAsHeadcrab server routine does not assign
+models/headcrab.mdl to the player entity. References to that model in the
+server DLL are for item_crabsuit and the headcrab NPC. The recovered headcrab
+player presentation is instead expressed through the crab-suit weapon bit,
+headcrab state, low camera height, and custom HUD/weapon viewmodels; a
+third-person player-model replacement is not evidenced by this DLL path.
+
 The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl, and their player animation extensions are "claws" and "hclaws" respectively. The normal claw melee attack is a first pass and does not yet match the original CClaws::ShootAgain trace and timing. The original CWeaponHCrabClaws::Deploy installs CBasePlayer::HClawsTouch through the player's touch setter (call RVA 0x43C1A, setter RVA 0x72DD0). The Android port now installs the callback, filters same-class contacts, traces 32 units forward with the head hull, and accepts the original human NPC classnames (scientist, Barney, human grunt). A valid contact removes the headcrab weapon, stores health, freezes the player at 1 HP, and starts the original 10-second zombification timer. The finish path restores health, movement, class speed, fades the screen, and gives weapon_claws (plus weapon_babycrab when that upgrade is active).
 
 ## 4. Remaining player work
@@ -77,7 +91,7 @@ The current implementation is the first server-side pass. The following still re
 - original player class/state transitions and the full zombieclass rules;
 - baby-headcrab and barnacle-gun weapon behavior;
 - headcrab view/camera and any attached-model rendering;
-- the original crab-health HUD, custom weapon icons, and client prediction;
+- the original headcrab HUD sprite selection for health, suit, and flashlight;
 - weapon_babycrab implementation and its HUD/attack behavior;
 - save/restore mapping for the complete custom player progression state.
 
