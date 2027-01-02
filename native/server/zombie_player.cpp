@@ -205,11 +205,8 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_iT2 = 0;
     zombiePlayer->m_iT3 = 0;
 
-    zombiePlayer->pev->flags &= ~FL_ZOMBIE_CRAB_SUIT;
-    zombiePlayer->pev->health = 30.0f;
-    zombiePlayer->pev->max_health = 30.0f;
-    zombiePlayer->pev->view_ofs = Vector(0, 0, 28);
-    zombiePlayer->SetZombieBloodColor(BLOOD_COLOR_RED);
+    // Preserve the active game mode's stock spawn health, view and blood.
+    // Crab-specific values are applied only by item_crabsuit.
 }
 
 void UpdatePlayerRegeneration(CZombiePlayer *player)
