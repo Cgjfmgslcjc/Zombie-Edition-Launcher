@@ -10,6 +10,8 @@ class CZombiePlayer : public CBasePlayer
 {
 public:
     static TYPEDESCRIPTION m_SaveData[];
+    int Save(CSave &save) override;
+    int Restore(CRestore &restore) override;
 
     void SetZombieBloodColor(int color) { m_bloodColor = color; }
 
