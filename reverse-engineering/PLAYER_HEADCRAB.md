@@ -53,6 +53,11 @@ server/zombie_player.cpp now provides:
   40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
   30; current health is clamped when it exceeds the active cap.
 
+The Android client now hooks the original one-byte Exp user message and
+shows a short experience-gain notification using the original
+sprites/exp_sign.spr asset. StatusText and StatusValue remain handled by the
+portable SDK status bar.
+
 The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. weapon_hclaws installs the player's HClawsTouch callback after successful deployment. The Android touch-bite first pass filters same-class entities, applies the skill headcrab bite damage, and plays the original headbite sound; the original callback's additional movement and animation effects are still pending. The normal claw melee attack is also a first pass and does not yet match the original CClaws::ShootAgain trace and timing.
 
 ## 4. Remaining player work
