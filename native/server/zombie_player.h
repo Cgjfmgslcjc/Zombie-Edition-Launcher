@@ -14,8 +14,11 @@ public:
     int Restore(CRestore &restore) override;
 
     void SetZombieBloodColor(int color) { m_bloodColor = color; }
+    BOOL HClawsTouch(CBaseEntity *target);
+    void FinishZombification();
 
     int m_iDeadZombieBodyNum;
+    float m_flZombifyFinishTime;
     BOOL m_bIsHeadCrabNow;
     BOOL m_bHCCheatCheck;
     float m_flAPDecreaseTime;
