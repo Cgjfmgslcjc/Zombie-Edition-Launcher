@@ -337,7 +337,7 @@ public:
     {
         const BOOL deployed = DefaultDeploy(m_pszViewModel,
                                             "models/p_crowbar.mdl",
-                                            1, "crowbar");
+                                            1, "claws");
         if (deployed && m_pPlayer)
             static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = TRUE;
         return deployed;
@@ -455,7 +455,7 @@ public:
     {
         const BOOL deployed = DefaultDeploy(m_pszViewModel,
                                             "models/p_crowbar.mdl",
-                                            1, "crowbar");
+                                            1, "hclaws");
         if (deployed && m_pPlayer)
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
