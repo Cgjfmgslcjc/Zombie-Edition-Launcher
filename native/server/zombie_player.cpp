@@ -146,7 +146,7 @@ void CZombiePlayer::AddExperience(int amount)
     if (gmsgZombieExp)
     {
         MESSAGE_BEGIN(MSG_ONE, gmsgZombieExp, NULL, pev);
-        WRITE_BYTE(Q_min(amount, 255));
+        WRITE_BYTE(amount > 255 ? 255 : amount);
         MESSAGE_END();
     }
 }
