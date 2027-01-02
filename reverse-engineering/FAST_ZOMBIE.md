@@ -3442,3 +3442,43 @@ The client binary contains a separate command-menu configuration path, distinct 
 This establishes three client-side control layers: the class-selection UI, the upgrade purchase UI, and the configurable command menu. The `zomtypechoose%d` string indicates that class selection is emitted through a numbered command family; the exact number-to-class mapping and server-side handler still need to be recovered rather than guessed from menu order.
 
 The invalid-class diagnostic explicitly limits the accepted class selector to values 1, 2, and 3. This is consistent with the three class choices (Breeder, Rusher, Crasher), but the exact mapping from numeric value to displayed class remains unconfirmed in this pass.
+
+
+## 116. Server command suffixes map the three zombie classes and upgrade IDs
+
+The server-side command dispatcher contains literal command strings and the corresponding purchase/grant branches. The class-selection mapping is now confirmed by the success messages and the class setter arguments:
+
+| Console command | Selected class | Internal class value | Price |
+|---|---|---:|---:|
+| `zomtypechoose0` | Crasher | 1 | 20 gp |
+| `zomtypechoose1` | Rusher | 2 | 20 gp |
+| `zomtypechoose2` | Breeder | 3 | 20 gp |
+
+The class selection branches check the player's available points, subtract 20, set the class value through the class setter, and emit the matching success message. The command suffix is therefore not the internal class value: it is zero-based while the stored class value is one-based.
+
+The server also embeds the complete numbered ability-command family:
+
+| Command | Ability name / server confirmation string | Client menu price |
+|---|---|---:|
+| `zomtypechoose10` | Health Up | 30 gp |
+| `zomtypechoose11` | Armor Up | 30 gp |
+| `zomtypechoose12` | Acid Throw | 30 gp |
+| `zomtypechoose20` | Long Jump | 30 gp |
+| `zomtypechoose21` | Silent Walk | 30 gp |
+| `zomtypechoose22` | Ignore Armor | 30 gp |
+| `zomtypechoose30` | Ammo Up | 30 gp |
+| `zomtypechoose31` | Barnacles | 30 gp |
+| `zomtypechoose32` | Zombie Commands | 30 gp |
+| `zomtypechoose40` | Regeneration | 80 gp |
+| `zomtypechoose41` | 30% bullet damage | 80 gp |
+| `zomtypechoose42` | Shield | 80 gp |
+| `zomtypechoose50` | Frenzy | 80 gp |
+| `zomtypechoose51` | Stealth | 80 gp |
+| `zomtypechoose52` | Critical Strike | 80 gp |
+| `zomtypechoose60` | BabyCrab gun | 80 gp |
+| `zomtypechoose61` | Mass Resurrection | 80 gp |
+| `zomtypechoose62` | Move Command | 80 gp |
+
+The command strings and server confirmation/already-owned messages were cross-referenced with the client menu's displayed costs. This gives a stable command-to-upgrade lookup for the port. The prices in the final column are client display values; individual server-side point checks and class prerequisites still need to be audited branch-by-branch before implementation.
+
+The class setter and ability setter are separate code paths. The numeric suffix must not be treated as the stored class number or as a raw bitmask: the class commands use values 1-3, while ability commands use the two-digit tier/slot encoding above.
