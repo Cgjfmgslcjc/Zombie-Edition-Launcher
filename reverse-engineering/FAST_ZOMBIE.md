@@ -3482,3 +3482,35 @@ The server also embeds the complete numbered ability-command family:
 The command strings and server confirmation/already-owned messages were cross-referenced with the client menu's displayed costs. This gives a stable command-to-upgrade lookup for the port. The prices in the final column are client display values; individual server-side point checks and class prerequisites still need to be audited branch-by-branch before implementation.
 
 The class setter and ability setter are separate code paths. The numeric suffix must not be treated as the stored class number or as a raw bitmask: the class commands use values 1-3, while ability commands use the two-digit tier/slot encoding above.
+
+
+## 117. Internal ability indices are separate from command suffixes
+
+The server purchase branches call the ability-query helper at RVA `0x72300` and the ability-grant helper at RVA `0x72410`. The immediate argument to both helpers is the internal ability index. Cross-referencing each numbered command branch gives:
+
+| Command suffix | Internal ability index | Ability | Server-side point threshold |
+|---:|---:|---|---:|
+| 10 | 0 | Health Up | 30 |
+| 11 | 1 | Armor Up | 30 |
+| 12 | 2 | Acid Throw | 30 |
+| 20 | 3 | Long Jump | 30 |
+| 21 | 4 | Silent Walk | 30 |
+| 22 | 5 | Ignore Armor | 30 |
+| 30 | 6 | Ammo Up | 30 |
+| 31 | 7 | Barnacles | 30 |
+| 32 | 8 | Zombie Commands | 30 |
+| 40 | 10 | Regeneration | 80 |
+| 41 | 11 | 30% bullet damage | 80 |
+| 42 | 12 | Shield | 80 |
+| 50 | 13 | Frenzy | 80 |
+| 51 | 14 | Stealth | 80 |
+| 52 | 15 | Critical Strike | 80 |
+| 60 | 16 | BabyCrab gun | 80 |
+| 61 | 17 | Mass Resurrection | 80 |
+| 62 | 18 | Move Command | 80 |
+
+The point thresholds are not inferred only from the client strings: each server branch calls the player's point getter at RVA `0x725C0`, compares the result with the immediate threshold (30 or 80), subtracts that same amount through RVA `0x725B0`, checks ownership with `0x72300`, and grants the internal ability index through `0x72410`.
+
+There is an intentional-looking gap in the internal index sequence: no command string `zomtypechoose39` was found, and the command `zomtypechoose40` grants index 10 rather than 9. Do not renumber the indices to make them contiguous. The command suffix, internal ability index, and player class value are three separate namespaces.
+
+This pass establishes the purchase cost and internal ability index. It does not yet establish every class prerequisite or the complete runtime effect implementation for each ability.
