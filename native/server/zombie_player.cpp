@@ -85,6 +85,8 @@ void ApplyInfectedPlayerClass(CZombiePlayer *player, int zombieClass)
         static_cast<float>(player->m_iOldHealth), maxHealth);
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
+    player->pev->flags &= ~FL_DUCKING;
+    player->pev->gravity = 1.0f;
     player->m_bIsHeadCrabNow = FALSE;
     player->m_bClaws = FALSE;
     player->SetTouch(NULL);
