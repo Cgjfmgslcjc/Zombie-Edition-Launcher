@@ -372,22 +372,22 @@ class MainActivity : AppCompatActivity() {
             return
         }
         try {
-            val serverLibrary = File(libs, "libhl_android_arm64.so")
-            val clientLibrary = File(libs, "libclient_android_arm64.so")
-            val args = listOf(
-                "-game", mod.name,
-                "-dll", serverLibrary.absolutePath,
-                "-clientlib", clientLibrary.absolutePath,
-                "-console", "-log"
-            ).joinToString(" ")
+            // Match the proven Gunmod launcher contract:
+            // - XASH3D_GAME points at the base game ("valve").
+            // - -game selects the actual mod directory ("zombie").
+            // - XASH3D_GAMELIBDIR points at this APK's nativeLibraryDir;
+            //   the engine resolves libhl_android_arm64.so and
+            //   libclient_android_arm64.so through its Android loader.
+            // Do not pass custom -dll/-clientlib switches: Gunmod does not
+            // use them, and they are not part of Xash3D's launcher contract.
+            val args = listOf("-game", mod.name, "-console", "-log").joinToString(" ")
             startActivity(Intent().setClassName(enginePackage, ENGINE_ACTIVITY).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                putExtra("gamedir", mod.name)
+                putExtra("gamedir", "valve")
                 putExtra("basedir", root.absolutePath)
                 putExtra("argv", args)
                 putExtra("gamelibdir", libs.absolutePath)
                 putExtra("package", packageName)
-                putExtra("usevolume", false)
             })
         } catch (_: ActivityNotFoundException) {
             showEngineMissing()
