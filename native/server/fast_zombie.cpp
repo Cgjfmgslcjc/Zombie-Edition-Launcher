@@ -335,14 +335,14 @@ BOOL CFastZombie::BuildJumpVelocity(float flDist)
 
 BOOL CFastZombie::CheckRangeAttack1(float flDot, float flDist)
 {
-    if (flDot < 0.7f)
-        return FALSE;
+    (void)flDot;
     return BuildJumpVelocity(flDist);
 }
 
 BOOL CFastZombie::CheckRangeAttack2(float flDot, float flDist)
 {
-    if (flDot < 0.7f || m_hEnemy == NULL)
+    (void)flDot;
+    if (m_hEnemy == NULL)
         return FALSE;
 
     if (!(m_hEnemy->pev->flags & FL_ONGROUND))
@@ -467,19 +467,21 @@ void CFastZombie::StartTask(Task_t *pTask)
     {
     case TASK_FZ_TURN_YAW_ADD:
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y + pTask->flData);
-        SetTurnActivity();
         TaskComplete();
         return;
     case TASK_FZ_TURN_YAW_SUB:
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y - pTask->flData);
-        SetTurnActivity();
         TaskComplete();
         return;
     case TASK_FZ_JUMP:
         return;
     case TASK_MELEE_ATTACK2:
-        m_IdealActivity = ACT_MELEE_ATTACK2;
+    {
+        Schedule_t *pJumpSchedule = GetScheduleOfType(0x2E);
+        if (pJumpSchedule)
+            ChangeSchedule(pJumpSchedule);
         return;
+    }
     default:
         CBaseMonster::StartTask(pTask);
         return;
