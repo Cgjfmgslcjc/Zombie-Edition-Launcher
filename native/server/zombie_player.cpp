@@ -27,14 +27,6 @@ constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
 
 // The portable CBasePlayer has no fields for these original Zombie Edition
 // states. Keep them in unused entvars user fields so they survive save/restore.
-enum ZombiePlayerUserFields
-{
-    ZPU_ZOMBIE_CLASS = 1,       // pev->iuser1
-    ZPU_HAS_CLAWS = 2,          // pev->iuser2
-    ZPU_IS_HEADCRAB_NOW = 3,    // pev->iuser3
-    ZPU_SPAWNED_AS_HEADCRAB = 4 // pev->iuser4
-};
-
 bool IsHeadcrabWeapon(const char *classname)
 {
     return classname &&
@@ -90,9 +82,17 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     if (!player)
         return;
 
+    player->pev->iuser1 = 0;
     player->pev->iuser2 = 0;
     player->pev->iuser3 = 0;
     player->pev->iuser4 = 0;
+    player->pev->flags &= ~FL_ZOMBIE_CRAB_SUIT;
+
+    // Recovered from the original CBasePlayer::Spawn routine.
+    player->pev->health = 30.0f;
+    player->pev->max_health = 30.0f;
+    player->pev->maxspeed = 80.0f;
+    player->pev->view_ofs = Vector(0, 0, 28);
 }
 
 void ZombieEditionPlayerThink(CBasePlayer *player)
