@@ -61,7 +61,7 @@ void ApplyCrabSuit(CZombiePlayer *player)
     player->pev->max_health = health;
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
-    player->m_bloodColor = BLOOD_COLOR_GREEN;
+    player->SetZombieBloodColor(BLOOD_COLOR_GREEN);
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
 }
 }
@@ -185,7 +185,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->pev->max_health = 30.0f;
     zombiePlayer->pev->maxspeed = 80.0f;
     zombiePlayer->pev->view_ofs = Vector(0, 0, 28);
-    zombiePlayer->m_bloodColor = BLOOD_COLOR_RED;
+    zombiePlayer->SetZombieBloodColor(BLOOD_COLOR_RED);
 }
 
 void ZombieEditionPlayerThink(CBasePlayer *player)
