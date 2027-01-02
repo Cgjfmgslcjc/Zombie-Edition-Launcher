@@ -3688,3 +3688,18 @@ The ordinary Zombie Think callback `0x95C00` checks player ability index 8 (`BrZ
 The setter `0x95AF0` clears/replaces the receiver's EHANDLE at `this + 0x114` through helper `0x18800`, then updates the monster's movement/schedule state. This is the concrete source of `m_hTargetEnt` for ordinary Zombies following a player through the Breeder's Zombie Orders ability.
 
 This does **not** close the Fast Zombie assignment question. Fast Zombie's own Think callback is `0xA0B0`, not `0x95C00`, and no direct call from its known Think path to `0x95AF0` has been found. Keep the distinction: the shared field has a confirmed ordinary-Zombie producer, while the Fast Zombie JumpLand consumer's producer remains unresolved.
+
+
+## 112. Correction: the BrZomFollow +0x114 setter belongs to the ordinary Zombie, not Fast Zombie
+
+The tentative lead reported outside this document as a possible Fast Zombie setter has now been checked against the original disassembly and is **not** a Fast Zombie call path.
+
+- RVA `0x000A96A0` is the ordinary `monster_zombie` Spawn routine (the ordinary Zombie class vtable is the one previously mapped at VA `0x100D0C20`).
+- That Spawn routine installs RVA `0x00095C00` as the entity's think callback at `pev->think` (object `+0x24`).
+- RVA `0x00095C00` checks player ability ID 8 through helper `0x00072300` (the BrZomFollow ability), validates the supplied player/state arguments, and calls RVA `0x00095AF0`.
+- RVA `0x00095AF0` copies its supplied EHANDLE argument into `this + 0x114` using helper `0x00018800`, then mirrors the handle words into `this + 0x330/+0x334`. It also updates movement/schedule state.
+- A complete direct-call search of the disassembly finds only one call to `0x00095AF0`: the call from `0x00095C00` at VA `0x10095C4C`.
+
+Therefore this is a real `m_hTargetEnt` producer for the ordinary Zombie's BrZomFollow behavior, but it is not evidence for the Fast Zombie producer. The callback is explicitly installed by ordinary Zombie Spawn, and Fast Zombie uses its own Think callback at RVA `0x0000A0B0`. The earlier tentative attribution to a Fast-Zombie-reachable inherited method is withdrawn.
+
+This is still useful comparative evidence: it demonstrates one concrete way the shared base `m_hTargetEnt` field is populated—by a player ability callback passing an entity handle to a movement-target setup helper. It does not establish that Fast Zombie supports BrZomFollow or that its own handle is populated through this route. The Fast Zombie producer remains unresolved.
