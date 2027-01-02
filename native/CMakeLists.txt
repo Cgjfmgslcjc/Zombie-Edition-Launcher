@@ -106,24 +106,6 @@ zombie_replace_sdk_text(
     "void CBabyCrab::Precache( void )"
     "void CBabyCrab::StartTask( Task_t *pTask )\n{\n\tm_iTaskStatus = TASKSTATUS_RUNNING;\n\tif( pTask->iTask == TASK_RANGE_ATTACK1 )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, pAttackSounds[0], GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tm_IdealActivity = ACT_RANGE_ATTACK1;\n\t\tSetTouch( &CBabyCrab::BabyLeapTouch );\n\t}\n\telse\n\t\tCHeadCrab::StartTask( pTask );\n}\n\nvoid CBabyCrab::BabyLeapTouch( CBaseEntity *pOther )\n{\n\tif( !pOther || !pOther->pev || pOther->pev->takedamage == DAMAGE_NO ||\n\t\tpOther->Classify() == Classify() || pOther->Classify() == CLASS_PLAYER )\n\t{\n\t\tSetTouch( NULL );\n\t\treturn;\n\t}\n\n\tif( !FBitSet( pev->flags, FL_ONGROUND ) )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pBiteSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tpOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );\n\t}\n\n\tSetTouch( NULL );\n}\n\nvoid CBabyCrab::Precache( void )"
 )
-# Multiplayer uses a separate rules class. Keep its player extension hooks
-# separate from single-player and gate headcrab-only behavior in the player code.
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "#include\t\"game.h\""
-    "#include\t\"game.h\"\n#include \"zombie_player.h\""
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{"
-    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerSpawn( pPlayer );"
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{"
-    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );"
-)
-
 # Register the extended player class so its recovered Zombie Edition state is
 # included in save/restore rather than being kept in transient globals.
 zombie_replace_sdk_text(
@@ -143,7 +125,7 @@ target_sources(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_human_npcs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/fast_zombie.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_player.cpp"
-    # Player rules hooks are injected into both single-player and multiplayer rules.
+    # Player hooks are injected into the single-player game rules only.
 )
 target_include_directories(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
