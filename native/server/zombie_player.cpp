@@ -112,10 +112,10 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
     if (zombieClass < 0)
         return false;
 
-    // HClawsTouch (original RVA 0x72DE0) removes the headcrab inventory,
-    // stores the player's health, briefly reduces health to one, and chooses
-    // the infected player class from the host NPC's classname/body.
-    player->RemoveAllItems(TRUE);
+    // HClawsTouch (original RVA 0x72DE0) stores the player's health,
+    // briefly reduces health to one, and chooses the infected player class
+    // from the host NPC's classname/body. Inventory removal happens once in
+    // ApplyInfectedPlayerClass before the zombie claws are granted.
     player->m_bIsZombifying = TRUE;
     player->m_iOldHealth = static_cast<int>(player->pev->health);
     player->pev->health = 1.0f;
