@@ -260,6 +260,7 @@ void CFastZombie::Spawn()
 
     m_bloodColor = BLOOD_COLOR_GREEN;
     m_flFieldOfView = -0.7f;
+    m_Activity = ACT_RESET;
     m_afCapability = 0x2340;
 
     m_flDiviation = 0.0f;
