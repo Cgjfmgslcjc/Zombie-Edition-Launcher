@@ -3298,3 +3298,18 @@ The base RunTask dispatcher at RVA `0x84D50` contains another explicit `m_hTarge
 This is a second base task path that deliberately distinguishes a target entity from the current enemy. It reinforces that `m_hTargetEnt` is a general-purpose movement/task target inherited by Fast Zombie, not a synonym for the active combat enemy.
 
 The branch is read-only with respect to the handle. It does not reveal who assigns it. The producer search must therefore include the setup paths for base task `0x41` as well as the setup path for JumpLand task `0x49`; both may share an earlier target-acquisition helper.
+
+
+## 108. Fast Zombie inherits the targetname resolver at vtable slot +0xCC
+
+The Fast Zombie vtable entry at slot `+0xCC` points to RVA `0x18CA0`. The method reads the receiver's `pev->target` string at `pev + 0x1C8`, calls the global entity finder with the key `targetname`, validates the returned entity, and returns its private entity pointer. It is therefore the inherited GetNextTarget-style resolver.
+
+This explains the source of the entity returned by the unrelated setter at RVA `0x71B20`: that method calls virtual slot `+0xCC`, then copies the returned entity into its own `+0x114` EHANDLE. Fast Zombie has the same resolver available through its own vtable, but its known class-specific methods and GetSchedule path do not call a setter that stores this return value into `m_hTargetEnt`.
+
+The distinction is important for the port:
+- `pev->target` is a targetname string used by the resolver.
+- Slot `+0xCC` returns the entity whose `targetname` matches that string.
+- `m_hTargetEnt` at `+0x114` is a separate EHANDLE that must be explicitly assigned.
+- The presence of the resolver in Fast Zombie's vtable does not prove that Spawn, Think, or the jump schedules populate the handle.
+
+This gives a concrete candidate input for the still-missing setter (the monster's `pev->target` field), but the Fast Zombie callsite that copies the resolved entity into `m_hTargetEnt` remains unlocated.
