@@ -59,25 +59,26 @@ void UpdateZombieClassHealth(CZombiePlayer *player)
 void ApplyCrabSuit(CZombiePlayer *player)
 {
     float health = 30.0f;
-    float armor = 80.0f;
+    float maxSpeed = 80.0f;
     float viewHeight = 28.0f;
 
     if (player->m_iZombieClass == 1)
     {
         health = 40.0f;
-        armor = 100.0f;
+        maxSpeed = 100.0f;
     }
     else if (player->m_iZombieClass == 2)
     {
         health = 25.0f;
-        armor = 60.0f;
+        maxSpeed = 60.0f;
         viewHeight = 14.0f;
     }
 
-    // The original item_crabsuit writes pev->armorvalue here, not maxspeed.
+    // Original item_crabsuit writes pev->maxspeed at entvars +0x1BC.
+    // It does not grant armor.
     player->pev->health = health;
     player->pev->max_health = health;
-    player->pev->armorvalue = armor;
+    player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
     player->m_flAPDecreaseTime = 0.0f;
     player->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
