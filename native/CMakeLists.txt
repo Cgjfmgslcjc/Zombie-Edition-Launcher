@@ -84,6 +84,29 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
+# Multiplayer uses a separate rules class. Keep its player extension hooks
+# separate from single-player and gate headcrab-only behavior in the player code.
+zombie_replace_sdk_text(
+    "dlls/multiplay_gamerules.cpp"
+    "#include\t\"game.h\""
+    "#include\t\"game.h\"\n#include \"zombie_player.h\""
+)
+zombie_replace_sdk_text(
+    "dlls/multiplay_gamerules.cpp"
+    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{"
+    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerSpawn( pPlayer );"
+)
+zombie_replace_sdk_text(
+    "dlls/multiplay_gamerules.cpp"
+    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{"
+    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );"
+)
+zombie_replace_sdk_text(
+    "dlls/multiplay_gamerules.cpp"
+    "pPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
+    "pPlayer->pev->spawnflags = VARS( pentSpawnSpot )->spawnflags;\n\tpPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
+)
+
 # Restore the original experience notification in the Android client HUD.
 zombie_replace_sdk_text(
     "cl_dll/hud.cpp"
