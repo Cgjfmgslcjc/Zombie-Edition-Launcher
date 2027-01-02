@@ -138,17 +138,25 @@ LINK_ENTITY_TO_CLASS(player, CZombiePlayer)
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
 {
     if (!player || !item)
-        return 1;
+        return 0;
 
-    CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
-    const bool isCrabPlayer =
-        zombiePlayer->m_bIsHeadCrabNow ||
-        (player->pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0;
-
-    if (!isCrabPlayer)
-        return 1;
-
+    // Zombie Edition has no stock Half-Life player arsenal. Until the
+    // recovered baby-crab and barnacle weapons are ported, only the two
+    // implemented claw weapons may enter a player's inventory.
     return IsHeadcrabWeapon(STRING(item->pev->classname)) ? 1 : 0;
+}
+
+int CZombiePlayer::Classify(void)
+{
+    // Headcrab-form players belong to the alien-monster relationship class.
+    // The stock relationship matrix makes alien monsters neutral to one
+    // another, preventing zombies and fast zombies from selecting them as
+    // enemies while retaining their hostility toward human players.
+    if (m_bIsHeadCrabNow ||
+        (pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0)
+        return CLASS_ALIEN_MONSTER;
+
+    return CLASS_PLAYER;
 }
 
 void ZombieEditionPlayerSpawn(CBasePlayer *player)
@@ -206,6 +214,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_flT3 = 0.0f;
 
     player->pev->weapons &= ~WEAPON_ZOMBIE_CRAB_SUIT;
+    player->pev->weapons &= ~(1 << WEAPON_SUIT);
     player->pev->gravity = 1.0f;
 }
 
@@ -270,6 +279,10 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         return;
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+
+    // The stock HEV suit is never part of Zombie Edition, including when a
+    // map or game-rules spawn path tries to grant it after player creation.
+    player->pev->weapons &= ~(1 << WEAPON_SUIT);
 
     // This is a single-player title. Map spawnflag 32 activates the
     // headcrab start path; player-wide health and armor rules run globally.
