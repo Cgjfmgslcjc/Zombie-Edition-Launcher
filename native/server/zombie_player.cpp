@@ -30,7 +30,7 @@ const char *const g_HeadCrabAttackSounds[] =
 };
 
 constexpr int ZOMBIE_SPAWN_HEADCRAB = 32;
-constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
+constexpr int WEAPON_ZOMBIE_CRAB_SUIT = 0x40000000;
 
 bool IsHeadcrabWeapon(const char *classname)
 {
@@ -82,7 +82,7 @@ void ApplyCrabSuit(CZombiePlayer *player)
     player->pev->view_ofs.z = viewHeight;
     player->m_flHPRegenTime = gpGlobals->time + 10.0f;
     player->SetZombieBloodColor(BLOOD_COLOR_GREEN);
-    player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
+    player->pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
 }
 }
 
@@ -143,7 +143,7 @@ int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
     const bool isCrabPlayer =
         zombiePlayer->m_bIsHeadCrabNow ||
-        (player->pev->flags & FL_ZOMBIE_CRAB_SUIT) != 0;
+        (player->pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0;
 
     if (!isCrabPlayer)
         return 1;
@@ -277,7 +277,7 @@ public:
             return FALSE;
 
         CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
-        if (player->pev->flags & FL_ZOMBIE_CRAB_SUIT)
+        if (player->pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT)
             return FALSE;
 
         // The original item removes the previous weapon set before giving
