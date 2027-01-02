@@ -84,6 +84,19 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
+# Register the extended player class so its recovered Zombie Edition state is
+# included in save/restore rather than being kept in transient globals.
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "#include\t\"player.h\""
+    "#include\t\"player.h\"\n#include \"zombie_player.h\""
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "LINK_ENTITY_TO_CLASS( player, CBasePlayer )"
+    "// player is registered by native/server/zombie_player.cpp"
+)
+
 # These are recovered Zombie Edition server entities, compiled into the
 # ARM64 server DLL rather than merely shipped as data files.
 target_sources(server PRIVATE
