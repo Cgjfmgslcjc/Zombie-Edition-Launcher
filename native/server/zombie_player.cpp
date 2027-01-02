@@ -229,8 +229,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
 
-    // Keep this player-specific behavior out of Deathmatch/Co-op/CTF unless
-    // the map explicitly spawns this player as a headcrab or grants the suit.
+    // This is a single-player title. Run the recovered headcrab player path
+    // only when the map start or crab-suit state explicitly enables it.
     const bool headcrabStart =
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
     const bool crabPlayer = zombiePlayer->m_bIsHeadCrabNow ||
