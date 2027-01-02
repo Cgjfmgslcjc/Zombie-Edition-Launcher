@@ -3703,3 +3703,12 @@ The tentative lead reported outside this document as a possible Fast Zombie sett
 Therefore this is a real `m_hTargetEnt` producer for the ordinary Zombie's BrZomFollow behavior, but it is not evidence for the Fast Zombie producer. The callback is explicitly installed by ordinary Zombie Spawn, and Fast Zombie uses its own Think callback at RVA `0x0000A0B0`. The earlier tentative attribution to a Fast-Zombie-reachable inherited method is withdrawn.
 
 This is still useful comparative evidence: it demonstrates one concrete way the shared base `m_hTargetEnt` field is populated—by a player ability callback passing an entity handle to a movement-target setup helper. It does not establish that Fast Zombie supports BrZomFollow or that its own handle is populated through this route. The Fast Zombie producer remains unresolved.
+
+
+## 113. BrZomFollow setup is an ordinary-Zombie-only think callback, not a shared inherited update
+
+The callback identity is confirmed by the ordinary Zombie Spawn body itself: at VA `0x100A979E`, Spawn writes the absolute address `0x10095C00` directly into `pev->think` (`this + 0x24`). It also sets `pev->nextthink` and initializes ordinary-Zombie-specific state in the same Spawn routine. There is no virtual dispatch involved in installing this callback.
+
+The only direct call to the handle setter `0x95AF0` is inside that callback. The setter therefore cannot run for Fast Zombie merely because the latter shares the inherited `m_hTargetEnt` field or the same base-class layout. Fast Zombie's Think callback is a different routine and does not call `0x95C00` or `0x95AF0`.
+
+For porting purposes, the recovered BrZomFollow behavior should remain attached to ordinary Zombie only unless further evidence shows that Fast Zombie explicitly opts into the same ability. Do not wire this callback into Fast Zombie as a shortcut for initializing `m_hTargetEnt`.
