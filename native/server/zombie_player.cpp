@@ -122,6 +122,8 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
     // The host is consumed by the successful parasitism. The original player
     // handler does not create a replacement NPC here; it changes the player's
     // zombie class and returns the player from headcrab form.
+    target->pev->movetype = MOVETYPE_TOSS;
+    target->pev->flags &= ~FL_ONGROUND;
     UTIL_Remove(target);
 
     ApplyInfectedPlayerClass(player, zombieClass);
@@ -349,11 +351,24 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
 
 void CZombiePlayer::HClawsTouch(CBaseEntity *other)
 {
-    if (!other || !other->pev || !m_pActiveItem)
+    if (!m_bIsHeadCrabNow || !other)
+    {
+        SetTouch(NULL);
+        return;
+    }
+
+    if (!other->pev || !m_pActiveItem)
         return;
 
     if (strcmp(STRING(m_pActiveItem->pev->classname), "weapon_hclaws") != 0)
         return;
+
+    // The original callback disables itself when the headcrab has landed.
+    if ((pev->flags & FL_ONGROUND) != 0)
+    {
+        SetTouch(NULL);
+        return;
+    }
 
     CBasePlayerWeapon *weapon =
         static_cast<CBasePlayerWeapon *>(m_pActiveItem);
