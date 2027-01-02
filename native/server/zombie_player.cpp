@@ -275,36 +275,29 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     const bool headcrabStart =
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
 
-    // Original PlayerThink runs these player-wide systems regardless of
-    // whether this map starts the player as a headcrab.
-    UpdatePlayerRegeneration(zombiePlayer);
-    UpdateZombieClassHealth(zombiePlayer);
-
-    // Original PlayerThink forces the camera almost to the floor while the
-    // player is in headcrab form, and clears the transient zombifying flag.
-    if (zombiePlayer->m_bIsHeadCrabNow)
-    {
-        player->pev->view_ofs.z = 1.0f;
-        zombiePlayer->m_bIsZombifying = FALSE;
-    }
-
-    // info_player_start spawnflag 32 is "Headcrab from start" in the
-    // original FGD. StartAsHeadcrab grants item_crabsuit before setting
-    // IsHeadCrabNow and SpawnedAsHeadcrab.
-    if ((player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0 &&
-        !zombiePlayer->m_bSpawnedAsHeadcrab)
+    // Original StartAsHeadcrab runs before the remaining PlayerThink state
+    // updates, so the low headcrab camera height is applied in this same tick.
+    if (headcrabStart && !zombiePlayer->m_bSpawnedAsHeadcrab)
     {
         player->pev->flags |= FL_DUCKING;
-
-        // Match StartAsHeadcrab at original DLL RVA 0x73B30:
-        // grant item_crabsuit first, then immobilize the player and set the
-        // two saved headcrab-state flags. The original explicitly sets
-        // pev->maxspeed (entvars +0x1BC) to zero.
         player->pev->gravity = 1.0f;
         player->GiveNamedItem("item_crabsuit");
         player->pev->maxspeed = 0.0f;
         zombiePlayer->m_bIsHeadCrabNow = TRUE;
         zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
+    }
+
+    // Original PlayerThink runs these player-wide systems regardless of
+    // whether this map starts the player as a headcrab.
+    UpdatePlayerRegeneration(zombiePlayer);
+    UpdateZombieClassHealth(zombiePlayer);
+
+    // Headcrab form uses a one-unit eye height and clears the transient
+    // zombifying state, matching the original PlayerThink path.
+    if (zombiePlayer->m_bIsHeadCrabNow)
+    {
+        player->pev->view_ofs.z = 1.0f;
+        zombiePlayer->m_bIsZombifying = FALSE;
     }
 }
 
