@@ -98,6 +98,11 @@ zombie_replace_sdk_text(
 )
 zombie_replace_sdk_text(
     "dlls/headcrab.cpp"
+    "SET_MODEL( ENT( pev ), \"models/baby_headcrab.mdl\" );\n\tpev->rendermode = kRenderTransTexture;\n\tpev->renderamt = 192;\n\tUTIL_SetSize"
+    "SET_MODEL( ENT( pev ), \"models/baby_headcrab.mdl\" );\n\tUTIL_SetSize"
+)
+zombie_replace_sdk_text(
+    "dlls/headcrab.cpp"
     "void CBabyCrab::Precache( void )"
     "void CBabyCrab::StartTask( Task_t *pTask )\n{\n\tm_iTaskStatus = TASKSTATUS_RUNNING;\n\tif( pTask->iTask == TASK_RANGE_ATTACK1 )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, pAttackSounds[0], GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tm_IdealActivity = ACT_RANGE_ATTACK1;\n\t\tSetTouch( &CBabyCrab::BabyLeapTouch );\n\t}\n\telse\n\t\tCHeadCrab::StartTask( pTask );\n}\n\nvoid CBabyCrab::BabyLeapTouch( CBaseEntity *pOther )\n{\n\tif( !pOther || !pOther->pev || pOther->pev->takedamage == DAMAGE_NO ||\n\t\tpOther->Classify() == Classify() || pOther->Classify() == CLASS_PLAYER )\n\t{\n\t\tSetTouch( NULL );\n\t\treturn;\n\t}\n\n\tif( !FBitSet( pev->flags, FL_ONGROUND ) )\n\t{\n\t\tEMIT_SOUND_DYN( edict(), CHAN_WEAPON, RANDOM_SOUND_ARRAY( pBiteSounds ), GetSoundVolue(), ATTN_IDLE, 0, GetVoicePitch() );\n\t\tpOther->TakeDamage( pev, pev, GetDamageAmount(), DMG_SLASH );\n\t}\n\n\tSetTouch( NULL );\n}\n\nvoid CBabyCrab::Precache( void )"
 )
