@@ -39,19 +39,62 @@ bool IsHeadcrabWeapon(const char *classname)
          !strcmp(classname, "weapon_hclaws"));
 }
 
-const char *ZombieConversionClass(const char *classname)
+int ZombieClassForHost(const CBaseEntity *host)
 {
-    if (!classname)
-        return NULL;
+    if (!host || !host->pev)
+        return 0;
 
-    if (!strcmp(classname, "monster_barney"))
-        return "monster_zombie_barney";
-    if (!strcmp(classname, "monster_human_grunt"))
-        return "monster_zombie_grunt1";
+    const char *classname = STRING(host->pev->classname);
     if (!strcmp(classname, "monster_scientist"))
-        return "monster_zombie_scientist";
+        return 0;
+    if (!strcmp(classname, "monster_barney"))
+        return 1;
+    if (!strcmp(classname, "monster_human_grunt"))
+        return host->pev->body != 0 ? 2 : 3;
 
-    return NULL;
+    return -1;
+}
+
+void ApplyInfectedPlayerClass(CZombiePlayer *player, int zombieClass)
+{
+    player->m_iZombieClass = zombieClass;
+
+    float maxHealth = 30.0f;
+    float maxSpeed = 80.0f;
+    float viewHeight = 28.0f;
+
+    if (zombieClass == 1)
+    {
+        maxHealth = 40.0f;
+        maxSpeed = 100.0f;
+    }
+    else if (zombieClass == 2)
+    {
+        maxHealth = 25.0f;
+        maxSpeed = 60.0f;
+        viewHeight = 14.0f;
+    }
+    else if (zombieClass == 3)
+    {
+        maxHealth = 30.0f;
+        maxSpeed = 80.0f;
+    }
+
+    player->pev->max_health = maxHealth;
+    player->pev->health = Q_min(
+        static_cast<float>(player->m_iOldHealth), maxHealth);
+    player->pev->maxspeed = maxSpeed;
+    player->pev->view_ofs.z = viewHeight;
+    player->m_bIsHeadCrabNow = FALSE;
+    player->m_bIsZombifying = FALSE;
+    player->m_bClaws = FALSE;
+    player->pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
+    player->SetTouch(NULL);
+
+    // The original HClawsTouch removes the headcrab weapon set and leaves
+    // the newly infected player with the zombie claw weapon.
+    player->RemoveAllItems(TRUE);
+    player->GiveNamedItem("weapon_claws");
 }
 
 bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
@@ -62,35 +105,35 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
         target->pev->deadflag != DEAD_NO ||
         target->pev->health <= 0.0f ||
         target->pev->takedamage == DAMAGE_NO ||
-        gpGlobals->time < player->m_flNextParasiteTime)
+        target->Classify() == player->Classify())
         return false;
 
-    const char *zombieClass =
-        ZombieConversionClass(STRING(target->pev->classname));
-    if (!zombieClass)
+    const int zombieClass = ZombieClassForHost(target);
+    if (zombieClass < 0)
         return false;
 
-    // The original HClawsTouch only enters its infection path while airborne
-    // and for living human NPC classes. Spawn the matching recovered
-    // Zombie-Edition conversion entity before removing the source NPC.
-    CBaseEntity *infected = CBaseEntity::Create(
-        zombieClass, target->pev->origin, target->pev->angles,
-        ENT(player->pev));
-    if (!infected)
-        return false;
+    // HClawsTouch (original RVA 0x72DE0) removes the headcrab inventory,
+    // stores the player's health, briefly reduces health to one, and chooses
+    // the infected player class from the host NPC's classname/body.
+    player->RemoveAllItems(TRUE);
+    player->m_bIsZombifying = TRUE;
+    player->m_iOldHealth = static_cast<int>(player->pev->health);
+    player->pev->health = 1.0f;
+    player->pev->velocity = g_vecZero;
 
-    // Keep the source's skin/body where the replacement class supports it.
-    infected->pev->skin = target->pev->skin;
+    // The host is consumed by the successful parasitism. The original player
+    // handler does not create a replacement NPC here; it changes the player's
+    // zombie class and returns the player from headcrab form.
     UTIL_Remove(target);
 
-    player->m_flNextParasiteTime = gpGlobals->time + 1.0f;
-    player->pev->velocity.z = Q_max(player->pev->velocity.z, 120.0f);
+    ApplyInfectedPlayerClass(player, zombieClass);
     EMIT_SOUND_DYN(ENT(player->pev), CHAN_WEAPON,
                    RANDOM_SOUND_ARRAY(g_HeadCrabAttackSounds),
                    1.0f, ATTN_NORM, 0, PITCH_NORM);
     player->SetAnimation(PLAYER_ATTACK1);
     return true;
 }
+
 
 float ZombieClassHealthCap(const CZombiePlayer *player)
 {
@@ -148,7 +191,6 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_flAPFrDecreaseTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flHPRegenTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flZombify, FIELD_TIME),
-    DEFINE_FIELD(CZombiePlayer, m_flNextParasiteTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bFrenzy, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bClaws, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bIsZombifying, FIELD_BOOLEAN),
@@ -229,7 +271,6 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_flAPFrDecreaseTime = gpGlobals->time;
     zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
     zombiePlayer->m_flZombify = 0.0f;
-    zombiePlayer->m_flNextParasiteTime = gpGlobals->time;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
     zombiePlayer->m_bIsZombifying = FALSE;
