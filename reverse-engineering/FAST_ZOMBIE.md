@@ -3820,7 +3820,7 @@ The original `HandleAnimEvent` at RVA `0x31D30` dispatches animation events 1 an
 - Hit: random one of `zombie/claw_strike1.wav`, `claw_strike2.wav`, `claw_strike3.wav`.
 - Miss: random one of `zombie/claw_miss1.wav`, `claw_miss2.wav`.
 
-When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -18 degree roll punch and +100 right-vector impulse; the right slash applies +18 degrees and the opposite impulse. Both apply a +5 degree pitch punch. The native implementation was corrected to choose the sound from the actual hit result and to preserve the opposite left/right roll signs.
+When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -18 degree roll punch and -100 right-vector impulse; the right slash applies +18 degrees and +100 right-vector impulse. Both apply a +5 degree pitch punch. The native implementation was corrected to choose the sound from the actual hit result and to preserve the opposite left/right roll signs.
 
 
 ## 135. Leap animation event 3 does not emit the cloak sound
