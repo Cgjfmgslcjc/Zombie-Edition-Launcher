@@ -134,6 +134,23 @@ IMPLEMENT_SAVERESTORE(CZombiePlayer, CBasePlayer)
 
 LINK_ENTITY_TO_CLASS(player, CZombiePlayer)
 
+int gmsgZombieExp = 0;
+
+void CZombiePlayer::AddExperience(int amount)
+{
+    if (amount <= 0)
+        return;
+
+    m_iExperience += amount;
+
+    if (gmsgZombieExp)
+    {
+        MESSAGE_BEGIN(MSG_ONE, gmsgZombieExp, NULL, pev);
+        WRITE_BYTE(Q_min(amount, 255));
+        MESSAGE_END();
+    }
+}
+
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
 {
     if (!player || !item)
