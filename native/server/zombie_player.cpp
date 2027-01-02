@@ -90,7 +90,6 @@ void ApplyCrabSuit(CZombiePlayer *player)
 TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
 {
     DEFINE_FIELD(CZombiePlayer, m_iDeadZombieBodyNum, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_bZombiePlayerInitialized, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bIsHeadCrabNow, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bHCCheatCheck, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_flAPDecreaseTime, FIELD_TIME),
@@ -160,57 +159,50 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
 
-    // Long-term upgrades and experience survive ordinary deaths. Initialize
-    // them only once; the original player Spawn resets only transient state.
-    if (!zombiePlayer->m_bZombiePlayerInitialized)
-    {
-        zombiePlayer->m_bZombiePlayerInitialized = TRUE;
-        zombiePlayer->m_iExperience = 0;
-
-        zombiePlayer->m_bCrHealthUp = FALSE;
-        zombiePlayer->m_bCrArmorUp = FALSE;
-        zombiePlayer->m_bCrAcidThrow = FALSE;
-        zombiePlayer->m_bRuLongJump = FALSE;
-        zombiePlayer->m_bRuSilentWalk = FALSE;
-        zombiePlayer->m_bRuIgnoreArmor = FALSE;
-        zombiePlayer->m_bBrAmmoUp = FALSE;
-        zombiePlayer->m_bBrBarnacle = FALSE;
-        zombiePlayer->m_bBrZomFollow = FALSE;
-        zombiePlayer->m_bCrRegeneration = FALSE;
-        zombiePlayer->m_bCr30Percent = FALSE;
-        zombiePlayer->m_bCrRockets = FALSE;
-        zombiePlayer->m_bRuFrenzy = FALSE;
-        zombiePlayer->m_bRuStealth = FALSE;
-        zombiePlayer->m_bRuCriticalStrike = FALSE;
-        zombiePlayer->m_bBrBabyCrab = FALSE;
-        zombiePlayer->m_bBrRessurect = FALSE;
-        zombiePlayer->m_bBrDummy = FALSE;
-    }
-
-    // Transient player state is reset on every spawn, matching the original
-    // CBasePlayer::Spawn behavior. In particular, a map's headcrab spawn flag
-    // must trigger StartAsHeadcrab again after a death.
+    // Original CBasePlayer::Spawn resets the complete Zombie Edition player
+    // state, including experience and purchased upgrades, on every life.
     zombiePlayer->m_iDeadZombieBodyNum = 0;
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
-    zombiePlayer->m_flAPDecreaseTime = 0.0f;
-    zombiePlayer->m_flAPFrDecreaseTime = 0.0f;
+    zombiePlayer->m_flAPDecreaseTime = gpGlobals->time + 30.0f;
+    zombiePlayer->m_flAPFrDecreaseTime = gpGlobals->time;
     zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
     zombiePlayer->m_flZombify = 0.0f;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
     zombiePlayer->m_bIsZombifying = FALSE;
     zombiePlayer->m_bFeromoneTimeNow = FALSE;
-    zombiePlayer->m_flFeromoneTime = 0.0f;
+    zombiePlayer->m_flFeromoneTime = gpGlobals->time;
     zombiePlayer->m_bSpawnedAsHeadcrab = FALSE;
-    zombiePlayer->m_flBCRechargeTime = 0.0f;
+    zombiePlayer->m_flBCRechargeTime = gpGlobals->time;
     zombiePlayer->m_bCrabViewOn = FALSE;
     zombiePlayer->m_iZombieClass = 4;
+    zombiePlayer->m_iExperience = 0;
+
+    zombiePlayer->m_bCrHealthUp = FALSE;
+    zombiePlayer->m_bCrArmorUp = FALSE;
+    zombiePlayer->m_bCrAcidThrow = FALSE;
+    zombiePlayer->m_bRuLongJump = FALSE;
+    zombiePlayer->m_bRuSilentWalk = FALSE;
+    zombiePlayer->m_bRuIgnoreArmor = FALSE;
+    zombiePlayer->m_bBrAmmoUp = FALSE;
+    zombiePlayer->m_bBrBarnacle = FALSE;
+    zombiePlayer->m_bBrZomFollow = FALSE;
+    zombiePlayer->m_bCrRegeneration = FALSE;
+    zombiePlayer->m_bCr30Percent = FALSE;
+    zombiePlayer->m_bCrRockets = FALSE;
+    zombiePlayer->m_bRuFrenzy = FALSE;
+    zombiePlayer->m_bRuStealth = FALSE;
+    zombiePlayer->m_bRuCriticalStrike = FALSE;
+    zombiePlayer->m_bBrBabyCrab = FALSE;
+    zombiePlayer->m_bBrRessurect = FALSE;
+    zombiePlayer->m_bBrDummy = FALSE;
+
     zombiePlayer->m_iOldHealth = 0;
-    zombiePlayer->m_flThrowStrength = 0.0f;
-    zombiePlayer->m_flShieldTime = 0.0f;
+    zombiePlayer->m_flThrowStrength = -2.0f;
+    zombiePlayer->m_flShieldTime = gpGlobals->time + 2.0f;
     zombiePlayer->m_bShieldOn = FALSE;
-    zombiePlayer->m_iCanGalluc = 0;
+    zombiePlayer->m_iCanGalluc = 1;
     zombiePlayer->m_iT2 = 0;
     zombiePlayer->m_iT3 = 0;
 
@@ -228,6 +220,27 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
         if (player->pev->health > player->pev->max_health)
             player->pev->health = player->pev->max_health;
         player->m_flHPRegenTime = gpGlobals->time + 10.0f;
+    }
+
+    // Original PlayerThink drains one armor point every 0.3 seconds while
+    // Frenzy is active, and one armor point every 30 seconds passively.
+    if (player->pev->armorvalue > 0.0f &&
+        player->m_bFrenzy &&
+        gpGlobals->time >= player->m_flAPFrDecreaseTime)
+    {
+        player->pev->armorvalue -= 1.0f;
+        if (player->pev->armorvalue < 0.0f)
+            player->pev->armorvalue = 0.0f;
+        player->m_flAPFrDecreaseTime = gpGlobals->time + 0.3f;
+    }
+
+    if (player->pev->armorvalue > 0.0f &&
+        gpGlobals->time >= player->m_flAPDecreaseTime)
+    {
+        player->pev->armorvalue -= 1.0f;
+        if (player->pev->armorvalue < 0.0f)
+            player->pev->armorvalue = 0.0f;
+        player->m_flAPDecreaseTime = gpGlobals->time + 30.0f;
     }
 }
 
