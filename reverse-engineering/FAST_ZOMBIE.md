@@ -3631,3 +3631,12 @@ Helper `0x73400` enumerates entities around the player's origin using the engine
 4. Calls the entity's virtual slot `+0x00` and then clears its `+0x2C0` field.
 
 This is the concrete server-side work reached by the Mass Resurrection ability. The nearby scan and eligibility gates are confirmed, but the semantic names of the two virtual predicates and the `+0x2C0` entity field have not yet been established. Do not replace the routine with a generic "revive all corpses" implementation until those entity classes and virtual methods are identified.
+
+
+## 123. Mass Resurrection candidate callback invokes the entity Spawn virtual
+
+The entity-side cross-reference for the `+0x2C0` marker reaches the ordinary Zombie implementation. The base Zombie Spawn routine at RVA `0xA96A0` initializes this marker to 1; another Zombie lifecycle path at RVA `0xA9F30` clears it.
+
+In the Mass Resurrection scan at RVA `0x73400`, the call through vtable offset `+0x00` is the entity's first virtual method. The known Fast Zombie and ordinary Zombie vtables both place Spawn in this first slot. Thus the scan's operation is not a generic delete: for each candidate passing the virtual predicates and carrying a nonzero `+0x2C0` marker, it invokes that entity's Spawn implementation and then clears the marker.
+
+This is consistent with the server's Mass Resurrection label: the ability re-runs the candidate entity's Spawn path within the nearby scan. The exact eligibility predicates at vtable offsets `+0xA4` and `+0x88` remain to be symbolically mapped, so the port must preserve those gates rather than broadening the effect to every entity in range.
