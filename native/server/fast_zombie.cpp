@@ -9,6 +9,11 @@
 
 namespace
 {
+/*
+ * The original DLL inserts two yaw-adjustment tasks before its common
+ * remember/forget/wait tasks. Translate those raw task IDs to the portable
+ * SDK's enum values; the original 0x5E leap task is also assigned a local ID.
+ */
 enum FastZombieTasks
 {
     TASK_FZ_TURN_YAW_ADD = LAST_COMMON_TASK + 1,
