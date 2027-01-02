@@ -66,18 +66,19 @@ The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
 need to be recovered before wiring XP into gameplay.
 
-The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl, and their player animation extensions are "claws" and "hclaws" respectively. The normal claw melee attack is a first pass and does not yet match the original CClaws::ShootAgain trace and timing. The original CWeaponHCrabClaws::Deploy installs CBasePlayer::HClawsTouch through the player's touch setter (the call at RVA 0x43C1A, setter RVA 0x72DD0). The callback itself has been disassembled, but its trace, collision response, and player state transition have not yet been ported; the earlier guessed contact-bite implementation was removed rather than left in place.
+The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl, and their player animation extensions are "claws" and "hclaws" respectively. The normal claw melee attack is a first pass and does not yet match the original CClaws::ShootAgain trace and timing. The original CWeaponHCrabClaws::Deploy installs CBasePlayer::HClawsTouch through the player's touch setter (call RVA 0x43C1A, setter RVA 0x72DD0). The Android port now installs the callback, filters same-class contacts, traces 32 units forward with the head hull, and accepts the original human NPC classnames (scientist, Barney, human grunt). A valid contact removes the headcrab weapon, stores health, freezes the player at 1 HP, and starts the original 10-second zombification timer. The finish path restores health, movement, class speed, fades the screen, and gives weapon_claws (plus weapon_babycrab when that upgrade is active).
 
 ## 4. Remaining player work
 
 The current implementation is the first server-side pass. The following still require direct recovery and client integration:
 
 - exact original claw attack trace, damage, animation-event timing, and secondary-attack behavior;
-- original HClawsTouch callback body: collision trace/filtering, effects, and player state transition (the Deploy installation point is recovered);
+- remaining HClawsTouch parity: exact screen/sound effects, NPC-side removal helper behavior, and collision edge cases;
 - original player class/state transitions and the full zombieclass rules;
 - baby-headcrab and barnacle-gun weapon behavior;
 - headcrab view/camera and any attached-model rendering;
 - the original crab-health HUD, custom weapon icons, and client prediction;
+- weapon_babycrab implementation and its HUD/attack behavior;
 - save/restore mapping for the complete custom player progression state.
 
 A successful native compile will only establish that the server code builds; it does not establish in-game parity.
