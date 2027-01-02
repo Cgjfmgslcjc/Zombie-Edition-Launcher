@@ -166,36 +166,7 @@ const char *const g_FastZombieMissSounds[] =
     "zombie/claw_miss1.wav",
     "zombie/claw_miss2.wav",
 };
-const char *const g_FastZombiePainSounds[] =
-{
-    "zombie/zo_pain1.wav",
-    "zombie/zo_pain2.wav",
-};
-const char *const g_FastZombieIdleSounds[] =
-{
-    "zombie/zo_idle1.wav",
-    "zombie/zo_idle2.wav",
-    "zombie/zo_idle3.wav",
-    "zombie/zo_idle4.wav",
-};
-const char *const g_FastZombieAlertSounds[] =
-{
-    "zombie/zo_alert10.wav",
-    "zombie/zo_alert20.wav",
-    "zombie/zo_alert30.wav",
-};
-const char *const g_FastZombieAttackSounds[] =
-{
-    "zombie/zo_attack1.wav",
-    "zombie/zo_attack2.wav",
-};
 
-template <size_t N>
-void PrecacheSoundList(const char *const (&sounds)[N])
-{
-    for (size_t i = 0; i < N; ++i)
-        PRECACHE_SOUND((char *)sounds[i]);
-}
 }
 
 class CFastZombie : public CBaseMonster
@@ -213,10 +184,8 @@ public:
     Schedule_t *GetScheduleOfType(int Type) override;
     void StartTask(Task_t *pTask) override;
     void RunTask(Task_t *pTask) override;
-    void PainSound() override;
-    void AlertSound() override;
-    void IdleSound() override;
-    void AttackSound();
+    int Save(CSave &save) override;
+    int Restore(CRestore &restore) override;
 
     static TYPEDESCRIPTION m_SaveData[];
 
@@ -257,18 +226,17 @@ DEFINE_CUSTOM_SCHEDULES(CFastZombie)
     slFZombieJump,
     slFZombieJumpAttack,
     slFZombieJumpLand,
-}
+};
 IMPLEMENT_CUSTOM_SCHEDULES(CFastZombie, CBaseMonster)
 
 void CFastZombie::Precache()
 {
     PRECACHE_MODEL("models/fastzombie.mdl");
-    PrecacheSoundList(g_FastZombieHitSounds);
-    PrecacheSoundList(g_FastZombieMissSounds);
-    PrecacheSoundList(g_FastZombiePainSounds);
-    PrecacheSoundList(g_FastZombieIdleSounds);
-    PrecacheSoundList(g_FastZombieAlertSounds);
-    PrecacheSoundList(g_FastZombieAttackSounds);
+    PRECACHE_SOUND("zombie/claw_strike1.wav");
+    PRECACHE_SOUND("zombie/claw_strike2.wav");
+    PRECACHE_SOUND("zombie/claw_strike3.wav");
+    PRECACHE_SOUND("zombie/claw_miss1.wav");
+    PRECACHE_SOUND("zombie/claw_miss2.wav");
     PRECACHE_SOUND("debris/beamstart1.wav");
 }
 
@@ -280,15 +248,12 @@ void CFastZombie::Spawn()
 
     pev->solid = SOLID_SLIDEBOX;
     pev->movetype = MOVETYPE_STEP;
-    pev->effects = 0;
-    pev->sequence = 0;
+    pev->deadflag = DEAD_NO;
     pev->health = 60.0f;
-    pev->max_health = 60.0f;
     pev->friction = 1.0f;
 
     m_bloodColor = BLOOD_COLOR_GREEN;
     m_flFieldOfView = -0.7f;
-    m_Activity = ACT_RESET;
     m_afCapability = 0x2340;
 
     m_flDiviation = 0.0f;
@@ -313,7 +278,7 @@ BOOL CFastZombie::BuildJumpVelocity(float flDist)
     if (flDist > 128.0f && !HasMemory(0x80000000))
         return FALSE;
 
-    if (m_hEnemy == NULL)
+    if (m_hEnemy.Get() == NULL)
         return FALSE;
 
     const float flGravity = CVAR_GET_FLOAT("sv_gravity");
@@ -524,7 +489,7 @@ void CFastZombie::PrescheduleThink()
 
     int iTarget = 255;
     if (CVAR_GET_FLOAT("skill") >= 3.0f &&
-        m_hEnemy != NULL &&
+        m_hEnemy.Get() != NULL &&
         m_MonsterState != MONSTERSTATE_COMBAT &&
         (pev->flags & FL_ONGROUND) &&
         m_Activity != ACT_RUN)
@@ -544,30 +509,3 @@ void CFastZombie::PrescheduleThink()
         pev->renderfx = 2;
 }
 
-void CFastZombie::PainSound()
-{
-    EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE,
-        RANDOM_SOUND_ARRAY(g_FastZombiePainSounds),
-        1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
-}
-
-void CFastZombie::AlertSound()
-{
-    EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE,
-        RANDOM_SOUND_ARRAY(g_FastZombieAlertSounds),
-        1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
-}
-
-void CFastZombie::IdleSound()
-{
-    EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE,
-        RANDOM_SOUND_ARRAY(g_FastZombieIdleSounds),
-        1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
-}
-
-void CFastZombie::AttackSound()
-{
-    EMIT_SOUND_DYN(ENT(pev), CHAN_VOICE,
-        RANDOM_SOUND_ARRAY(g_FastZombieAttackSounds),
-        1.0f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
-}
