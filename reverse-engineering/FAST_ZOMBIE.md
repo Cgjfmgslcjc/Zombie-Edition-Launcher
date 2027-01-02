@@ -3764,49 +3764,34 @@ Fast Zombie Spawn at RVA `0x31FF0` was rechecked through its complete body. It c
 Thus neither object construction, Fast Zombie Spawn, nor the lifecycle routine called at the end of Spawn explains the non-null target handle required by JumpLand task `0x49`. The original null-handle risk remains recorded for post-port runtime validation only; no fix is being applied during the port.
 
 
-## 130. Corrected Fast Zombie schedule-type dispatch and recovered full schedule records
+## 130. Corrected interpretation of the Fast Zombie schedule-type lookup table
 
-The Fast Zombie `GetScheduleOfType` override at RVA `0x32990` uses a byte lookup table at VA `0x10032A58`. The table values are switch-case IDs, **not** a base-fallback marker when the value is 8. Case 8 returns `FZombieJumpAttack`; only case 0 delegates to base `GetScheduleOfType`.
+The byte table at VA `0x10032A58` contains switch-case indices, and the branch table at VA `0x10032A34` determines their actual meaning. The branch-table order is not the same as the case-code order in the disassembly. Correct mapping:
 
-Recovered dispatch:
-- Case 0: base `GetScheduleOfType`.
-- Case 1: `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2`, selected by the health comparison at RVA `0x329B0`.
-- Case 2: `FZombieTakeCoverFromBestSound`.
-- Case 3: `FZombieExposed`.
-- Case 4: `FZombieFail` only while `m_MonsterState == 2`; otherwise base.
-- Case 5: `FZombieHide` only while `m_MonsterState == 2`; otherwise base.
-- Case 6: `FZombieHunt`.
+- Case 0: `FZombieHide` only when `m_MonsterState == 2`; otherwise base fallback.
+- Case 1: `FZombieHunt`.
+- Case 2: `FZombieTakeCoverFromEnemy` or `FZombieTakeCoverFromEnemy2`, selected by the health comparison at RVA `0x329B0`.
+- Case 3: `FZombieTakeCoverFromBestSound`.
+- Case 4: `FZombieJumpAttack`.
+- Case 5: `FZombieFail` only when `m_MonsterState == 2`; otherwise base fallback.
+- Case 6: `FZombieExposed`.
 - Case 7: `FZombieJumpLand`.
-- Case 8: `FZombieJumpAttack`.
+- Case 8: base `GetScheduleOfType`.
 
-The lookup maps schedule type values as follows (input type is the table index + 8):
-- Type 8 -> base; types 9-11 -> JumpAttack.
-- Type 12 -> dynamic TakeCoverFromEnemy/Enemy2.
-- Types 13-17 -> JumpAttack.
-- Type 18 -> TakeCoverFromBestSound.
-- Type 19 -> Exposed.
-- Types 20-22 -> JumpAttack.
-- Type 23 -> conditional Fail.
-- Types 24-40 -> JumpAttack.
-- Type 41 -> conditional Hide.
-- Types 42-44 -> JumpAttack.
-- Type 45 -> Hunt.
-- Types 46-47 -> conditional Fail.
+The lookup maps schedule type values as follows (table index is input type minus 8):
+- Type 8 -> conditional Hide.
+- Types 9-11 -> base.
+- Type 12 -> Hunt.
+- Types 13-17 -> base.
+- Type 18 -> dynamic TakeCoverFromEnemy/Enemy2.
+- Type 19 -> TakeCoverFromBestSound.
+- Types 20-22 -> base.
+- Type 23 -> JumpAttack.
+- Types 24-40 -> base.
+- Type 41 -> conditional Fail.
+- Types 42-44 -> base.
+- Type 45 -> Exposed.
+- Types 46-47 -> JumpAttack.
 - Type 48 -> JumpLand.
 
-The ten schedule records were decoded directly from the original data section. Task IDs below are hexadecimal; each task is shown as `(task, flData)`. Interrupt and sound masks are the original raw values.
-
-| Schedule | Tasks | Interrupt mask | Sound mask |
-|---|---|---:|---:|
-| FZombieFail | `56/0, 3B/1, 02/2, 3C/12` | `0x28B00` | `0x24` |
-| FZombieExposed | `56/0, 24/0, 3D/46, 3C/18` | `0x800` | `0` |
-| FZombieTakeCoverFromEnemy | `56/0, 01/0.2, 3D/22, 47/0, 13/0, 5B/0, 59/2, 1F/0` | `0x30800` | `0x20` |
-| FZombieTakeCoverFromEnemy2 | `56/0, 01/0.2, 1F/0, 3D/22, 4B/384, 13/0, 5B/0, 59/2, 1F/0` | `0x32000` | `0x20` |
-| FZombieTakeCoverFromBestSound | `3D/46, 56/0, 46/0, 13/0, 5B/0, 59/2, 57/179` | `0x10000` | `0` |
-| FZombieHide | `56/0, 3B/1, 01/2, 3C/12` | `0x38314` | `0x20` |
-| FZombieHunt | `08/0, 13/0, 5B/0` | `0x30800` | `0x20` |
-| FZombieJump | `56/0, 3F/7, 3C/47` | `0` | `0` |
-| FZombieJumpAttack | `3D/48, 5E/0` | `0` | `0` |
-| FZombieJumpLand | `3D/45, 3B/1, 59/-2147483648, 49/0, 13/0, 5A/-2147483648, 5B/0, 59/2, 1F/0, 3D/22` | `0` | `0` |
-
-This corrects the earlier assumption that lookup value 8 meant base fallback. It also makes the ten schedule records reproducible in the native implementation without guessing their task data or interrupt masks.
+This agrees with the independently recovered runtime call sites: StartTask task `0x25` requests type `0x2E` and receives JumpAttack; GetSchedule requests `0x30` for JumpLand, `0x2E` while airborne, `0x13` for TakeCoverFromBestSound, and `0x16` for the base schedule-type path.
