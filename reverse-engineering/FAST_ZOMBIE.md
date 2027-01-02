@@ -3670,3 +3670,21 @@ The custom long-jump path requires all of the following:
 On the successful path the routine emits one of the two jump/scream sounds (`player/fz_scream1.wav` or `player/leap1.wav`) and writes the next-jump timestamp at `+0x7D0` to global time + 6.0 seconds. The ability is therefore not a simple unconditional jump-height multiplier: it is a gated movement action with a six-second cooldown and an additional standard long-jump equipment-state requirement.
 
 The client menu price is 30 gp; the server purchase branch independently confirms the 30-point threshold and grants internal ability index 3. The runtime path does not itself grant `m_fLongJump`; that equipment flag is maintained by a separate player/item path and must be preserved as a distinct prerequisite in the port.
+
+
+## 126. The BrZomFollow m_hTargetEnt setter belongs to ordinary Zombie Think, not Fast Zombie
+
+The new setter at RVA `0x95AF0` is real, but its owner is now identified precisely:
+
+- Ordinary Zombie Spawn at RVA `0xA96A0` installs think callback RVA `0x95C00` at `this + 0x1C`.
+- Fast Zombie uses its own Think callback at RVA `0xA0B0`; its Spawn/callback chain does not install or call `0x95C00`.
+- The only code reference that installs `0x95C00` is the ordinary Zombie Spawn path. The function pointer is not present in either the Fast Zombie or ordinary Zombie vtable as a virtual entry; it is assigned directly as the entity think callback.
+
+The ordinary Zombie Think callback `0x95C00` checks player ability index 8 (`BrZomFollow`) and then calls:
+1. `0x95B90` to validate the current target handle and state.
+2. `0x94A00` to count/limit nearby zombies already assigned to the same target (the call passes a limit of 10).
+3. `0x95AF0` with the player entity as its argument.
+
+The setter `0x95AF0` clears/replaces the receiver's EHANDLE at `this + 0x114` through helper `0x18800`, then updates the monster's movement/schedule state. This is the concrete source of `m_hTargetEnt` for ordinary Zombies following a player through the Breeder's Zombie Orders ability.
+
+This does **not** close the Fast Zombie assignment question. Fast Zombie's own Think callback is `0xA0B0`, not `0x95C00`, and no direct call from its known Think path to `0x95AF0` has been found. Keep the distinction: the shared field has a confirmed ordinary-Zombie producer, while the Fast Zombie JumpLand consumer's producer remains unresolved.
