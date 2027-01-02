@@ -84,40 +84,6 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
-# The stock multiplayer spawn routine grants the HEV suit, crowbar and
-# pistol. Route its player lifecycle through Zombie Edition and suppress the
-# Half-Life equipment path in both single-player and multiplayer rules.
-zombie_replace_sdk_text(
-    "dlls/singleplay_gamerules.cpp"
-    "#ifdef MOBILE_HACKS\n\tif( g_iModType == MOD_HEVSUIT\n\t    || g_iModType == MOD_SEWER_BETA )\n\t\tpPlayer->GiveNamedItem( \"item_suit\" );\n#endif // MOBILE_HACKS"
-    "#ifdef MOBILE_HACKS\n\t// Zombie Edition does not grant the stock HEV suit.\n#endif // MOBILE_HACKS"
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "#include\t\"items.h\""
-    "#include\t\"items.h\"\n#include \"zombie_player.h\""
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{"
-    "void CHalfLifeMultiplay::PlayerSpawn( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerSpawn( pPlayer );"
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{"
-    "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );"
-)
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "\tpPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );"
-    "\t// Zombie Edition intentionally disables the stock HEV suit."
-)
-zombie_replace_sdk_text(
-    "dlls/items.cpp"
-    "BOOL MyTouch( CBasePlayer *pPlayer )\n\t{\n\t\tif( pPlayer->pev->weapons & ( 1<<WEAPON_SUIT ) )\n\t\t\treturn FALSE;\n\n\t\tif( pev->spawnflags & SF_SUIT_SHORTLOGON )\n\t\t\tEMIT_SOUND_SUIT( pPlayer->edict(), \"!HEV_A0\" );\t\t// short version of suit logon,\n\t\telse\n\t\t\tEMIT_SOUND_SUIT( pPlayer->edict(), \"!HEV_AAx\" );\t// long version of suit logon\n\n\t\tpPlayer->pev->weapons |= ( 1 << WEAPON_SUIT );\n\t\treturn TRUE;\n\t}"
-    "BOOL MyTouch( CBasePlayer *pPlayer )\n\t{\n\t\t// The stock HEV suit is disabled in Zombie Edition.\n\t\treturn FALSE;\n\t}"
-)
-
 # Restore the original headcrab HUD gauges using the bundled crab sprites.
 # The original client uses the high crab-suit weapon bit to select these.
 zombie_replace_sdk_text(
