@@ -136,10 +136,10 @@ Task_t tlFZombieJumpLand[] =
 {
     { TASK_PLAY_SEQUENCE, 45.0f },
     { TASK_SET_FAIL_SCHEDULE, 1.0f },
-    { TASK_REMEMBER, (float)0x80000000u },
+    { TASK_REMEMBER, -2147483648.0f },
     { TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, 0.0f },
     { TASK_WALK_PATH, 0.0f },
-    { TASK_FORGET, (float)0x80000000u },
+    { TASK_FORGET, -2147483648.0f },
     { TASK_WAIT_FOR_MOVEMENT, 0.0f },
     { TASK_REMEMBER, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
