@@ -9,6 +9,7 @@ class CBasePlayerItem;
 class CZombiePlayer : public CBasePlayer
 {
 public:
+    CZombiePlayer() : m_bZombiePlayerInitialized(FALSE) {}
     static TYPEDESCRIPTION m_SaveData[];
     int Save(CSave &save) override;
     int Restore(CRestore &restore) override;
