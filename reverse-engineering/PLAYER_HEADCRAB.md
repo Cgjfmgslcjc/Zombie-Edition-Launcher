@@ -13,7 +13,7 @@ The original player think routine checks the player's spawnflags for bit 32 and 
 - Player save field SpawnedAsHeadcrab: object offset 0x820.
 - Player save field IsHeadCrabNow: object offset 0x10.
 
-The conversion routine sets the ducking flag, lowers the view origin to 1 unit, gives item_crabsuit, sets player gravity to zero for the initial headcrab state; it does not set maxspeed to zero, and marks both IsHeadCrabNow and SpawnedAsHeadcrab.
+StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING, restores normal player gravity to 1.0, sets IsHeadCrabNow and SpawnedAsHeadcrab, then calls GiveNamedItem("item_crabsuit"). The state flags are set before the pickup so item_crabsuit selects weapon_hclaws. It does not set gravity to zero or lower view_ofs directly; item_crabsuit applies the class-specific view height.
 
 The spawn point's flags must therefore be carried into the player entity. The stock portable SDK GetPlayerSpawnSpot copies origin and angles but does not copy spawnflags; the Android patch now copies the selected spawn point's spawnflags as well.
 
@@ -58,9 +58,9 @@ server/zombie_player.cpp now provides:
 - CrRegeneration restores one health point every 10 seconds while below the
   active cap.
 
-The two original AP timers have not been ported: the disassembly shows they
-modify pev->maxspeed, not armorvalue, and their exact trigger conditions still
-need to be recovered. No speculative armor-decay behavior is retained.
+The two original AP timers have not been ported: their exact trigger
+conditions still need to be recovered. No speculative armor-decay behavior
+is retained.
 
 The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
