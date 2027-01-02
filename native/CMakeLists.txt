@@ -168,6 +168,16 @@ zombie_replace_sdk_text(
 # Register the extended player class so its recovered Zombie Edition state is
 # included in save/restore rather than being kept in transient globals.
 zombie_replace_sdk_text(
+    "dlls/client.cpp"
+    "#include \"player.h\""
+    "#include \"player.h\"\n#include \"zombie_player.h\""
+)
+zombie_replace_sdk_text(
+    "dlls/client.cpp"
+    "GetClassPtr( (CBasePlayer *)pev )"
+    "GetClassPtr( (CZombiePlayer *)pev )"
+)
+zombie_replace_sdk_text(
     "dlls/player.cpp"
     "#include \"player.h\""
     "#include \"player.h\"\n#include \"zombie_player.h\""
