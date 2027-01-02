@@ -3794,7 +3794,7 @@ The Android native compile workflow has passed on several preceding revisions. T
 
 The generic task `0x07` invalid-`m_hTargetEnt` issue remains deferred as requested. No speculative target assignment has been added.
 
-## 132. Original task-ID compatibility map for the native port
+## 133. Original task-ID compatibility map for the native port
 
 The original DLL's shared task numbering diverges from the portable SDK after task `0x56`. This was verified against the original `CBaseMonster::StartTask` jump table at RVA `0x853F0` and the `CBaseMonster::RunTask` dispatch table at RVA `0x84D50`.
 
@@ -3814,7 +3814,7 @@ Fast Zombie StartTask RVA `0x32730` specially intercepts original task `0x25` an
 The same binary pass confirms Spawn sets `pev->movetype = MOVETYPE_STEP` (entvars movetype value 4) and `pev->solid = SOLID_SLIDEBOX` (value 3). The stealth fade target is 20 only on skill 3, with a valid living enemy, while the Fast Zombie is grounded and not in ACT_RUN; otherwise the target is 255. The render amount approaches the target in 10-point steps.
 
 
-## 133. Fast Zombie melee animation events: left/right share hit-vs-miss audio selection
+## 134. Fast Zombie melee animation events: left/right share hit-vs-miss audio selection
 
 The original `HandleAnimEvent` at RVA `0x31D30` dispatches animation events 1 and 2 as left and right slashes. Both events perform the same 70-unit hull attack; audio selection depends on whether the trace attack returned a hit entity, not on which hand swung:
 - Hit: random one of `zombie/claw_strike1.wav`, `claw_strike2.wav`, `claw_strike3.wav`.
@@ -3823,6 +3823,6 @@ The original `HandleAnimEvent` at RVA `0x31D30` dispatches animation events 1 an
 When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -18 degree roll punch and +100 right-vector impulse; the right slash applies +18 degrees and the opposite impulse. Both apply a +5 degree pitch punch. The native implementation was corrected to choose the sound from the actual hit result and to preserve the opposite left/right roll signs.
 
 
-## 134. Leap animation event 3 does not emit the cloak sound
+## 135. Leap animation event 3 does not emit the cloak sound
 
 Fast Zombie animation event 3 at RVA `0x31D58` only switches to toss movement, clears `FL_ONGROUND`, copies `m_vecJumpVelocity` into velocity, and sets the next-jump cooldown to current time plus three seconds. It does not emit a sound. The `debris/beamstart1.wav` sample is used by the render-amount/visibility transition path in PrescheduleThink, not by the leap event. The native jump-event sound call was removed; the transition sound remains in PrescheduleThink.
