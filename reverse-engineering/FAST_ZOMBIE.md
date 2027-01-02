@@ -3514,3 +3514,43 @@ The point thresholds are not inferred only from the client strings: each server 
 There is an intentional-looking gap in the internal index sequence: no command string `zomtypechoose39` was found, and the command `zomtypechoose40` grants index 10 rather than 9. Do not renumber the indices to make them contiguous. The command suffix, internal ability index, and player class value are three separate namespaces.
 
 This pass establishes the purchase cost and internal ability index. It does not yet establish every class prerequisite or the complete runtime effect implementation for each ability.
+
+
+## 118. Player-side class and ability storage layout recovered
+
+The server helper routines expose the player custom-data layout directly:
+
+- Class getter RVA `0x722D0` reads `player + 0x784`.
+- Class setter RVA `0x72270` writes the requested value to `player + 0x784` after its weapon/item cleanup calls.
+- Ability getter RVA `0x72300` reads one of the per-ability integer fields.
+- Ability setter RVA `0x72410` writes value 1 to the selected per-ability field.
+- Ability reset selector `0x63` (decimal 99) clears all supported ability fields.
+- Point getter/setter are RVAs `0x725C0` and `0x725B0`, operating on `player + 0x80C`.
+
+The per-ability storage map is:
+
+| Internal ability index | Player offset |
+|---:|---:|
+| 0 | +0x788 |
+| 1 | +0x78C |
+| 2 | +0x790 |
+| 3 | +0x794 |
+| 4 | +0x798 |
+| 5 | +0x79C |
+| 6 | +0x7A0 |
+| 7 | +0x7A4 |
+| 8 | +0x7A8 |
+| 9 | Not handled by getter/setter |
+| 10 | +0x7AC |
+| 11 | +0x7B0 |
+| 12 | +0x7B4 |
+| 13 | +0x7B8 |
+| 14 | +0x7BC |
+| 15 | +0x7C0 |
+| 16 | +0x7C4 |
+| 17 | +0x7C8 |
+| 18 | +0x7CC |
+
+The index-9 gap is confirmed by both getter and setter dispatch: after index 8, both jump directly to index 10. The setter's special selector 99 explicitly zeroes every listed field, including indices 10-18, but does not write the class field at +0x784 or point balance at +0x80C.
+
+This establishes the exact persistent runtime state layout needed by a native port. It also distinguishes three values that must not be conflated: class ID at +0x784, ability ownership flags at +0x788..+0x7CC (with index 9 absent), and experience/points at +0x80C.
