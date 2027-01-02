@@ -139,9 +139,9 @@ produce a misleading partial implementation and is intentionally deferred.
 The `PrescheduleThink` override at RVA `0x000325F0` contains a separate stealth/visibility behavior:
 
 - It starts with a target render amount of 255 (fully opaque).
-- Only on skill level 3 does it consider fading. It requires a valid `m_hEnemy` handle, the Fast Zombie's own `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the Fast Zombie's own `FL_ONGROUND` bit to be set.
+- Only on skill level 3 does it consider fading. It requires a valid `m_hEnemy` handle, the enemy entity's `deadflag` to be alive, the class state field at `this + 0x180` not to equal 4, and the Fast Zombie's own `FL_ONGROUND` bit to be set.
 - When those conditions hold, `m_iTargetRanderamt` at `this + 0x2F4` becomes 20; otherwise it is set to 255.
-- The current `pev->renderamt` moves toward the target in steps of 50 per preschedule update. When fading down from exactly 255, it plays `debris/beamstart1.wav` once at the transition.
+- The current `pev->renderamt` moves toward the target in steps of 10 per preschedule update. When fading down from exactly 255, it emits `debris/beamstart1.wav` once at the transition.
 - It sets `pev->rendermode` to 2 (`kRenderTransTexture`) while performing this alpha behavior.
 
 This is a real custom behavior in the original class, not a stock-zombie property. The class-state field at `this + 0x180` maps to `m_Activity` in the portable monster layout; the comparison against 4 is a check for `ACT_RUN`.
@@ -3781,12 +3781,12 @@ The native server implementation is in `native/server/fast_zombie.cpp` and is re
 
 The port currently includes:
 - original model and claw/launch sound precache set;
-- Spawn configuration, including the original initial `MOVETYPE_NONE` value;
+- Spawn configuration, including the original `MOVETYPE_STEP` value;
 - custom schedule/type selection and sound-aware schedule selection;
-- custom activity, schedule, fail-schedule, movement-activity, memory-bit and route-wait task remapping;
-- local five-candidate cover probing, graph cover, far-cover and best-sound cover handlers;
+- custom yaw-add/yaw-subtract task remapping, with stock SDK handlers used for schedule, fail-schedule, memory and movement tasks;
+- stock node-cover, far-node-cover, lateral-cover and best-sound schedule task routing;
 - jump trajectory checks, leap animation task, melee damage, punch-angle and lateral knockback;
-- skill-3 render fade and the `*Using...` sentence transition.
+- skill-3 render fade and the original `debris/beamstart1.wav` visibility-transition sound.
 
 The original task IDs are explicitly remapped to local IDs above `LAST_COMMON_TASK`; do not assume the portable SDK task enum matches the original DLL after the common task range.
 
