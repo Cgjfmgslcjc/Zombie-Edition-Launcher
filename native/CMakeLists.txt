@@ -135,7 +135,7 @@ zombie_replace_sdk_text(
 )
 zombie_replace_sdk_text(
     "dlls/player.cpp"
-    "WRITE_BYTE( iHealth );\n\t\t\tMESSAGE_END();\n\n\t\tm_iClientHealth = (int)pev->health;"
+    "WRITE_BYTE( iHealth );\n\t\tMESSAGE_END();\n\n\t\tm_iClientHealth = (int)pev->health;"
     "WRITE_BYTE( iHealth );\n\t\t\tWRITE_BYTE( (int)pev->max_health );\n\t\tMESSAGE_END();\n\n\t\tm_iClientHealth = (int)pev->health;\n\t\tm_iClientMaxHealth = (int)pev->max_health;"
 )
 zombie_replace_sdk_text(
