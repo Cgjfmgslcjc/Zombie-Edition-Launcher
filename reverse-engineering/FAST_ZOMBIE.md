@@ -3793,3 +3793,22 @@ The original task IDs are explicitly remapped to local IDs above `LAST_COMMON_TA
 The Android native compile workflow has passed on several preceding revisions. The current revision still requires its own compile result and, after compilation, in-game runtime validation. This is not an APK build and does not establish gameplay parity.
 
 The generic task `0x07` invalid-`m_hTargetEnt` issue remains deferred as requested. No speculative target assignment has been added.
+
+## 132. Original task-ID compatibility map for the native port
+
+The original DLL's shared task numbering diverges from the portable SDK after task `0x56`. This was verified against the original `CBaseMonster::StartTask` jump table at RVA `0x853F0` and the `CBaseMonster::RunTask` dispatch table at RVA `0x84D50`.
+
+Original IDs:
+- `0x56`: turn right (same semantic task as portable SDK).
+- `0x57`: custom yaw-add task; adds `flData` to current yaw, normalizes it, and selects a turn activity.
+- `0x58`: custom yaw-subtract task; subtracts `flData` from current yaw, normalizes it, and selects a turn activity.
+- `0x59`: remember condition/memory bits.
+- `0x5A`: forget condition/memory bits.
+- `0x5B`: wait for movement completion.
+- `0x5E`: Fast Zombie-specific jump task, handled by the Fast Zombie StartTask/RunTask overrides.
+
+The portable SDK uses `0x57` for TASK_REMEMBER, `0x58` for TASK_FORGET, and `0x59` for TASK_WAIT_FOR_MOVEMENT. Therefore the native port must translate the original `0x57`/`0x58` yaw tasks into private local task IDs, while mapping original `0x59`, `0x5A`, and `0x5B` to the portable SDK's remember, forget, and wait-for-movement constants respectively. Treating original `0x5B` as a custom capability task, or original `0x59` as wait-for-movement, is incorrect.
+
+Fast Zombie StartTask RVA `0x32730` specially intercepts original task `0x25` and `0x5E`; its other tasks delegate to base StartTask. Fast Zombie RunTask RVA `0x32770` specially intercepts `0x26` and `0x5E`; other tasks delegate to base RunTask. The native implementation now preserves this division and translates only the incompatible task IDs.
+
+The same binary pass confirms Spawn sets `pev->movetype = MOVETYPE_STEP` (entvars movetype value 4) and `pev->solid = SOLID_SLIDEBOX` (value 3). The stealth fade target is 20 only on skill 3, with a valid living enemy, while the Fast Zombie is grounded and not in ACT_RUN; otherwise the target is 255. The render amount approaches the target in 10-point steps.
