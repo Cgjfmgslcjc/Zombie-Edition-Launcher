@@ -540,7 +540,8 @@ void CFastZombie::PrescheduleThink()
     if (pev->renderamt > (float)iTarget)
     {
         if (pev->renderamt >= 255.0f && iTarget < 255)
-            SENTENCEG_PlayRndSz(ENT(pev), "*Using...", 0.8f, 0.2f, 0, 100);
+            EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "debris/beamstart1.wav",
+                           0.8f, 0.2f, 0, 100);
 
         pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 10.0f);
         pev->renderfx = 2;
