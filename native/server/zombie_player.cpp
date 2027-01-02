@@ -86,14 +86,13 @@ void ApplyInfectedPlayerClass(CZombiePlayer *player, int zombieClass)
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
     player->m_bIsHeadCrabNow = FALSE;
-    player->m_bIsZombifying = FALSE;
     player->m_bClaws = FALSE;
-    player->pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
     player->SetTouch(NULL);
 
     // The original HClawsTouch removes the headcrab weapon set and leaves
     // the newly infected player with the zombie claw weapon.
     player->RemoveAllItems(TRUE);
+    player->pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
     player->GiveNamedItem("weapon_claws");
 }
 
@@ -116,7 +115,6 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
     // briefly reduces health to one, and chooses the infected player class
     // from the host NPC's classname/body. Inventory removal happens once in
     // ApplyInfectedPlayerClass before the zombie claws are granted.
-    player->m_bIsZombifying = TRUE;
     player->m_iOldHealth = static_cast<int>(player->pev->health);
     player->pev->health = 1.0f;
     player->pev->velocity = g_vecZero;
@@ -365,11 +363,7 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     // A successful airborne contact with a living human NPC starts the
     // original human-to-zombie conversion path. Other contacts do not infect.
     if (TryParasitizeHuman(this, other))
-    {
-        weapon->m_flNextPrimaryAttack = gpGlobals->time + 1.0f;
-        weapon->m_flNextSecondaryAttack = gpGlobals->time + 1.0f;
-        weapon->m_flTimeWeaponIdle = gpGlobals->time + 1.0f;
-    }
+        return; // Inventory replacement invalidates the old HClaws pointer.
 }
 
 
