@@ -3712,3 +3712,15 @@ The callback identity is confirmed by the ordinary Zombie Spawn body itself: at 
 The only direct call to the handle setter `0x95AF0` is inside that callback. The setter therefore cannot run for Fast Zombie merely because the latter shares the inherited `m_hTargetEnt` field or the same base-class layout. Fast Zombie's Think callback is a different routine and does not call `0x95C00` or `0x95AF0`.
 
 For porting purposes, the recovered BrZomFollow behavior should remain attached to ordinary Zombie only unless further evidence shows that Fast Zombie explicitly opts into the same ability. Do not wire this callback into Fast Zombie as a shortcut for initializing `m_hTargetEnt`.
+
+
+## 114. Other +0x114 writer candidates remain tied to non-Fast-Zombie callback paths
+
+A broader scan of instructions that pass an address based on `+0x114` to EHANDLE helper `0x18800` found additional code outside the Fast Zombie vtable:
+
+- RVA `0x8AB90` searches for an entity using the name string at VA `0x100D9720`, clears/replaces the receiver's `+0x114` handle, and stores the resulting entity handle when valid. Its only direct caller is RVA `0x8B220`.
+- RVA `0x8B220` is installed as an entity think callback by code at RVAs `0x8AA60` and `0x8AB31`. It calls `0x8AB90` and then updates timing/state. The owning classname has not yet been established, so this path is recorded as an unresolved non-vtable callback candidate, not attributed to Fast Zombie.
+- RVA `0x8AD70` resolves an existing `+0x114` handle and copies relationship/state data between the two entities; the inspected body is a consumer/relationship operation, not the confirmed Fast Zombie setter.
+- RVA `0x8B9C0` clears `+0x114` on an associated entity while restoring movement/entvars state. Its callers include RVAs `0x2845A`, `0x8694E`, `0x8B451`, and `0x8B66E`; this is a reset/cleanup path, not evidence of initial Fast Zombie target acquisition.
+
+None of these routines appears as a method entry in the Fast Zombie vtable at VA `0x100C078C`. Their presence in the same DLL and use of the same inherited offset are insufficient to attribute them to Fast Zombie. The remaining search must establish a concrete call edge from a Fast Zombie method or a base method actually invoked on its instance.
