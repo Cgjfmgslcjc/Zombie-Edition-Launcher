@@ -3384,3 +3384,45 @@ The string table establishes that the client is not merely a stock HUD. It conta
 This proves the original mod's infection/zombie gameplay includes client-side HUD, team selection, upgrade/shop UI, and zombie command presentation. These are separate from the server-side NPC behavior and must be ported through the client bridge or launcher UI; implementing only the server entities would leave major visible functionality missing.
 
 No client code has been modified yet. The next client pass will map the message handlers and identify which zombie-specific strings belong to the shop, zombie order menu, team selection, and claw HUD paths.
+
+
+## 113. Original client upgrade and zombie-class menu data
+
+The client string references and their UI-construction code identify a dedicated zombie class/upgrade interface. The three zombie classes are represented by distinct menu entries:
+
+| Class | Display label | Description | Cost |
+|---|---|---|---:|
+| Breeder | Breeder | Incubator for parasites | 20 gp |
+| Rusher | Rusher | Fastest and deadliest | 20 gp |
+| Crasher | Crasher | Strong, solid and... slow | 20 gp |
+
+The upgrade menu contains the following entries and exact displayed prices:
+
+| Upgrade label | Client description | Cost |
+|---|---|---:|
+| Move Command | Order your species to move in position | 80 gp |
+| Mass Ressurect | Allows you to ressurect dead zombies | 80 gp |
+| BabyCrabs | Creates an babycrab eggsack on you | 80 gp |
+| Critical Strike | Instantly kills not awared enemy | 80 gp |
+| Stealth | Now your steps won't be heard | 80 gp |
+| Frenzy | Drains host health, doubles attack speed | 80 gp |
+| Shield | Ability to protect headcrab with your claws | 80 gp |
+| 30% bullet dmg | Bullets does only 30% damage to you | 80 gp |
+| Regeneration | Slowly regenerates headcrab hp | 80 gp |
+| Zombie Orders | Ability to command other zombies | 30 gp |
+| Barnacles | Ability to use barnacles as weapon | 30 gp |
+| Ammo Upgrade | You can carry more ammo | 30 gp |
+| Ignore Armor | Ability to pierce any armor | 30 gp |
+| Silent Walk | Now your steps won't be heard | 30 gp |
+| Long Jump | Ability to jump faster and longer | 30 gp |
+| Acid Throw | Ability to throw acid | 30 gp |
+| Armor Upgrade | +0.5 host healthpoints from eating | 30 gp |
+| Health Upgrade | +5 headcrab healthpoint | 30 gp |
+
+The prices and labels above are literal client-side display strings. They establish the intended shop catalogue and UI costs, but do not by themselves prove the server-side purchase validation, stacking rules, prerequisites, or exact mechanical implementation. Those must be recovered from server message/command handlers before reproducing the shop.
+
+The UI construction code references the class descriptions and labels while creating VGUI panels and action controls. This confirms that the three zombie classes and the upgrade catalogue are actual client UI elements, not unused documentation strings. The same client also contains separate Zombie Orders UI text and team-selection controls; these should be treated as separate screens/flows rather than merged into the ordinary GoldSrc scoreboard.
+
+## 114. Deferred JumpLand bug remains a post-port test only
+
+Section 111 is the active disposition for the task-0x49 invalid-handle concern: it is recorded, intentionally not fixed during reverse engineering, and must not delay implementation. The client UI analysis does not change that decision. Revisit it only after the Fast Zombie/server code has been ported and a runtime test can establish whether the Android build actually reaches task 0x49 with an invalid target handle.
