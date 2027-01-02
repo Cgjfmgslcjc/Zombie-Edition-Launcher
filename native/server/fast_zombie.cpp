@@ -165,6 +165,7 @@ const char *const g_FastZombieMissSounds[] =
 {
     "zombie/claw_miss1.wav",
     "zombie/claw_miss2.wav",
+    "zombie/claw_miss3.wav",
 };
 
 }
@@ -312,7 +313,7 @@ BOOL CFastZombie::CheckRangeAttack1(float flDot, float flDist)
 BOOL CFastZombie::CheckRangeAttack2(float flDot, float flDist)
 {
     (void)flDot;
-    if (m_hEnemy == NULL)
+    if (m_hEnemy.Get() == NULL)
         return FALSE;
 
     if (!(m_hEnemy->pev->flags & FL_ONGROUND))
@@ -446,12 +447,10 @@ void CFastZombie::StartTask(Task_t *pTask)
     case TASK_FZ_JUMP:
         return;
     case TASK_MELEE_ATTACK2:
-    {
-        Schedule_t *pJumpSchedule = GetScheduleOfType(0x2E);
-        if (pJumpSchedule)
-            ChangeSchedule(pJumpSchedule);
+        if (!HasConditions(bits_COND_TASK_FAILED))
+            TaskComplete();
+        (void)GetScheduleOfType(0x2E);
         return;
-    }
     default:
         CBaseMonster::StartTask(pTask);
         return;
@@ -463,19 +462,20 @@ void CFastZombie::RunTask(Task_t *pTask)
     if (pTask->iTask == TASK_FZ_JUMP || pTask->iTask == TASK_RELOAD)
     {
         MakeIdealYaw(m_vecEnemyLKP);
-        SetTurnActivity();
+        ChangeYaw((int)pev->ideal_yaw);
 
-        const char *pszSequence = (pev->frame <= 0.0f) ? "fly_down" : "fly_up";
-        const int iSequence = LookupSequence(pszSequence);
-        if (iSequence >= 0 && pev->sequence != iSequence)
-        {
+        const bool bFlyDown = (pev->frame <= 1.0f);
+        const int iSequence = LookupSequence(bFlyDown ? "fly_down" : "fly_up");
+        if (iSequence >= 0)
             pev->sequence = iSequence;
-            ResetSequenceInfo();
-        }
+        if (bFlyDown)
+            pev->frame = 0.0f;
 
-        StudioFrameAdvance();
-        DispatchAnimEvents();
-        if (m_fSequenceFinished)
+        ResetSequenceInfo();
+        pev->ideal_yaw = 360.0f;
+
+        if ((pev->flags & FL_ONGROUND) &&
+            !HasConditions(bits_COND_TASK_FAILED))
             TaskComplete();
         return;
     }
