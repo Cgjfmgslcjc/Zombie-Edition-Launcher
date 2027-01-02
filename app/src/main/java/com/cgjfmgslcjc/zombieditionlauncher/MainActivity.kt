@@ -44,66 +44,194 @@ class MainActivity : AppCompatActivity() {
 
     private fun buildUi() {
         val density = resources.displayMetrics.density
-        fun dp(value: Int) = (value * density).toInt()
+        fun dp(value: Int) = (value * density + 0.5f).toInt()
+        val bg = android.graphics.Color.rgb(8, 10, 13)
+        val panel = android.graphics.Color.rgb(17, 21, 27)
+        val panelRaised = android.graphics.Color.rgb(24, 29, 37)
+        val textMain = android.graphics.Color.rgb(239, 243, 248)
+        val textMuted = android.graphics.Color.rgb(143, 154, 169)
+        val accent = android.graphics.Color.rgb(142, 205, 91)
+        val border = android.graphics.Color.rgb(42, 49, 59)
+
+        window.statusBarColor = bg
+        window.navigationBarColor = bg
+        window.decorView.systemUiVisibility = 0
+        supportActionBar?.hide()
+
+        fun rounded(color: Int, radius: Int, stroke: Int = 0): android.graphics.drawable.GradientDrawable =
+            android.graphics.drawable.GradientDrawable().apply {
+                setColor(color)
+                cornerRadius = dp(radius).toFloat()
+                if (stroke != 0) setStroke(dp(1), stroke)
+            }
+
+        fun label(value: String, size: Float, color: Int, bold: Boolean = false): TextView =
+            TextView(this).apply {
+                text = value
+                textSize = size
+                setTextColor(color)
+                if (bold) setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+
+        fun card(parent: LinearLayout, padding: Int = 16): LinearLayout {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(padding), dp(padding), dp(padding), dp(padding))
+                background = rounded(panel, 15, border)
+            }
+            parent.addView(box, LinearLayout.LayoutParams(-1, -2).apply {
+                bottomMargin = dp(14)
+            })
+            return box
+        }
+
+        fun sectionTitle(parent: LinearLayout, eyebrow: String, title: String) {
+            parent.addView(label(eyebrow, 10f, accent, true).apply { letterSpacing = 0.13f })
+            parent.addView(label(title, 18f, textMain, true), LinearLayout.LayoutParams(-1, -2).apply {
+                topMargin = dp(5)
+                bottomMargin = dp(13)
+            })
+        }
+
+        val scroll = ScrollView(this).apply {
+            setBackgroundColor(bg)
+            isFillViewport = true
+            clipToPadding = false
+        }
         val content = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(28), dp(24), dp(24))
-            layoutParams = ViewGroup.LayoutParams(-1, -2)
+            setPadding(dp(20), dp(24), dp(20), dp(28))
         }
-        content.addView(TextView(this).apply {
-            text = "ZOMBIE EDITION"
-            textSize = 29f
+
+        // Gunmod-inspired dark technical launcher: compact branding, outlined panels,
+        // muted metadata and a high-contrast green primary action.
+        val brand = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(4), 0, dp(22))
+        }
+        val mark = TextView(this).apply {
+            text = "Z"
+            textSize = 27f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(bg)
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(-1, -2))
-        content.addView(TextView(this).apply {
-            text = "STANDALONE GAME LAUNCHER"
-            textSize = 12f
-            gravity = Gravity.CENTER
-            alpha = 0.7f
-            setPadding(0, dp(8), 0, dp(28))
+            background = rounded(accent, 12)
+        }
+        brand.addView(mark, LinearLayout.LayoutParams(dp(48), dp(48)))
+        val brandText = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(12), 0, 0, 0)
+        }
+        brandText.addView(label("ZOMBIE EDITION", 20f, textMain, true))
+        brandText.addView(label("ANDROID GAME LAUNCHER  /  ARM64", 9f, textMuted, true).apply {
+            letterSpacing = 0.09f
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(4) })
+        brand.addView(brandText, LinearLayout.LayoutParams(0, -2, 1f))
+        brand.addView(label("v1.01", 11f, textMuted, true))
+        content.addView(brand)
+
+        val hero = card(content, 18)
+        hero.addView(label("HALF-LIFE  ·  XASH3D FWGS", 10f, accent, true).apply {
+            letterSpacing = 0.12f
         })
-        content.addView(TextView(this).apply {
-            text = "Xash3D 游戏数据根目录"
-            textSize = 16f
+        hero.addView(label("重返感染区。", 25f, textMain, true), LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(9)
         })
+        hero.addView(label("独立启动器 / 引擎与游戏逻辑分离运行", 12f, textMuted), LinearLayout.LayoutParams(-1, -2).apply {
+            topMargin = dp(6)
+        })
+
+        val dataCard = card(content)
+        sectionTitle(dataCard, "01  /  GAME DATA", "游戏文件")
+        dataCard.addView(label("Xash3D 游戏数据根目录", 12f, textMuted, true))
         dataPath = EditText(this).apply {
             setSingleLine(true)
-            textSize = 14f
+            textSize = 13f
+            setTextColor(textMain)
+            setHintTextColor(textMuted)
             hint = DEFAULT_DATA_PATH
             setSelectAllOnFocus(true)
+            background = rounded(panelRaised, 10, border)
+            setPadding(dp(13), 0, dp(13), 0)
+            minHeight = dp(50)
         }
-        content.addView(dataPath, LinearLayout.LayoutParams(-1, dp(52)))
-        content.addView(Button(this).apply {
+        dataCard.addView(dataPath, LinearLayout.LayoutParams(-1, dp(50)).apply {
+            topMargin = dp(8)
+            bottomMargin = dp(10)
+        })
+        val checkButton = Button(this).apply {
             text = "检查游戏数据"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(textMain)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(panelRaised)
             setOnClickListener {
                 saveDataPath()
                 refreshStatus()
             }
-        }, LinearLayout.LayoutParams(-1, dp(50)))
-        status = TextView(this).apply {
-            textSize = 14f
-            setPadding(0, dp(18), 0, dp(18))
         }
-        content.addView(status)
-        content.addView(Button(this).apply {
+        dataCard.addView(checkButton, LinearLayout.LayoutParams(-1, dp(48)))
+
+        val statusCard = card(content)
+        sectionTitle(statusCard, "02  /  SYSTEM CHECK", "运行环境")
+        status = label("正在检查游戏文件与运行环境…", 12f, textMuted)
+        status.setLineSpacing(dp(5).toFloat(), 1f)
+        status.setPadding(dp(12), dp(12), dp(12), dp(12))
+        status.background = rounded(panelRaised, 10)
+        statusCard.addView(status, LinearLayout.LayoutParams(-1, -2))
+        status.setOnClickListener { if (!hasStoragePermission()) requestStoragePermission() }
+
+        val engineCard = card(content)
+        sectionTitle(engineCard, "03  /  ENGINE", "Xash3D FWGS")
+        engineCard.addView(label(
+            "引擎作为独立应用安装。启动器负责定位游戏资源，并将 ARM64 游戏逻辑库交给引擎加载。",
+            12f, textMuted
+        ).apply { setLineSpacing(dp(4).toFloat(), 1f) })
+        val engineButton = Button(this).apply {
             text = "安装 / 打开 Xash3D FWGS"
+            textSize = 13f
+            isAllCaps = false
+            setTextColor(textMain)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(panelRaised)
             setOnClickListener { openEnginePageOrLaunch() }
-        }, LinearLayout.LayoutParams(-1, dp(50)))
+        }
+        engineCard.addView(engineButton, LinearLayout.LayoutParams(-1, dp(48)).apply {
+            topMargin = dp(13)
+        })
+
         launchButton = Button(this).apply {
-            text = "启动 Zombie Edition"
-            textSize = 17f
+            text = "▶    启动 ZOMBIE EDITION"
+            textSize = 15f
+            isAllCaps = false
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(bg)
+            backgroundTintList = android.content.res.ColorStateList.valueOf(accent)
             isEnabled = false
+            minHeight = dp(58)
             setOnClickListener { launchGame() }
         }
-        content.addView(launchButton, LinearLayout.LayoutParams(-1, dp(58)))
-        content.addView(TextView(this).apply {
-            text = "启动器与 Xash3D 引擎是独立应用。原版 Windows DLL 不能直接在 Android 上加载，必须安装适配 Android ARM64 的游戏逻辑库。"
-            textSize = 12f
-            alpha = 0.7f
-            setPadding(0, dp(24), 0, 0)
+        content.addView(launchButton, LinearLayout.LayoutParams(-1, dp(58)).apply {
+            topMargin = dp(2)
+            bottomMargin = dp(14)
         })
-        setContentView(ScrollView(this).apply { addView(content) })
+
+        val footer = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(4))
+        }
+        footer.addView(label("ZOMBIE EDITION  /  COMMUNITY PORT", 9f, textMuted, true).apply {
+            letterSpacing = 0.1f
+            gravity = Gravity.CENTER
+        })
+        footer.addView(label("Powered by Xash3D FWGS", 10f, textMuted).apply {
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(5) })
+        content.addView(footer)
+
+        scroll.addView(content, ViewGroup.LayoutParams(-1, -2))
+        setContentView(scroll)
         title = "Zombie Edition Launcher"
     }
 
