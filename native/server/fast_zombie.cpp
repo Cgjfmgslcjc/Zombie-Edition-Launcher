@@ -4,6 +4,7 @@
 #include "monsters.h"
 #include "schedule.h"
 #include "skill.h"
+#include "soundent.h"
 
 #include <math.h>
 
@@ -401,8 +402,23 @@ Schedule_t *CFastZombie::GetScheduleOfType(int Type)
 
 Schedule_t *CFastZombie::GetSchedule()
 {
-    if (m_MonsterState == MONSTERSTATE_ALERT ||
-        m_MonsterState == MONSTERSTATE_COMBAT)
+    if (m_MonsterState == MONSTERSTATE_ALERT)
+    {
+        if (HasConditions(bits_COND_HEAR_SOUND))
+        {
+            CSound *pSound = PBestSound();
+            if (pSound)
+            {
+                if (pSound->m_iType & 0x20)
+                    return GetScheduleOfType(0x13);
+                if (pSound->m_iType & 0x01)
+                    return GetScheduleOfType(0x09);
+            }
+        }
+        return CBaseMonster::GetSchedule();
+    }
+
+    if (m_MonsterState == MONSTERSTATE_COMBAT)
     {
         if (HasConditions(bits_COND_ENEMY_DEAD))
             return CBaseMonster::GetSchedule();
@@ -417,16 +433,20 @@ Schedule_t *CFastZombie::GetSchedule()
             return GetScheduleOfType(0x2E);
         }
 
-        if (m_MonsterState == MONSTERSTATE_COMBAT)
+        if (HasConditions(bits_COND_HEAR_SOUND))
         {
-            if (HasConditions(bits_COND_LIGHT_DAMAGE))
-                ++m_iFrustration;
-            if (HasConditions(bits_COND_HEAVY_DAMAGE))
-                ++m_iFrustration;
-
-            if (HasConditions(bits_COND_CAN_RANGE_ATTACK2))
-                return CBaseMonster::GetScheduleOfType(0x16);
+            CSound *pSound = PBestSound();
+            if (pSound && (pSound->m_iType & 0x20))
+                return GetScheduleOfType(0x13);
         }
+
+        if (HasConditions(bits_COND_LIGHT_DAMAGE))
+            ++m_iFrustration;
+        if (HasConditions(bits_COND_HEAVY_DAMAGE))
+            ++m_iFrustration;
+
+        if (HasConditions(bits_COND_CAN_RANGE_ATTACK2))
+            return GetScheduleOfType(0x16);
     }
 
     return CBaseMonster::GetSchedule();
