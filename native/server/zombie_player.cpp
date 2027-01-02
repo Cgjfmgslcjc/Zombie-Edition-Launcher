@@ -390,12 +390,12 @@ public:
 
     void PrimaryAttack() override
     {
-        CrabClawAttack(m_flDamage, m_flAttackDelay);
+        CrabClawAttack(gSkillData.zombieDmgOneSlash, 64.0f, 1.0f);
     }
 
     void SecondaryAttack() override
     {
-        CrabClawAttack(m_flHeavyDamage, m_flHeavyAttackDelay);
+        CrabClawAttack(gSkillData.zombieDmgBothSlash, 64.0f, 1.0f);
     }
 
     void WeaponIdle() override
@@ -438,14 +438,14 @@ protected:
         return RANDOM_SOUND_ARRAY(g_CrabClawMissSounds);
     }
 
-    void CrabClawAttack(float damage, float delay)
+    void CrabClawAttack(float damage, float range, float delay)
     {
-        if (!m_pPlayer)
+        if (!m_pPlayer || m_flNextPrimaryAttack > gpGlobals->time)
             return;
 
         UTIL_MakeVectors(m_pPlayer->pev->v_angle);
         const Vector source = m_pPlayer->GetGunPosition();
-        const Vector end = source + gpGlobals->v_forward * 64.0f;
+        const Vector end = source + gpGlobals->v_forward * range;
 
         TraceResult trace;
         UTIL_TraceHull(source, end, dont_ignore_monsters, head_hull,
@@ -543,10 +543,10 @@ public:
         m_iWeaponPosition = 2;
         m_pszClassname = "weapon_hclaws";
         m_pszViewModel = "models/v_hclaws.mdl";
-        m_flDamage = 25.0f;
-        m_flHeavyDamage = 35.0f;
-        m_flAttackDelay = 0.55f;
-        m_flHeavyAttackDelay = 0.8f;
+        m_flDamage = 0.0f;
+        m_flHeavyDamage = 0.0f;
+        m_flAttackDelay = 1.0f;
+        m_flHeavyAttackDelay = 1.0f;
     }
 };
 
