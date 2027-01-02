@@ -253,6 +253,7 @@ void CFastZombie::Spawn()
 
     pev->solid = SOLID_SLIDEBOX;
     pev->movetype = MOVETYPE_STEP;
+    pev->effects = 0;
     pev->deadflag = DEAD_NO;
     pev->health = 60.0f;
     pev->friction = 1.0f;
