@@ -52,11 +52,44 @@ zombie_replace_sdk_text(
     "virtual const char *GetGameDescription( void ) { return \"Half-Life: Zombie Edition\"; }"
 )
 
+# Restore the original map-driven headcrab spawn flag and player item rules.
+zombie_replace_sdk_text(
+    "dlls/gamerules.cpp"
+    "#include\t\"game.h\""
+    "#include\t\"game.h\"\n#include \"zombie_player.h\""
+)
+zombie_replace_sdk_text(
+    "dlls/gamerules.cpp"
+    "pPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
+    "pPlayer->pev->spawnflags = VARS( pentSpawnSpot )->spawnflags;\n\tpPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
+)
+zombie_replace_sdk_text(
+    "dlls/gamerules.cpp"
+    "BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeapon )\n{"
+    "BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeapon )\n{\n\tif( !ZombieEditionCanHavePlayerItem( pPlayer, pWeapon ) )\n\t\treturn FALSE;"
+)
+zombie_replace_sdk_text(
+    "dlls/singleplay_gamerules.cpp"
+    "#include\t\"items.h\""
+    "#include\t\"items.h\"\n#include \"zombie_player.h\""
+)
+zombie_replace_sdk_text(
+    "dlls/singleplay_gamerules.cpp"
+    "void CHalfLifeRules::PlayerSpawn( CBasePlayer *pPlayer )\n{"
+    "void CHalfLifeRules::PlayerSpawn( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerSpawn( pPlayer );"
+)
+zombie_replace_sdk_text(
+    "dlls/singleplay_gamerules.cpp"
+    "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n}"
+    "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
+)
+
 # These are recovered Zombie Edition server entities, compiled into the
 # ARM64 server DLL rather than merely shipped as data files.
 target_sources(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_human_npcs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/fast_zombie.cpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_player.cpp"
 )
 target_include_directories(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
