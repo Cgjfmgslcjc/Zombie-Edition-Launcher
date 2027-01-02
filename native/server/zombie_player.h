@@ -24,7 +24,6 @@ public:
     float m_flAPFrDecreaseTime;
     float m_flHPRegenTime;
     float m_flZombify;
-    float m_flNextParasiteTime;
     BOOL m_bFrenzy;
     BOOL m_bClaws;
     BOOL m_bIsZombifying;
