@@ -91,7 +91,6 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
 {
     DEFINE_FIELD(CZombiePlayer, m_iDeadZombieBodyNum, FIELD_INTEGER),
     DEFINE_FIELD(CZombiePlayer, m_bZombiePlayerInitialized, FIELD_BOOLEAN),
-    DEFINE_FIELD(CZombiePlayer, m_flNextHeadcrabTouch, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bIsHeadCrabNow, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bHCCheatCheck, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_flAPDecreaseTime, FIELD_TIME),
@@ -163,7 +162,6 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
         return;
 
     zombiePlayer->m_bZombiePlayerInitialized = TRUE;
-    zombiePlayer->m_flNextHeadcrabTouch = 0.0f;
     zombiePlayer->m_iDeadZombieBodyNum = 0;
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
@@ -213,36 +211,6 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->pev->max_health = 30.0f;
     zombiePlayer->pev->view_ofs = Vector(0, 0, 28);
     zombiePlayer->SetZombieBloodColor(BLOOD_COLOR_RED);
-}
-
-void CZombiePlayer::HClawsTouch(CBaseEntity *other)
-{
-    if (!m_bIsHeadCrabNow)
-    {
-        m_bClaws = FALSE;
-        SetTouch(NULL);
-        return;
-    }
-
-    if (!other || other == this || !other->pev ||
-        other->pev->takedamage == DAMAGE_NO ||
-        other->pev->deadflag != DEAD_NO ||
-        gpGlobals->time < m_flNextHeadcrabTouch)
-        return;
-
-    // The original callback rejects entities with the same classification.
-    if (other->Classify() == Classify())
-        return;
-
-    other->TakeDamage(pev, pev, gSkillData.headcrabDmgBite, DMG_SLASH);
-
-    UTIL_MakeVectors(pev->angles);
-    other->pev->velocity = other->pev->velocity + gpGlobals->v_forward * 100.0f;
-    EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
-                   "headcrab/hc_headbite.wav", 0.9f, ATTN_NORM,
-                   0, RANDOM_LONG(95, 105));
-
-    m_flNextHeadcrabTouch = gpGlobals->time + 0.5f;
 }
 
 void UpdatePlayerRegeneration(CZombiePlayer *player)
@@ -506,7 +474,6 @@ public:
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
             player->m_bClaws = TRUE;
-            player->SetTouch(&CZombiePlayer::HClawsTouch);
         }
         return deployed;
     }
@@ -517,7 +484,6 @@ public:
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
             player->m_bClaws = FALSE;
-            player->SetTouch(NULL);
         }
         CBasePlayerWeapon::Holster(skiplocal);
     }
