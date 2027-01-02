@@ -10,11 +10,12 @@
 - **Xash3D FWGS**：独立安装的引擎 APK，负责 SDL、渲染、输入和 GoldSrc 运行时。
 
 启动器不编译、不打包、不复制 Xash3D 引擎。它调用官方引擎 APK 的
-`su.xash.engine.XashActivity`，传入 `basedir`、`gamedir`、`argv`、
-`gamelibdir` 和启动器自身的 `package`。启动器通过 Xash3D 的 `-dll` 和 `-clientlib` 参数传入两个 SO 的绝对路径，
-启动器还把自身 `nativeLibraryDir` 作为 `gamelibdir` 传入。Xash3D 的
-Android 加载器会从传入路径中取库文件名，再从该目录加载，所以不需要
-把库放进原始模组的 `dlls/` 或 `cl_dlls/` 文件夹。
+`su.xash.engine.XashActivity`，遵循 Gunmod 已验证的启动约定：
+`gamedir=valve` 指定基础游戏，`argv` 使用 `-game zombie` 选择 Zombie
+Edition 模组；`basedir` 指向用户的数据根目录，`gamelibdir` 指向启动器
+APK 的 `nativeLibraryDir`，`package` 为启动器自身包名。Android 引擎加载器
+通过 `XASH3D_GAMELIBDIR` 查找 ARM64 游戏逻辑库，不使用未经验证的
+`-dll`、`-clientlib` 自定义参数。
 
 ## 游戏数据目录
 
