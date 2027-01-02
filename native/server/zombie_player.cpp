@@ -98,20 +98,24 @@ void ApplyInfectedPlayerClass(CZombiePlayer *player, int zombieClass)
     player->GiveNamedItem("weapon_claws");
 }
 
+bool IsValidParasiteTarget(CZombiePlayer *player, CBaseEntity *target)
+{
+    return player && target && target->pev &&
+        player->m_bIsHeadCrabNow &&
+        (player->pev->flags & FL_ONGROUND) == 0 &&
+        target->pev->deadflag == DEAD_NO &&
+        target->pev->health > 0.0f &&
+        target->pev->takedamage != DAMAGE_NO &&
+        target->Classify() != player->Classify() &&
+        ZombieClassForHost(target) >= 0;
+}
+
 bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
 {
-    if (!player || !target || !target->pev ||
-        !player->m_bIsHeadCrabNow ||
-        (player->pev->flags & FL_ONGROUND) != 0 ||
-        target->pev->deadflag != DEAD_NO ||
-        target->pev->health <= 0.0f ||
-        target->pev->takedamage == DAMAGE_NO ||
-        target->Classify() == player->Classify())
+    if (!IsValidParasiteTarget(player, target))
         return false;
 
     const int zombieClass = ZombieClassForHost(target);
-    if (zombieClass < 0)
-        return false;
 
     // HClawsTouch (original RVA 0x72DE0) stores the player's health,
     // briefly reduces health to one, and chooses the infected player class
@@ -153,7 +157,14 @@ bool TryParasitizeFromAttack(CZombiePlayer *player, float range)
         return false;
 
     CBaseEntity *target = CBaseEntity::Instance(trace.pHit);
-    return TryParasitizeHuman(player, target);
+    if (!IsValidParasiteTarget(player, target))
+        return false;
+
+    // Defer inventory replacement until the next PlayerThink. This attack
+    // is currently executing inside CBasePlayerWeapon::ItemPostFrame.
+    player->m_hPendingHost = target;
+    player->m_bPendingParasitism = TRUE;
+    return true;
 }
 
 
@@ -248,6 +259,8 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_bCanGalluc, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bT2, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_flT3, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_hPendingHost, FIELD_EHANDLE),
+    DEFINE_FIELD(CZombiePlayer, m_bPendingParasitism, FIELD_BOOLEAN),
 };
 IMPLEMENT_SAVERESTORE(CZombiePlayer, CBasePlayer)
 
@@ -324,6 +337,8 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_bBrDummy = FALSE;
 
     zombiePlayer->m_iOldHealth = 0;
+    zombiePlayer->m_hPendingHost = NULL;
+    zombiePlayer->m_bPendingParasitism = FALSE;
     zombiePlayer->m_flThrowStrength = -2.0f;
     zombiePlayer->m_flShieldTime = gpGlobals->time + 2.0f;
     zombiePlayer->m_bShieldOn = FALSE;
@@ -438,6 +453,17 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     // whether this map starts the player as a headcrab.
     UpdatePlayerRegeneration(zombiePlayer);
     UpdateZombieClassHealth(zombiePlayer);
+
+    // Complete attack-triggered infection only after ItemPostFrame has
+    // returned, so removing weapon_hclaws cannot invalidate its active call.
+    if (zombiePlayer->m_bPendingParasitism)
+    {
+        CBaseEntity *host = zombiePlayer->m_hPendingHost.Get();
+        zombiePlayer->m_hPendingHost = NULL;
+        zombiePlayer->m_bPendingParasitism = FALSE;
+        if (TryParasitizeHuman(zombiePlayer, host))
+            return;
+    }
 
     // Headcrab form uses a one-unit eye height and clears the transient
     // zombifying state, matching the original PlayerThink path.
