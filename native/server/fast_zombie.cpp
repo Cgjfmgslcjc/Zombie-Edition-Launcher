@@ -508,24 +508,26 @@ void CFastZombie::PrescheduleThink()
     CBaseMonster::PrescheduleThink();
 
     int iTarget = 255;
-    if (CVAR_GET_FLOAT("skill") >= 3.0f &&
+    if (CVAR_GET_FLOAT("skill") == 3.0f &&
         m_hEnemy.Get() != NULL &&
-        m_MonsterState != MONSTERSTATE_COMBAT &&
-        (pev->flags & FL_ONGROUND) &&
-        m_Activity != ACT_RUN)
+        m_hEnemy->pev->view_ofs.x == 0.0f &&
+        m_Activity != ACT_RUN &&
+        (pev->flags & FL_ONGROUND))
     {
         iTarget = 20;
     }
 
     m_iTargetRanderamt = iTarget;
-    if (pev->renderamt < (float)iTarget)
-        pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 1.0f);
-    else if (pev->renderamt > (float)iTarget)
-        pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 1.0f);
-
-    if (pev->renderamt >= 255.0f)
-        pev->renderfx = 0;
-    else
+    if (pev->renderamt > (float)iTarget)
+    {
+        pev->renderamt = (float)fmaxf((float)iTarget, pev->renderamt - 50.0f);
         pev->renderfx = 2;
+    }
+    else if (pev->renderamt < (float)iTarget)
+    {
+        pev->renderamt = (float)fminf((float)iTarget, pev->renderamt + 50.0f);
+        if (pev->renderamt >= 255.0f)
+            pev->renderfx = 0;
+    }
 }
 
