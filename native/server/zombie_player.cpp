@@ -5,6 +5,7 @@
 #include "weapons.h"
 #include "items.h"
 #include "skill.h"
+#include "basemonster.h"
 #include "zombie_player.h"
 
 #include <string.h>
@@ -95,6 +96,7 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_flAPDecreaseTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flAPFrDecreaseTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_flHPRegenTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_flZombify, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bFrenzy, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bClaws, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bIsZombifying, FIELD_BOOLEAN),
@@ -167,6 +169,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_flAPDecreaseTime = 0.0f;
     zombiePlayer->m_flAPFrDecreaseTime = 0.0f;
     zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
+    zombiePlayer->m_flZombify = 0.0f;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
     zombiePlayer->m_bIsZombifying = FALSE;
@@ -222,6 +225,100 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
     }
 }
 
+void CZombiePlayer::HClawsTouch(CBaseEntity *other)
+{
+    if (!m_bIsHeadCrabNow || !other || !other->pev)
+    {
+        SetTouch(NULL);
+        return;
+    }
+
+    // The original callback ignores same-class contacts. Water contact
+    // disables the one-shot callback without starting the transformation.
+    if (other->Classify() == Classify())
+        return;
+
+    if (pev->flags & FL_INWATER)
+    {
+        SetTouch(NULL);
+        return;
+    }
+
+    SetTouch(NULL);
+
+    // Original HClawsTouch traces 32 units forward from the gun position
+    // with the head hull before accepting a human NPC contact.
+    UTIL_MakeVectors(pev->v_angle);
+    const Vector start = GetGunPosition();
+    const Vector end = start + gpGlobals->v_forward * 32.0f;
+    TraceResult trace;
+    UTIL_TraceHull(start, end, dont_ignore_monsters, head_hull,
+                   edict(), &trace);
+
+    if (trace.flFraction >= 1.0f || trace.pHit != other->edict())
+        return;
+
+    const char *classname = STRING(other->pev->classname);
+    const bool scientist = !strcmp(classname, "monster_scientist");
+    const bool barney = !strcmp(classname, "monster_barney");
+    const bool grunt = !strcmp(classname, "monster_human_grunt");
+    if (!scientist && !barney && !grunt)
+        return;
+
+    // HClawsTouch removes the headcrab's active weapon, stores its health,
+    // freezes it at 1 HP, and starts the original ten-second zombification.
+    RemoveAllItems(FALSE);
+    pev->weapons |= WEAPON_ZOMBIE_CRAB_SUIT;
+    m_iOldHealth = static_cast<int>(pev->health);
+    pev->health = 1.0f;
+    pev->velocity = g_vecZero;
+    pev->movetype = MOVETYPE_TOSS;
+    pev->flags |= FL_FROZEN;
+    m_bIsZombifying = TRUE;
+    m_flZombify = gpGlobals->time + 10.0f;
+
+    if (scientist)
+        m_iZombieClass = 0;
+    else if (barney)
+        m_iZombieClass = 1;
+    else
+    {
+        CBaseMonster *human = static_cast<CBaseMonster *>(other);
+        m_iZombieClass = static_cast<int>(human->m_hTargetEnt) ? 2 : 3;
+    }
+
+    // The original helper marks the touched human for removal after its
+    // conversion trigger has been accepted.
+    UTIL_Remove(other);
+}
+
+void FinishPlayerZombification(CZombiePlayer *player)
+{
+    if (!player || !player->m_bIsZombifying)
+        return;
+
+    player->m_bIsHeadCrabNow = FALSE;
+    player->pev->movetype = MOVETYPE_STEP;
+
+    if (player->m_iZombieClass == 1)
+        player->pev->maxspeed = 100.0f;
+    else if (player->m_iZombieClass == 2)
+        player->pev->maxspeed = 60.0f;
+    else
+        player->pev->maxspeed = 80.0f;
+
+    UTIL_ScreenFade(player, Vector(0, 0, 0), 1.5f, 0.5f, 255, 0);
+    player->pev->health = static_cast<float>(player->m_iOldHealth);
+    player->m_bIsZombifying = FALSE;
+    player->m_flZombify = 0.0f;
+    player->pev->flags &= ~FL_FROZEN;
+    player->m_iDeadZombieBodyNum = 0;
+
+    player->GiveNamedItem("weapon_claws");
+    if (player->m_bBrBabyCrab)
+        player->GiveNamedItem("weapon_babycrab");
+}
+
 void ZombieEditionPlayerThink(CBasePlayer *player)
 {
     if (!player || player->pev->deadflag != DEAD_NO)
@@ -240,6 +337,13 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
 
     // Original CBasePlayer::PlayerThink (RVA 0x74510) enforces class health
     // caps continuously, including the +5 health upgrade for class 1.
+    if (zombiePlayer->m_bIsZombifying)
+    {
+        if (gpGlobals->time >= zombiePlayer->m_flZombify)
+            FinishPlayerZombification(zombiePlayer);
+        return;
+    }
+
     UpdateZombieClassHealth(zombiePlayer);
     UpdatePlayerRegeneration(zombiePlayer);
 
@@ -459,6 +563,7 @@ public:
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
             player->m_bClaws = TRUE;
+            player->SetTouch(&CZombiePlayer::HClawsTouch);
         }
         return deployed;
     }
