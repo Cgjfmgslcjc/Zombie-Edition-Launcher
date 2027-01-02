@@ -247,8 +247,8 @@ void CZombiePlayer::FinishZombification()
     pev->health = (m_iOldHealth > 0)
         ? (float)m_iOldHealth : pev->max_health;
 
-    EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "zombie/zombify_continues.wav",
-                   1.0f, ATTN_NORM, 0, PITCH_NORM);
+    SENTENCEG_PlayRndSz(ENT(pev), "zombify_continues",
+                        1.0f, ATTN_NORM, 0, PITCH_NORM);
 }
 
 void ZombieEditionPlayerThink(CBasePlayer *player)
