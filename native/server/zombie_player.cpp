@@ -159,10 +159,37 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
         return;
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
-    if (zombiePlayer->m_bZombiePlayerInitialized)
-        return;
 
-    zombiePlayer->m_bZombiePlayerInitialized = TRUE;
+    // Long-term upgrades and experience survive ordinary deaths. Initialize
+    // them only once; the original player Spawn resets only transient state.
+    if (!zombiePlayer->m_bZombiePlayerInitialized)
+    {
+        zombiePlayer->m_bZombiePlayerInitialized = TRUE;
+        zombiePlayer->m_iExperience = 0;
+
+        zombiePlayer->m_bCrHealthUp = FALSE;
+        zombiePlayer->m_bCrArmorUp = FALSE;
+        zombiePlayer->m_bCrAcidThrow = FALSE;
+        zombiePlayer->m_bRuLongJump = FALSE;
+        zombiePlayer->m_bRuSilentWalk = FALSE;
+        zombiePlayer->m_bRuIgnoreArmor = FALSE;
+        zombiePlayer->m_bBrAmmoUp = FALSE;
+        zombiePlayer->m_bBrBarnacle = FALSE;
+        zombiePlayer->m_bBrZomFollow = FALSE;
+        zombiePlayer->m_bCrRegeneration = FALSE;
+        zombiePlayer->m_bCr30Percent = FALSE;
+        zombiePlayer->m_bCrRockets = FALSE;
+        zombiePlayer->m_bRuFrenzy = FALSE;
+        zombiePlayer->m_bRuStealth = FALSE;
+        zombiePlayer->m_bRuCriticalStrike = FALSE;
+        zombiePlayer->m_bBrBabyCrab = FALSE;
+        zombiePlayer->m_bBrRessurect = FALSE;
+        zombiePlayer->m_bBrDummy = FALSE;
+    }
+
+    // Transient player state is reset on every spawn, matching the original
+    // CBasePlayer::Spawn behavior. In particular, a map's headcrab spawn flag
+    // must trigger StartAsHeadcrab again after a death.
     zombiePlayer->m_iDeadZombieBodyNum = 0;
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
@@ -178,28 +205,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_bSpawnedAsHeadcrab = FALSE;
     zombiePlayer->m_flBCRechargeTime = 0.0f;
     zombiePlayer->m_bCrabViewOn = FALSE;
-    zombiePlayer->m_iZombieClass = 0;
-    zombiePlayer->m_iExperience = 0;
-
-    zombiePlayer->m_bCrHealthUp = FALSE;
-    zombiePlayer->m_bCrArmorUp = FALSE;
-    zombiePlayer->m_bCrAcidThrow = FALSE;
-    zombiePlayer->m_bRuLongJump = FALSE;
-    zombiePlayer->m_bRuSilentWalk = FALSE;
-    zombiePlayer->m_bRuIgnoreArmor = FALSE;
-    zombiePlayer->m_bBrAmmoUp = FALSE;
-    zombiePlayer->m_bBrBarnacle = FALSE;
-    zombiePlayer->m_bBrZomFollow = FALSE;
-    zombiePlayer->m_bCrRegeneration = FALSE;
-    zombiePlayer->m_bCr30Percent = FALSE;
-    zombiePlayer->m_bCrRockets = FALSE;
-    zombiePlayer->m_bRuFrenzy = FALSE;
-    zombiePlayer->m_bRuStealth = FALSE;
-    zombiePlayer->m_bRuCriticalStrike = FALSE;
-    zombiePlayer->m_bBrBabyCrab = FALSE;
-    zombiePlayer->m_bBrRessurect = FALSE;
-    zombiePlayer->m_bBrDummy = FALSE;
-
+    zombiePlayer->m_iZombieClass = 4;
     zombiePlayer->m_iOldHealth = 0;
     zombiePlayer->m_flThrowStrength = 0.0f;
     zombiePlayer->m_flShieldTime = 0.0f;
@@ -208,8 +214,8 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_iT2 = 0;
     zombiePlayer->m_iT3 = 0;
 
-    // Preserve the active game mode's stock spawn health, view and blood.
-    // Crab-specific values are applied only by item_crabsuit.
+    player->pev->weapons &= ~WEAPON_ZOMBIE_CRAB_SUIT;
+    player->pev->gravity = 1.0f;
 }
 
 void UpdatePlayerRegeneration(CZombiePlayer *player)
