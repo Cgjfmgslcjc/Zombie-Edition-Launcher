@@ -3812,3 +3812,12 @@ The portable SDK uses `0x57` for TASK_REMEMBER, `0x58` for TASK_FORGET, and `0x5
 Fast Zombie StartTask RVA `0x32730` specially intercepts original task `0x25` and `0x5E`; its other tasks delegate to base StartTask. Fast Zombie RunTask RVA `0x32770` specially intercepts `0x26` and `0x5E`; other tasks delegate to base RunTask. The native implementation now preserves this division and translates only the incompatible task IDs.
 
 The same binary pass confirms Spawn sets `pev->movetype = MOVETYPE_STEP` (entvars movetype value 4) and `pev->solid = SOLID_SLIDEBOX` (value 3). The stealth fade target is 20 only on skill 3, with a valid living enemy, while the Fast Zombie is grounded and not in ACT_RUN; otherwise the target is 255. The render amount approaches the target in 10-point steps.
+
+
+## 133. Fast Zombie melee animation events: left/right share hit-vs-miss audio selection
+
+The original `HandleAnimEvent` at RVA `0x31D30` dispatches animation events 1 and 2 as left and right slashes. Both events perform the same 70-unit hull attack; audio selection depends on whether the trace attack returned a hit entity, not on which hand swung:
+- Hit: random one of `zombie/claw_strike1.wav`, `claw_strike2.wav`, `claw_strike3.wav`.
+- Miss: random one of `zombie/claw_miss1.wav`, `claw_miss2.wav`.
+
+When the hit entity has `FL_MONSTER` or `FL_CLIENT`, the left slash applies a -18 degree roll punch and +100 right-vector impulse; the right slash applies +18 degrees and the opposite impulse. Both apply a +5 degree pitch punch. The native implementation was corrected to choose the sound from the actual hit result and to preserve the opposite left/right roll signs.
