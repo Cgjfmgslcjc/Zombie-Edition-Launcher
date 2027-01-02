@@ -357,11 +357,11 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
         return;
     }
 
-    if (!other->pev || !m_pActiveItem)
+    if (!other->pev)
         return;
 
-    if (strcmp(STRING(m_pActiveItem->pev->classname), "weapon_hclaws") != 0)
-        return;
+    // The original callback is installed by weapon_hclaws::Deploy; it does
+    // not depend on m_pActiveItem remaining valid during the touch callback.
 
     // The original callback disables itself when the headcrab has landed.
     if ((pev->flags & FL_ONGROUND) != 0)
@@ -369,11 +369,6 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
         SetTouch(NULL);
         return;
     }
-
-    CBasePlayerWeapon *weapon =
-        static_cast<CBasePlayerWeapon *>(m_pActiveItem);
-    if (weapon->m_flNextPrimaryAttack > gpGlobals->time)
-        return;
 
     // A successful airborne contact with a living human NPC starts the
     // original human-to-zombie conversion path. Other contacts do not infect.
