@@ -84,6 +84,28 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
+# Restore the original headcrab HUD gauges using the bundled crab sprites.
+# The original client uses the high crab-suit weapon bit to select these.
+zombie_replace_sdk_text(
+    "cl_dll/battery.cpp"
+    "if( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH )\n\t\treturn 1;\n\n\tint r, g, b, x, y, a;"
+    "if( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH )\n\t\treturn 1;\n\n\tconst bool crabSuit = ( gHUD.m_iWeaponBits & 0x40000000 ) != 0;\n\tconst char *emptySprite = crabSuit ? \"crabsuit_empty\" : \"suit_empty\";\n\tconst char *fullSprite = crabSuit ? \"crabsuit_full\" : \"suit_full\";\n\tconst int emptyIndex = gHUD.GetSpriteIndex( emptySprite );\n\tconst int fullIndex = gHUD.GetSpriteIndex( fullSprite );\n\tm_hSprite1 = gHUD.GetSprite( emptyIndex );\n\tm_hSprite2 = gHUD.GetSprite( fullIndex );\n\tm_prc1 = &gHUD.GetSpriteRect( emptyIndex );\n\tm_prc2 = &gHUD.GetSpriteRect( fullIndex );\n\tm_iHeight = m_prc2->bottom - m_prc1->top;\n\n\tint r, g, b, x, y, a;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/battery.cpp"
+    "if( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) )\n\t\treturn 1;"
+    "if( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) &&\n\t\t!( gHUD.m_iWeaponBits & 0x40000000 ) )\n\t\treturn 1;"
+)
+zombie_replace_sdk_text(
+    "cl_dll/flashlight.cpp"
+    "if( gEngfuncs.IsSpectateOnly() )\n\t\treturn 1;\n\n#ifdef MOBILE_HACKS\n\tif( g_iModType == MOD_INDUCTION )\n\t{\n\t\tif( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_FLASHLIGHT ) ) ) )\n\t\t\treturn 1;\n\t}\n\telse\n\t{\n\t\tif( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) )\n\t\t\treturn 1;\n\t}\n#else // MOBILE_HACKS\n\tif( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) )\n\t\treturn 1;\n#endif // MOBILE_HACKS"
+    "if( gEngfuncs.IsSpectateOnly() )\n\t\treturn 1;\n\n\tconst bool crabSuit = ( gHUD.m_iWeaponBits & 0x40000000 ) != 0;\n\tconst char *emptySprite = crabSuit ? \"crabflash_empty\" : \"flash_empty\";\n\tconst char *fullSprite = crabSuit ? \"crabflash_full\" : \"flash_full\";\n\tconst char *beamSprite = crabSuit ? \"crabflash_beam\" : \"flash_beam\";\n\tconst int emptyIndex = gHUD.GetSpriteIndex( emptySprite );\n\tconst int fullIndex = gHUD.GetSpriteIndex( fullSprite );\n\tconst int beamIndex = gHUD.GetSpriteIndex( beamSprite );\n\tm_hSprite1 = gHUD.GetSprite( emptyIndex );\n\tm_hSprite2 = gHUD.GetSprite( fullIndex );\n\tm_hBeam = gHUD.GetSprite( beamIndex );\n\tm_prc1 = &gHUD.GetSpriteRect( emptyIndex );\n\tm_prc2 = &gHUD.GetSpriteRect( fullIndex );\n\tm_prcBeam = &gHUD.GetSpriteRect( beamIndex );\n\tm_iWidth = m_prc2->right - m_prc2->left;\n\n#ifdef MOBILE_HACKS\n\tif( g_iModType == MOD_INDUCTION )\n\t{\n\t\tif( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_FLASHLIGHT ) ) ) )\n\t\t\treturn 1;\n\t}\n\telse if( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) && !crabSuit )\n\t\treturn 1;\n#else // MOBILE_HACKS\n\tif( !( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) && !crabSuit )\n\t\treturn 1;\n#endif // MOBILE_HACKS"
+)
+zombie_replace_sdk_text(
+    "cl_dll/health.cpp"
+    "if( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) )\n\t{\n\t\tHealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;\n\t\tint CrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;\n\n\t\ty = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;\n\t\tx = CrossWidth / 2;\n\n\t\tSPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );\n\t\tSPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );"
+    "if( ( gHUD.m_iWeaponBits & ( 1 << ( WEAPON_SUIT ) ) ) || ( gHUD.m_iWeaponBits & 0x40000000 ) )\n\t{\n\t\tHealthWidth = gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).right - gHUD.GetSpriteRect( gHUD.m_HUD_number_0 ).left;\n\t\tconst bool crabSuit = ( gHUD.m_iWeaponBits & 0x40000000 ) != 0;\n\t\tint CrossWidth;\n\n\t\ty = ScreenHeight - gHUD.m_iFontHeight - gHUD.m_iFontHeight / 2;\n\t\tif( crabSuit )\n\t\t{\n\t\t\tconst int emptyIndex = gHUD.GetSpriteIndex( \"crabhealth_empty\" );\n\t\t\tconst int fullIndex = gHUD.GetSpriteIndex( \"crabhealth_full\" );\n\t\t\twrect_t emptyRect = gHUD.GetSpriteRect( emptyIndex );\n\t\t\twrect_t fullRect = gHUD.GetSpriteRect( fullIndex );\n\t\t\tCrossWidth = emptyRect.right - emptyRect.left;\n\t\t\tx = CrossWidth / 2;\n\t\t\tSPR_Set( gHUD.GetSprite( emptyIndex ), r, g, b );\n\t\t\tSPR_DrawAdditive( 0, x, y, &emptyRect );\n\t\t\tconst int barHeight = fullRect.bottom - fullRect.top;\n\t\t\tconst int fillHeight = barHeight * Q_max( 0, Q_min( 100, m_iHealth ) ) / 100;\n\t\t\tif( fillHeight > 0 )\n\t\t\t{\n\t\t\t\tfullRect.top = fullRect.bottom - fillHeight;\n\t\t\t\tSPR_Set( gHUD.GetSprite( fullIndex ), r, g, b );\n\t\t\t\tSPR_DrawAdditive( 0, x, y + ( fullRect.top - gHUD.GetSpriteRect( fullIndex ).top ), &fullRect );\n\t\t\t}\n\t\t}\n\t\telse\n\t\t{\n\t\t\tCrossWidth = gHUD.GetSpriteRect( m_HUD_cross ).right - gHUD.GetSpriteRect( m_HUD_cross ).left;\n\t\t\tx = CrossWidth / 2;\n\t\t\tSPR_Set( gHUD.GetSprite( m_HUD_cross ), r, g, b );\n\t\t\tSPR_DrawAdditive( 0, x, y, &gHUD.GetSpriteRect( m_HUD_cross ) );\n\t\t}"
+)
 # The original Zombie Edition baby headcrab uses a lighter health cap and
 # its own leap-touch handler (it does not bite player-class targets).
 zombie_replace_sdk_text(
