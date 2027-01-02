@@ -80,8 +80,6 @@ void ApplyCrabSuit(CZombiePlayer *player)
     player->pev->max_health = health;
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
-    player->m_flAPDecreaseTime = 0.0f;
-    player->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
     player->m_flHPRegenTime = gpGlobals->time + 10.0f;
     player->SetZombieBloodColor(BLOOD_COLOR_GREEN);
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
@@ -167,7 +165,7 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
     zombiePlayer->m_flAPDecreaseTime = 0.0f;
-    zombiePlayer->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
+    zombiePlayer->m_flAPFrDecreaseTime = 0.0f;
     zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
@@ -224,16 +222,6 @@ void UpdatePlayerRegeneration(CZombiePlayer *player)
         if (player->pev->health > player->pev->max_health)
             player->pev->health = player->pev->max_health;
         player->m_flHPRegenTime = gpGlobals->time + 10.0f;
-    }
-
-    // The original PlayerThink drains one armor point every 30 seconds.
-    if (player->pev->armorvalue > 0.0f &&
-        gpGlobals->time >= player->m_flAPFrDecreaseTime)
-    {
-        player->pev->armorvalue -= 1.0f;
-        if (player->pev->armorvalue < 0.0f)
-            player->pev->armorvalue = 0.0f;
-        player->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
     }
 }
 
