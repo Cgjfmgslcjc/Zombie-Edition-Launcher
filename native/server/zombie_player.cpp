@@ -58,7 +58,6 @@ void ApplyCrabSuit(CBasePlayer *player)
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
-    player->pev->iuser2 = 1;
 }
 }
 
@@ -195,8 +194,17 @@ public:
 
     BOOL Deploy() override
     {
+        if (m_pPlayer)
+            m_pPlayer->pev->iuser2 = 1;
         return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
-                             0, "crowbar");
+                             1, "claws");
+    }
+
+    void Holster(int skiplocal = 0) override
+    {
+        if (m_pPlayer)
+            m_pPlayer->pev->iuser2 = 0;
+        CBasePlayerWeapon::Holster(skiplocal);
     }
 
     void PrimaryAttack() override
