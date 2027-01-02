@@ -3313,3 +3313,14 @@ The distinction is important for the port:
 - The presence of the resolver in Fast Zombie's vtable does not prove that Spawn, Think, or the jump schedules populate the handle.
 
 This gives a concrete candidate input for the still-missing setter (the monster's `pev->target` field), but the Fast Zombie callsite that copies the resolved entity into `m_hTargetEnt` remains unlocated.
+
+
+## 109. JumpLand task 0x49 has no null guard for m_hTargetEnt
+
+The EHANDLE resolver at RVA `0x18840` first calls the validity helper at `0x187B0`. If the edict/serial pair is invalid or empty, `0x187B0` returns zero and `0x18840` returns a null pointer.
+
+JumpLand StartTask task `0x49` at RVA `0x85A14` calls `0x18840` for `this + 0x114` at VA `0x10085A22`, then immediately dereferences the result at VA `0x10085A27` with `mov eax, [eax + 0x4]`. There is no intervening null test and no failure branch for an invalid handle.
+
+This is a hard precondition, not merely a preferred state: task `0x49` requires `m_hTargetEnt` to be valid when it starts, otherwise this path dereferences null. That sharply constrains the missing producer search. A correct port must not blindly copy this unsafe sequence; it should either reproduce the original guaranteed setup or explicitly fail/skip the task when the target handle is invalid, while preserving the valid-target movement behavior.
+
+The original binary still does not reveal the Fast Zombie-specific assignment source. The evidence now indicates that if the supplied JumpLand schedule is reached with an empty `m_hTargetEnt`, the original code itself has a crash path.
