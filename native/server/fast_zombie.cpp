@@ -19,8 +19,8 @@ enum FastZombieTasks
 {
     TASK_FZ_TURN_YAW_ADD = LAST_COMMON_TASK + 1,
     TASK_FZ_TURN_YAW_SUB,
-    TASK_FZ_SET_CAPABILITY,
-    TASK_FZ_CLEAR_CAPABILITY,
+    TASK_FZ_SET_MEMORY,
+    TASK_FZ_CLEAR_MEMORY,
     TASK_FZ_WAIT_ROUTE,
     TASK_FZ_JUMP,
     TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED,
@@ -66,7 +66,7 @@ Task_t tlFZombieTakeCoverFromEnemy[] =
     { TASK_FZ_FIND_LOCAL_COVER, 0.0f },
     { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_CAPABILITY, 2.0f },
+    { TASK_FZ_SET_MEMORY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy[] =
@@ -83,7 +83,7 @@ Task_t tlFZombieTakeCoverFromEnemy2[] =
     { TASK_FZ_FIND_GRAPH_COVER, 384.0f },
     { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_CAPABILITY, 2.0f },
+    { TASK_FZ_SET_MEMORY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
 };
 Schedule_t slFZombieTakeCoverFromEnemy2[] =
@@ -98,7 +98,7 @@ Task_t tlFZombieTakeCoverFromBestSound[] =
     { TASK_FZ_FIND_SOUND_COVER, 0.0f },
     { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_CAPABILITY, 2.0f },
+    { TASK_FZ_SET_MEMORY, 2.0f },
     { TASK_FZ_TURN_YAW_ADD, 179.0f },
 };
 Schedule_t slFZombieTakeCoverFromBestSound[] =
@@ -154,12 +154,12 @@ Task_t tlFZombieJumpLand[] =
 {
     { TASK_FZ_SET_FAIL_SCHEDULE, 45.0f },
     { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
-    { TASK_FZ_SET_CAPABILITY, -2147483648.0f },
+    { TASK_FZ_SET_MEMORY, -2147483648.0f },
     { TASK_FZ_FIND_FAR_COVER, 0.0f },
     { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
-    { TASK_FZ_CLEAR_CAPABILITY, -2147483648.0f },
+    { TASK_FZ_CLEAR_MEMORY, -2147483648.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
-    { TASK_FZ_SET_CAPABILITY, 2.0f },
+    { TASK_FZ_SET_MEMORY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
     { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
 };
@@ -600,12 +600,12 @@ void CFastZombie::StartTask(Task_t *pTask)
             TaskFail();
         return;
     }
-    case TASK_FZ_SET_CAPABILITY:
-        m_afCapability |= (int)pTask->flData;
+    case TASK_FZ_SET_MEMORY:
+        m_afMemory |= (int)pTask->flData;
         TaskComplete();
         return;
-    case TASK_FZ_CLEAR_CAPABILITY:
-        m_afCapability &= ~((int)pTask->flData);
+    case TASK_FZ_CLEAR_MEMORY:
+        m_afMemory &= ~((int)pTask->flData);
         TaskComplete();
         return;
     case TASK_FZ_WAIT_ROUTE:
