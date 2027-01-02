@@ -13,7 +13,7 @@ The original player think routine checks the player's spawnflags for bit 32 and 
 - Player save field SpawnedAsHeadcrab: object offset 0x820.
 - Player save field IsHeadCrabNow: object offset 0x10.
 
-StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING and normal gravity (1.0), calls GiveNamedItem("item_crabsuit"), then sets pev->maxspeed (entvars +0x1BC) to 0 and writes IsHeadCrabNow and SpawnedAsHeadcrab. The state flags are written after the pickup, not before it. item_crabsuit chooses weapon_claws versus weapon_hclaws from the player's IsHeadCrabNow value at touch time. Because StartAsHeadcrab writes that value only after GiveNamedItem returns, the initial pickup cannot be assumed to select weapon_hclaws; this is a remaining parity question that requires tracing the player's pre-existing state through the original Spawn path.
+StartAsHeadcrab (RVA 0x73B30) sets FL_DUCKING and normal gravity (1.0), calls GiveNamedItem("item_crabsuit"), then sets pev->maxspeed (entvars +0x1BC) to 0 and writes IsHeadCrabNow and SpawnedAsHeadcrab. The state flags are written after the pickup, not before it. item_crabsuit chooses weapon_claws versus weapon_hclaws from the player's IsHeadCrabNow value at touch time. Because StartAsHeadcrab writes that value only after GiveNamedItem returns. GiveNamedItem dispatches the item touch synchronously, so the original initial pickup selects weapon_claws; weapon_hclaws is selected only when the state is already set before a later crab-suit pickup.
 
 The spawn point's flags must therefore be carried into the player entity. The stock portable SDK GetPlayerSpawnSpot copies origin and angles but does not copy spawnflags; the Android patch now copies the selected spawn point's spawnflags as well.
 
