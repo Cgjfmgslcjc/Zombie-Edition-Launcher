@@ -61,6 +61,11 @@ public:
     BOOL m_bCanGalluc;
     BOOL m_bT2;
     float m_flT3;
+
+    // One-frame deferred host conversion: attack callbacks must not remove
+    // their own active weapon while ItemPostFrame is still on the stack.
+    EHANDLE m_hPendingHost;
+    BOOL m_bPendingParasitism;
 };
 
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item);
