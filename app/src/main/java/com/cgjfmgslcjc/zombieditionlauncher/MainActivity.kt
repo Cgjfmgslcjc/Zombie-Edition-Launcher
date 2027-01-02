@@ -268,14 +268,14 @@ class MainActivity : AppCompatActivity() {
         private const val ENGINE_ACTIVITY = "su.xash.engine.XashActivity"
         private val ENGINE_PACKAGES = listOf("su.xash.engine", "su.xash.engine.test")
 
-        private const val BACKGROUND = Color.rgb(8, 11, 12)
-        private const val PANEL = Color.rgb(18, 24, 23)
-        private const val PANEL_INPUT = Color.rgb(25, 32, 31)
-        private const val BUTTON = Color.rgb(34, 43, 40)
-        private const val OUTLINE = Color.rgb(48, 59, 54)
-        private const val ACCENT = Color.rgb(157, 211, 105)
-        private const val TEXT = Color.rgb(239, 243, 237)
-        private const val MUTED = Color.rgb(157, 169, 159)
-        private const val DIM = Color.rgb(105, 119, 109)
+        private val BACKGROUND = Color.rgb(8, 11, 12)
+        private val PANEL = Color.rgb(18, 24, 23)
+        private val PANEL_INPUT = Color.rgb(25, 32, 31)
+        private val BUTTON = Color.rgb(34, 43, 40)
+        private val OUTLINE = Color.rgb(48, 59, 54)
+        private val ACCENT = Color.rgb(157, 211, 105)
+        private val TEXT = Color.rgb(239, 243, 237)
+        private val MUTED = Color.rgb(157, 169, 159)
+        private val DIM = Color.rgb(105, 119, 109)
     }
 }
