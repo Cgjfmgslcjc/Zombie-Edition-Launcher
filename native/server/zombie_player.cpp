@@ -262,32 +262,6 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     weapon->PrimaryAttack();
 }
 
-void FinishPlayerZombification(CZombiePlayer *player)
-{
-    if (!player || !player->m_bIsZombifying)
-        return;
-
-    player->m_bIsHeadCrabNow = FALSE;
-    player->pev->movetype = MOVETYPE_STEP;
-
-    if (player->m_iZombieClass == 1)
-        player->pev->maxspeed = 100.0f;
-    else if (player->m_iZombieClass == 2)
-        player->pev->maxspeed = 60.0f;
-    else
-        player->pev->maxspeed = 80.0f;
-
-    UTIL_ScreenFade(player, Vector(0, 0, 0), 1.5f, 0.5f, 255, 0);
-    player->pev->health = static_cast<float>(player->m_iOldHealth);
-    player->m_bIsZombifying = FALSE;
-    player->m_flZombify = 0.0f;
-    player->pev->flags &= ~FL_FROZEN;
-    player->m_iDeadZombieBodyNum = 0;
-
-    player->GiveNamedItem("weapon_claws");
-    if (player->m_bBrBabyCrab)
-        player->GiveNamedItem("weapon_babycrab");
-}
 
 void ZombieEditionPlayerThink(CBasePlayer *player)
 {
@@ -303,13 +277,6 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
 
     // Original PlayerThink runs these player-wide systems regardless of
     // whether this map starts the player as a headcrab.
-    if (zombiePlayer->m_bIsZombifying)
-    {
-        if (gpGlobals->time >= zombiePlayer->m_flZombify)
-            FinishPlayerZombification(zombiePlayer);
-        return;
-    }
-
     UpdatePlayerRegeneration(zombiePlayer);
     UpdateZombieClassHealth(zombiePlayer);
 
