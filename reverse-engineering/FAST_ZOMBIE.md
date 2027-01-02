@@ -3613,3 +3613,21 @@ The same routine contains a regeneration path keyed by `CrRegeneration` at `+0x7
 The Shield ability is stored as `CrRockets` at `+0x7B4`, with runtime state in `bShieldOn` at `+0x834` and a timer in `flShieldTime` at `+0x830`. The handler at RVA `0x72A20` requires the ability flag and the player's active-state field at `+0x7F8`, then checks the timer against global time. It sends user-message type `0x23` with subtype `0x14` when enabling the shield and subtype `0x16` when disabling it, includes the player's class ID, updates the shield state byte, and advances the timer. This is a toggle/state machine, not merely a static ownership flag.
 
 The Crasher `Cr30Percent` ability is checked in the player damage routine at RVA `0x73CF1`. The routine initializes a damage scalar to `0.5`; when `Cr30Percent` at `+0x7B0` is owned and the incoming damage-type mask contains bit `0x2`, it changes that scalar to the exact float `0.15`. The client text advertises 30% bullet damage, but the observed intermediate scalar is 15%; the full damage/armor pipeline must be traced before deciding whether this is a real discrepancy or an intermediate multiplier. Do not hardcode 0.30 based only on the UI wording.
+
+
+## 122. Mass Resurrection activation path and its bounded nearby-entity scan
+
+The `BrRessurect` ability flag at player offset `+0x7C8` is consumed by the player update routine around RVA `0x74936`. The activation state uses:
+- `+0x7EC`: activation/cooldown timestamp.
+- `+0x7E8`: next-use timestamp.
+- `+0x808`: pending activation latch.
+
+When the ability is owned and the pending latch is set, the update routine waits until the `+0x7EC` timestamp is reached, clears `+0x808`, advances `+0x7E8`, and calls helper RVA `0x73400`.
+
+Helper `0x73400` enumerates entities around the player's origin using the engine sphere/entity query at RVA `0xA0300`, with radius 512 units and a maximum result capacity of 25. For each returned entity it:
+1. Calls virtual slot `+0xA4` and requires a nonzero result.
+2. Calls virtual slot `+0x88` and requires a zero result.
+3. Requires the entity field at `+0x2C0` to be nonzero.
+4. Calls the entity's virtual slot `+0x00` and then clears its `+0x2C0` field.
+
+This is the concrete server-side work reached by the Mass Resurrection ability. The nearby scan and eligibility gates are confirmed, but the semantic names of the two virtual predicates and the `+0x2C0` entity field have not yet been established. Do not replace the routine with a generic "revive all corpses" implementation until those entity classes and virtual methods are identified.
