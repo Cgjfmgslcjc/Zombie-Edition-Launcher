@@ -31,7 +31,8 @@ enum FastZombieTasks
     TASK_FZ_SET_MOVE_ACTIVITY,
     TASK_FZ_FIND_LOCAL_COVER,
     TASK_FZ_FIND_GRAPH_COVER,
-    TASK_FZ_FIND_FAR_COVER
+    TASK_FZ_FIND_FAR_COVER,
+    TASK_FZ_FIND_SOUND_COVER
 };
 
 Task_t tlFZombieFail[] =
@@ -95,7 +96,7 @@ Task_t tlFZombieTakeCoverFromBestSound[] =
 {
     { TASK_FZ_SET_FAIL_SCHEDULE, 46.0f },
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_FIND_LATERAL_COVER_FROM_ENEMY, 0.0f },
+    { TASK_FZ_FIND_SOUND_COVER, 0.0f },
     { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
     { TASK_FZ_SET_CAPABILITY, 2.0f },
@@ -524,6 +525,16 @@ void CFastZombie::StartTask(Task_t *pTask)
 
         if (FindCover(m_hEnemy->pev->origin, m_hEnemy->pev->view_ofs,
                       0.0f, flMaxDist))
+            TaskComplete();
+        else
+            TaskFail();
+        return;
+    }
+    case TASK_FZ_FIND_SOUND_COVER:
+    {
+        CSound *pSound = PBestSound();
+        if (pSound && FindCover(pSound->m_vecOrigin, g_vecZero,
+                                0.0f, CoverRadius()))
             TaskComplete();
         else
             TaskFail();
