@@ -344,7 +344,7 @@ public:
         if (m_pPlayer)
             static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = TRUE;
         return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
-                             1, "claws");
+                             1, "crowbar");
     }
 
     void Holster(int skiplocal = 0) override
@@ -414,7 +414,7 @@ protected:
         const Vector end = source + gpGlobals->v_forward * 64.0f;
 
         TraceResult trace;
-        UTIL_TraceHull(source, end, dont_ignore_monsters, human_hull,
+        UTIL_TraceHull(source, end, dont_ignore_monsters, head_hull,
                        m_pPlayer->edict(), &trace);
 
         CBaseEntity *hit = (trace.flFraction < 1.0f && trace.pHit)
@@ -459,7 +459,7 @@ public:
     {
         const BOOL deployed = DefaultDeploy(m_pszViewModel,
                                             "models/p_crowbar.mdl",
-                                            1, "hclaws");
+                                            1, "crowbar");
         if (deployed && m_pPlayer)
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
