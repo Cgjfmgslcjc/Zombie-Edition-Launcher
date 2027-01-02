@@ -13,7 +13,7 @@ The original player think routine checks the player's spawnflags for bit 32 and 
 - Player save field SpawnedAsHeadcrab: object offset 0x820.
 - Player save field IsHeadCrabNow: object offset 0x10.
 
-The conversion routine sets the ducking flag, lowers the view origin to 1 unit, gives item_crabsuit, sets maxspeed to zero for the initial transition, and marks both IsHeadCrabNow and SpawnedAsHeadcrab.
+The conversion routine sets the ducking flag, lowers the view origin to 1 unit, gives item_crabsuit, sets player gravity to zero for the initial headcrab state; it does not set maxspeed to zero, and marks both IsHeadCrabNow and SpawnedAsHeadcrab.
 
 The spawn point's flags must therefore be carried into the player entity. The stock portable SDK GetPlayerSpawnSpot copies origin and angles but does not copy spawnflags; the Android patch now copies the selected spawn point's spawnflags as well.
 
@@ -27,7 +27,7 @@ The handler:
 2. Calls the player's remove-items routine.
 3. Gives weapon_hclaws when IsHeadCrabNow is set, otherwise weapon_claws.
 4. Sets the player's Claws state.
-5. Applies class-dependent health, max-health, max-speed, and view height:
+5. Applies class-dependent health, max-health, armor, and view height:
    - class 1: 40 health and 100 armor;
    - class 2: 25 health, 60 armor, 14-unit view height;
    - default: 30 health, 80 armor, 28-unit view height.
@@ -53,7 +53,7 @@ server/zombie_player.cpp now provides:
   40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
   30; current health is clamped when it exceeds the active cap.
 
-The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. The first Android implementation has server-side melee attacks and uses the original mod's claw strike/miss sound assets.
+The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. weapon_hclaws installs the player's HClawsTouch callback after successful deployment. The Android touch-bite first pass filters same-class entities, applies the skill headcrab bite damage, and plays the original headbite sound; the original callback's additional movement and animation effects are still pending. The normal claw melee attack is also a first pass and does not yet match the original CClaws::ShootAgain trace and timing.
 
 ## 4. Remaining player work
 
