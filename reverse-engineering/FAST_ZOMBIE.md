@@ -3554,3 +3554,41 @@ The per-ability storage map is:
 The index-9 gap is confirmed by both getter and setter dispatch: after index 8, both jump directly to index 10. The setter's special selector 99 explicitly zeroes every listed field, including indices 10-18, but does not write the class field at +0x784 or point balance at +0x80C.
 
 This establishes the exact persistent runtime state layout needed by a native port. It also distinguishes three values that must not be conflated: class ID at +0x784, ability ownership flags at +0x788..+0x7CC (with index 9 absent), and experience/points at +0x80C.
+
+
+## 119. Save-table names map every upgrade to its owning zombie class
+
+The player's save-table descriptors at file offset `0xE9160` provide the exact member names and offsets. Matching these names against the numbered purchase branches resolves the class ownership of every upgrade:
+
+| Command | Ability index | Save-table member | Owning class | Displayed ability |
+|---|---:|---|---|---|
+| `zomtypechoose10` | 0 | `CrHealthUp` | Crasher | Health Upgrade |
+| `zomtypechoose11` | 1 | `CrArmorUp` | Crasher | Armor Upgrade |
+| `zomtypechoose12` | 2 | `CrAcidThrow` | Crasher | Acid Throw |
+| `zomtypechoose20` | 3 | `RuLongJump` | Rusher | Long Jump |
+| `zomtypechoose21` | 4 | `RuSilentWalk` | Rusher | Silent Walk |
+| `zomtypechoose22` | 5 | `RuIgnoreArmor` | Rusher | Ignore Armor |
+| `zomtypechoose30` | 6 | `BrAmmoUp` | Breeder | Ammo Upgrade |
+| `zomtypechoose31` | 7 | `BrBarnacle` | Breeder | Barnacles |
+| `zomtypechoose32` | 8 | `BrZomFollow` | Breeder | Zombie Orders |
+| `zomtypechoose40` | 10 | `CrRegeneration` | Crasher | Regeneration |
+| `zomtypechoose41` | 11 | `Cr30Percent` | Crasher | 30% bullet damage |
+| `zomtypechoose42` | 12 | `CrRockets` | Crasher | Shield |
+| `zomtypechoose50` | 13 | `RuFrenzy` | Rusher | Frenzy |
+| `zomtypechoose51` | 14 | `RuStealth` | Rusher | Stealth |
+| `zomtypechoose52` | 15 | `RuCriticalStrike` | Rusher | Critical Strike |
+| `zomtypechoose60` | 16 | `BrBabyCrab` | Breeder | BabyCrabs |
+| `zomtypechoose61` | 17 | `BrRessurect` | Breeder | Mass Ressurect |
+| `zomtypechoose62` | 18 | `BrDummy` | Breeder | Move Command |
+
+This resolves the internal index-9 gap: the descriptor array contains no member at that slot. The next saved field is `CrRegeneration` at offset `+0x7AC`, which the getter/setter intentionally exposes as ability index 10.
+
+The save table also confirms these additional player fields:
+- `zombieclass`: integer at `+0x784`.
+- `Experience`: integer at `+0x80C`.
+- `OldHealth`: integer at `+0x824`.
+- `ThrowStrength`: field at `+0x828`.
+- `flShieldTime`: float at `+0x830`.
+- `bShieldOn`: integer/boolean at `+0x834`.
+
+The `Cr`, `Ru`, and `Br` prefixes are consistent with Crasher, Rusher, and Breeder respectively. This is no longer inferred from the client menu order: the save-table field names and the purchase command's ability index independently agree.
