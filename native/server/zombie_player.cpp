@@ -47,7 +47,7 @@ void ApplyCrabSuit(CZombiePlayer *player)
 
     if (player->m_iZombieClass == 1)
     {
-        health = 40.0f;
+        health = player->m_bCrHealthUp ? 45.0f : 40.0f;
         maxSpeed = 100.0f;
     }
     else if (player->m_iZombieClass == 2)
@@ -211,7 +211,9 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
 
         player->GiveNamedItem("item_crabsuit");
 
-        player->pev->maxspeed = 0.0f;
+        // Original StartAsHeadcrab sets pev->gravity to zero during the
+        // initial conversion; it does not freeze maxspeed.
+        player->pev->gravity = 0.0f;
         zombiePlayer->m_bIsHeadCrabNow = TRUE;
         zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
     }
