@@ -125,7 +125,7 @@ TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
     DEFINE_FIELD(CZombiePlayer, m_bBrRessurect, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bBrDummy, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_iOldHealth, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_flThrowStrength, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_flThrowStrength, FIELD_FLOAT),
     DEFINE_FIELD(CZombiePlayer, m_flShieldTime, FIELD_TIME),
     DEFINE_FIELD(CZombiePlayer, m_bShieldOn, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bCanGalluc, FIELD_BOOLEAN),
