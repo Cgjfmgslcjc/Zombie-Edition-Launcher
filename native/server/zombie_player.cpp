@@ -5,6 +5,7 @@
 #include "weapons.h"
 #include "items.h"
 #include "skill.h"
+#include "zombie_player.h"
 
 #include <string.h>
 
@@ -31,8 +32,6 @@ const char *const g_HeadCrabAttackSounds[] =
 constexpr int ZOMBIE_SPAWN_HEADCRAB = 32;
 constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
 
-// The portable CBasePlayer has no fields for these original Zombie Edition
-// states. Keep them in unused entvars user fields so they survive save/restore.
 bool IsHeadcrabWeapon(const char *classname)
 {
     return classname &&
@@ -40,19 +39,18 @@ bool IsHeadcrabWeapon(const char *classname)
          !strcmp(classname, "weapon_hclaws"));
 }
 
-void ApplyCrabSuit(CBasePlayer *player)
+void ApplyCrabSuit(CZombiePlayer *player)
 {
-    const int zombieClass = player->pev->iuser1;
     float health = 30.0f;
     float maxSpeed = 80.0f;
     float viewHeight = 28.0f;
 
-    if (zombieClass == 1)
+    if (player->m_iZombieClass == 1)
     {
         health = 40.0f;
         maxSpeed = 100.0f;
     }
-    else if (zombieClass == 2)
+    else if (player->m_iZombieClass == 2)
     {
         health = 25.0f;
         maxSpeed = 60.0f;
@@ -63,17 +61,67 @@ void ApplyCrabSuit(CBasePlayer *player)
     player->pev->max_health = health;
     player->pev->maxspeed = maxSpeed;
     player->pev->view_ofs.z = viewHeight;
+    player->m_bloodColor = BLOOD_COLOR_GREEN;
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
 }
 }
+
+TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
+{
+    DEFINE_FIELD(CZombiePlayer, m_iDeadZombieBodyNum, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_bIsHeadCrabNow, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bHCCheatCheck, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_flAPDecreaseTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_flAPFrDecreaseTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_flHPRegenTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_bFrenzy, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bClaws, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bIsZombifying, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bFeromoneTimeNow, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_flFeromoneTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_bSpawnedAsHeadcrab, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_flBCRechargeTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_bCrabViewOn, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_iZombieClass, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_iExperience, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_bCrHealthUp, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bCrArmorUp, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bCrAcidThrow, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuLongJump, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuSilentWalk, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuIgnoreArmor, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrAmmoUp, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrBarnacle, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrZomFollow, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bCrRegeneration, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bCr30Percent, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bCrRockets, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuFrenzy, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuStealth, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bRuCriticalStrike, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrBabyCrab, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrRessurect, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_bBrDummy, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_iOldHealth, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_flThrowStrength, FIELD_FLOAT),
+    DEFINE_FIELD(CZombiePlayer, m_flShieldTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_bShieldOn, FIELD_BOOLEAN),
+    DEFINE_FIELD(CZombiePlayer, m_iCanGalluc, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_iT2, FIELD_INTEGER),
+    DEFINE_FIELD(CZombiePlayer, m_iT3, FIELD_INTEGER),
+};
+IMPLEMENT_SAVERESTORE(CZombiePlayer, CBasePlayer)
+
+LINK_ENTITY_TO_CLASS(player, CZombiePlayer)
 
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
 {
     if (!player || !item)
         return 1;
 
+    CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
     const bool isCrabPlayer =
-        player->pev->iuser3 != 0 ||
+        zombiePlayer->m_bIsHeadCrabNow ||
         (player->pev->flags & FL_ZOMBIE_CRAB_SUIT) != 0;
 
     if (!isCrabPlayer)
@@ -87,17 +135,57 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     if (!player)
         return;
 
-    player->pev->iuser1 = 0;
-    player->pev->iuser2 = 0;
-    player->pev->iuser3 = 0;
-    player->pev->iuser4 = 0;
-    player->pev->flags &= ~FL_ZOMBIE_CRAB_SUIT;
+    CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+    zombiePlayer->m_iDeadZombieBodyNum = 0;
+    zombiePlayer->m_bIsHeadCrabNow = FALSE;
+    zombiePlayer->m_bHCCheatCheck = FALSE;
+    zombiePlayer->m_flAPDecreaseTime = 0.0f;
+    zombiePlayer->m_flAPFrDecreaseTime = 0.0f;
+    zombiePlayer->m_flHPRegenTime = 0.0f;
+    zombiePlayer->m_bFrenzy = FALSE;
+    zombiePlayer->m_bClaws = FALSE;
+    zombiePlayer->m_bIsZombifying = FALSE;
+    zombiePlayer->m_bFeromoneTimeNow = FALSE;
+    zombiePlayer->m_flFeromoneTime = 0.0f;
+    zombiePlayer->m_bSpawnedAsHeadcrab = FALSE;
+    zombiePlayer->m_flBCRechargeTime = 0.0f;
+    zombiePlayer->m_bCrabViewOn = FALSE;
+    zombiePlayer->m_iZombieClass = 0;
+    zombiePlayer->m_iExperience = 0;
 
-    // Recovered from the original CBasePlayer::Spawn routine.
-    player->pev->health = 30.0f;
-    player->pev->max_health = 30.0f;
-    player->pev->maxspeed = 80.0f;
-    player->pev->view_ofs = Vector(0, 0, 28);
+    zombiePlayer->m_bCrHealthUp = FALSE;
+    zombiePlayer->m_bCrArmorUp = FALSE;
+    zombiePlayer->m_bCrAcidThrow = FALSE;
+    zombiePlayer->m_bRuLongJump = FALSE;
+    zombiePlayer->m_bRuSilentWalk = FALSE;
+    zombiePlayer->m_bRuIgnoreArmor = FALSE;
+    zombiePlayer->m_bBrAmmoUp = FALSE;
+    zombiePlayer->m_bBrBarnacle = FALSE;
+    zombiePlayer->m_bBrZomFollow = FALSE;
+    zombiePlayer->m_bCrRegeneration = FALSE;
+    zombiePlayer->m_bCr30Percent = FALSE;
+    zombiePlayer->m_bCrRockets = FALSE;
+    zombiePlayer->m_bRuFrenzy = FALSE;
+    zombiePlayer->m_bRuStealth = FALSE;
+    zombiePlayer->m_bRuCriticalStrike = FALSE;
+    zombiePlayer->m_bBrBabyCrab = FALSE;
+    zombiePlayer->m_bBrRessurect = FALSE;
+    zombiePlayer->m_bBrDummy = FALSE;
+
+    zombiePlayer->m_iOldHealth = 0;
+    zombiePlayer->m_flThrowStrength = 0.0f;
+    zombiePlayer->m_flShieldTime = 0.0f;
+    zombiePlayer->m_bShieldOn = FALSE;
+    zombiePlayer->m_iCanGalluc = 0;
+    zombiePlayer->m_iT2 = 0;
+    zombiePlayer->m_iT3 = 0;
+
+    zombiePlayer->pev->flags &= ~FL_ZOMBIE_CRAB_SUIT;
+    zombiePlayer->pev->health = 30.0f;
+    zombiePlayer->pev->max_health = 30.0f;
+    zombiePlayer->pev->maxspeed = 80.0f;
+    zombiePlayer->pev->view_ofs = Vector(0, 0, 28);
+    zombiePlayer->m_bloodColor = BLOOD_COLOR_RED;
 }
 
 void ZombieEditionPlayerThink(CBasePlayer *player)
@@ -105,21 +193,22 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     if (!player || player->pev->deadflag != DEAD_NO)
         return;
 
-    // info_player_start spawnflag 32 is explicitly named
-    // "Headcrab from start" in the original Zombie Edition FGD.
+    CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+
+    // info_player_start spawnflag 32 is "Headcrab from start" in the
+    // original FGD. The original gives the crab suit before setting
+    // IsHeadCrabNow and SpawnedAsHeadcrab.
     if ((player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0 &&
-        player->pev->iuser4 == 0)
+        !zombiePlayer->m_bSpawnedAsHeadcrab)
     {
         player->pev->flags |= FL_DUCKING;
         player->pev->view_ofs = Vector(0, 0, 1);
 
-        // The original order is significant: item_crabsuit chooses the
-        // ordinary claws before the spawn routine marks IsHeadCrabNow.
         player->GiveNamedItem("item_crabsuit");
 
         player->pev->maxspeed = 0.0f;
-        player->pev->iuser3 = 1;
-        player->pev->iuser4 = 1;
+        zombiePlayer->m_bIsHeadCrabNow = TRUE;
+        zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
     }
 }
 
@@ -135,7 +224,11 @@ public:
 
     BOOL MyTouch(CBasePlayer *player) override
     {
-        if (!player || (player->pev->flags & FL_ZOMBIE_CRAB_SUIT))
+        if (!player)
+            return FALSE;
+
+        CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+        if (player->pev->flags & FL_ZOMBIE_CRAB_SUIT)
             return FALSE;
 
         // The original item removes the previous weapon set before giving
@@ -143,9 +236,9 @@ public:
         // the map's headcrab-start path marks that state after this pickup.
         player->RemoveAllItems(TRUE);
         player->GiveNamedItem(
-            player->pev->iuser3 ? "weapon_hclaws" : "weapon_claws");
+            zombiePlayer->m_bIsHeadCrabNow ? "weapon_hclaws" : "weapon_claws");
 
-        ApplyCrabSuit(player);
+        ApplyCrabSuit(zombiePlayer);
         return TRUE;
     }
 
@@ -153,7 +246,6 @@ private:
     void Precache() override
     {
         PRECACHE_MODEL("models/headcrab.mdl");
-        // Weapon models and sounds are precached by their own entities.
     }
 };
 
@@ -194,7 +286,7 @@ public:
     BOOL Deploy() override
     {
         if (m_pPlayer)
-            m_pPlayer->pev->iuser2 = 1;
+            static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = TRUE;
         return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
                              1, "claws");
     }
@@ -202,7 +294,7 @@ public:
     void Holster(int skiplocal = 0) override
     {
         if (m_pPlayer)
-            m_pPlayer->pev->iuser2 = 0;
+            static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = FALSE;
         CBasePlayerWeapon::Holster(skiplocal);
     }
 
@@ -277,14 +369,14 @@ protected:
             hit->TakeDamage(m_pPlayer->pev, m_pPlayer->pev,
                             damage, DMG_SLASH);
             EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
-                           HitSound(),
-                           0.9f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
+                           HitSound(), 0.9f, ATTN_NORM, 0,
+                           RANDOM_LONG(95, 105));
         }
         else
         {
             EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
-                           MissSound(),
-                           0.8f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
+                           MissSound(), 0.8f, ATTN_NORM, 0,
+                           RANDOM_LONG(95, 105));
         }
 
         m_pPlayer->SetAnimation(PLAYER_ATTACK1);
@@ -302,7 +394,6 @@ protected:
     float m_flHeavyDamage = 22.0f;
     float m_flAttackDelay = 0.65f;
     float m_flHeavyAttackDelay = 0.9f;
-
 };
 
 class CWeaponHCrabClaws : public CWeaponCrabClaws
@@ -311,11 +402,12 @@ public:
     BOOL Deploy() override
     {
         if (m_pPlayer)
-            m_pPlayer->pev->iuser2 = 1;
+            static_cast<CZombiePlayer *>(m_pPlayer)->m_bClaws = TRUE;
         return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
                              1, "hclaws");
     }
 
+protected:
     void Precache() override
     {
         PRECACHE_MODEL(m_pszViewModel);
@@ -328,7 +420,6 @@ public:
         PRECACHE_EVENT(1, "events/crowbar.sc");
     }
 
-protected:
     const char *HitSound() override
     {
         return RANDOM_SOUND_ARRAY(g_HeadCrabAttackSounds);
