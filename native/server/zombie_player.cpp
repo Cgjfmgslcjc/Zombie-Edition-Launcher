@@ -425,8 +425,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     // map or game-rules spawn path tries to grant it after player creation.
     player->pev->weapons &= ~(1 << WEAPON_SUIT);
 
-    // This is a single-player title. Map spawnflag 32 activates the
-    // headcrab start path; player-wide health and armor rules run globally.
+    // The original map spawnflag 32 activates the headcrab start path.
+    // Player-wide health, armor, and parasitism rules run in every game mode.
     const bool headcrabStart =
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
 
