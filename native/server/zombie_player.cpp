@@ -404,8 +404,8 @@ public:
             return FALSE;
 
         // The original item removes the previous weapon set before giving
-        // claws. StartAsHeadcrab sets IsHeadCrabNow before granting this item,
-        // so a map headcrab start receives weapon_hclaws.
+        // claws. Its choice is made from IsHeadCrabNow at pickup time; the
+        // map-start routine writes that flag only after GiveNamedItem returns.
         player->RemoveAllItems(TRUE);
         player->GiveNamedItem(
             zombiePlayer->m_bIsHeadCrabNow ? "weapon_hclaws" : "weapon_claws");
