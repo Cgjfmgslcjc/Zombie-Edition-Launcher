@@ -69,7 +69,7 @@ void ApplyCrabSuit(CZombiePlayer *player)
 TYPEDESCRIPTION CZombiePlayer::m_SaveData[] =
 {
     DEFINE_FIELD(CZombiePlayer, m_iDeadZombieBodyNum, FIELD_INTEGER),
-    DEFINE_FIELD(CZombiePlayer, m_flZombifyFinishTime, FIELD_TIME),
+    DEFINE_FIELD(CZombiePlayer, m_bZombiePlayerInitialized, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bIsHeadCrabNow, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_bHCCheatCheck, FIELD_BOOLEAN),
     DEFINE_FIELD(CZombiePlayer, m_flAPDecreaseTime, FIELD_TIME),
@@ -137,8 +137,11 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
         return;
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
+    if (zombiePlayer->m_bZombiePlayerInitialized)
+        return;
+
+    zombiePlayer->m_bZombiePlayerInitialized = TRUE;
     zombiePlayer->m_iDeadZombieBodyNum = 0;
-    zombiePlayer->m_flZombifyFinishTime = 0.0f;
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
     zombiePlayer->m_flAPDecreaseTime = 0.0f;
@@ -190,79 +193,12 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->SetZombieBloodColor(BLOOD_COLOR_RED);
 }
 
-BOOL CZombiePlayer::HClawsTouch(CBaseEntity *target)
-{
-    if (!m_bIsHeadCrabNow || m_bIsZombifying || !target || !target->pev)
-        return FALSE;
-
-    if (target == this || target->pev->deadflag != DEAD_NO ||
-        target->pev->health <= 0.0f)
-        return FALSE;
-
-    const char *classname = STRING(target->pev->classname);
-    int zombieBody = -1;
-
-    if (!strcmp(classname, "monster_scientist"))
-        zombieBody = 0;
-    else if (!strcmp(classname, "monster_barney"))
-        zombieBody = 1;
-    else if (!strcmp(classname, "monster_human_grunt"))
-        zombieBody = (target->pev->body == 0) ? 3 : 2;
-    else
-        return FALSE;
-
-    // Recovered HClawsTouch behavior: the host's body variant is recorded,
-    // the player enters a short zombification transition, and the human
-    // host entity is removed.
-    m_iDeadZombieBodyNum = zombieBody;
-    m_iOldHealth = (int)pev->health;
-    m_bIsZombifying = TRUE;
-    m_flZombifyFinishTime = gpGlobals->time + 10.0f;
-    pev->health = 1.0f;
-    pev->maxspeed = 0.0f;
-    pev->movetype = MOVETYPE_FLY;
-
-    RemoveAllItems(FALSE);
-    UTIL_Remove(target);
-
-    EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, "headcrab/hc_headbite.wav",
-                   1.0f, ATTN_NORM, 0, PITCH_NORM);
-    return TRUE;
-}
-
-void CZombiePlayer::FinishZombification()
-{
-    if (!m_bIsZombifying)
-        return;
-
-    GiveNamedItem("weapon_claws");
-
-    pev->body = m_iDeadZombieBodyNum;
-    m_bIsHeadCrabNow = FALSE;
-    m_bIsZombifying = FALSE;
-    m_flZombifyFinishTime = 0.0f;
-    pev->movetype = MOVETYPE_STEP;
-
-    ApplyCrabSuit(this);
-    pev->health = (m_iOldHealth > 0)
-        ? (float)m_iOldHealth : pev->max_health;
-
-    SENTENCEG_PlayRndSz(ENT(pev), "zombify_continues",
-                        1.0f, ATTN_NORM, 0, PITCH_NORM);
-}
-
 void ZombieEditionPlayerThink(CBasePlayer *player)
 {
     if (!player || player->pev->deadflag != DEAD_NO)
         return;
 
     CZombiePlayer *zombiePlayer = static_cast<CZombiePlayer *>(player);
-
-    if (zombiePlayer->m_bIsZombifying &&
-        gpGlobals->time >= zombiePlayer->m_flZombifyFinishTime)
-    {
-        zombiePlayer->FinishZombification();
-    }
 
     // info_player_start spawnflag 32 is "Headcrab from start" in the
     // original FGD. The original gives the crab suit before setting
@@ -433,19 +369,13 @@ protected:
         CBaseEntity *hit = (trace.flFraction < 1.0f && trace.pHit)
             ? CBaseEntity::Instance(trace.pHit) : NULL;
 
-        bool handledAsHeadcrab = false;
         if (hit && hit->pev->takedamage != DAMAGE_NO)
         {
-            handledAsHeadcrab =
-                static_cast<CZombiePlayer *>(m_pPlayer)->HClawsTouch(hit);
-            if (!handledAsHeadcrab)
-            {
-                hit->TakeDamage(m_pPlayer->pev, m_pPlayer->pev,
-                                damage, DMG_SLASH);
-                EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
-                               HitSound(), 0.9f, ATTN_NORM, 0,
-                               RANDOM_LONG(95, 105));
-            }
+            hit->TakeDamage(m_pPlayer->pev, m_pPlayer->pev,
+                            damage, DMG_SLASH);
+            EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
+                           HitSound(), 0.9f, ATTN_NORM, 0,
+                           RANDOM_LONG(95, 105));
         }
         else
         {
