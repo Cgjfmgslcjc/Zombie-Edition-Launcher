@@ -57,10 +57,12 @@ server/zombie_player.cpp now provides:
 - player armor naturally decays by one point every 30 seconds, matching the
   original PlayerThink timer.
 
-The Android client now hooks the original one-byte Exp user message and
-shows a short experience-gain notification using the original
-sprites/exp_sign.spr asset. StatusText and StatusValue remain handled by the
-portable SDK status bar.
+The server registers the original variable-length Exp user message and
+CZombiePlayer::AddExperience accumulates experience while sending the
+one-byte gain amount. The Android client hooks that message and shows a
+short experience-gain notification using the original sprites/exp_sign.spr
+asset. StatusText and StatusValue remain handled by the portable SDK status
+bar. XP rewards are not yet wired to every original kill/interaction source.
 
 The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. weapon_hclaws installs the player's HClawsTouch callback after successful deployment. The Android touch-bite first pass filters same-class entities, applies the skill headcrab bite damage, and plays the original headbite sound; the original callback's additional movement and animation effects are still pending. The normal claw melee attack is also a first pass and does not yet match the original CClaws::ShootAgain trace and timing.
 
