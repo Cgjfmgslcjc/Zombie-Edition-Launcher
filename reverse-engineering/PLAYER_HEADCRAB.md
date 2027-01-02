@@ -51,7 +51,11 @@ server/zombie_player.cpp now provides:
   wiped by ordinary respawns;
 - continuous class health caps from PlayerThink RVA 0x74510: class 1 has
   40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
-  30; current health is clamped when it exceeds the active cap.
+  30; current health is clamped when it exceeds the active cap;
+- CrRegeneration restores one health point every 10 seconds while below the
+  active cap;
+- player armor naturally decays by one point every 30 seconds, matching the
+  original PlayerThink timer.
 
 The Android client now hooks the original one-byte Exp user message and
 shows a short experience-gain notification using the original
