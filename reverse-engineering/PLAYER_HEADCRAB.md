@@ -42,6 +42,9 @@ server/zombie_player.cpp now provides:
 - item_crabsuit with the recovered headcrab model and pickup behavior;
 - weapon_claws and weapon_hclaws registrations and viewmodels;
 - map-driven headcrab-start handling from info_player_start spawnflag 32;
+- player initialization and Think hooks in both single-player and multiplayer
+  rules, with crab-only behavior gated so ordinary DM/Co-op/CTF players retain
+  their native spawn stats;
 - a saveable CZombiePlayer subclass carrying the recovered headcrab, zombie
   class, upgrade, regeneration, shield, and progression state fields;
 - removal of the player's previous inventory when the crab suit is acquired;
