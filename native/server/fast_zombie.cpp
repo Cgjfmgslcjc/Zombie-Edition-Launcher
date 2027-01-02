@@ -193,9 +193,10 @@ public:
 
     static TYPEDESCRIPTION m_SaveData[];
 
+    float m_flDiviation;
     float m_flNextJump;
     Vector m_vecJumpVelocity;
-    float m_flDiviation;
+    unsigned char m_reservedFastZombieState[0x14];
     int m_iTargetRanderamt;
     int m_iFrustration;
 
