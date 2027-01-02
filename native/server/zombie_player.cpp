@@ -147,15 +147,7 @@ private:
     void Precache() override
     {
         PRECACHE_MODEL("models/headcrab.mdl");
-        PRECACHE_MODEL("models/v_zclaws.mdl");
-        PRECACHE_MODEL("models/v_hclaws.mdl");
-        PRECACHE_MODEL("models/p_crowbar.mdl");
-        PRECACHE_MODEL("models/w_crowbar.mdl");
-        PRECACHE_SOUND("zombie/claw_strike1.wav");
-        PRECACHE_SOUND("zombie/claw_strike2.wav");
-        PRECACHE_SOUND("zombie/claw_strike3.wav");
-        PRECACHE_SOUND("zombie/claw_miss1.wav");
-        PRECACHE_SOUND("zombie/claw_miss2.wav");
+        // Weapon models and sounds are precached by their own entities.
     }
 };
 
@@ -233,11 +225,19 @@ protected:
         PRECACHE_MODEL(m_pszViewModel);
         PRECACHE_MODEL("models/p_crowbar.mdl");
         PRECACHE_MODEL("models/w_crowbar.mdl");
+        PRECACHE_MODEL("sprites/flare3.spr");
+        PRECACHE_MODEL("sprites/bigspit.spr");
+        PRECACHE_MODEL("sprites/tinyspit.spr");
+        PRECACHE_SOUND("bullchicken/bc_acid1.wav");
+        PRECACHE_SOUND("bullchicken/bc_spithit1.wav");
+        PRECACHE_SOUND("bullchicken/bc_spithit2.wav");
+        PRECACHE_SOUND("zombie/zo_attack1.wav");
+        PRECACHE_SOUND("zombie/zo_attack2.wav");
+        PRECACHE_SOUND("zombie/claw_miss1.wav");
         PRECACHE_SOUND("zombie/claw_strike1.wav");
         PRECACHE_SOUND("zombie/claw_strike2.wav");
         PRECACHE_SOUND("zombie/claw_strike3.wav");
-        PRECACHE_SOUND("zombie/claw_miss1.wav");
-        PRECACHE_SOUND("zombie/claw_miss2.wav");
+        PRECACHE_EVENT(1, "events/crowbar.sc");
     }
 
     void CrabClawAttack(float damage, float delay)
@@ -292,6 +292,26 @@ protected:
 class CWeaponHCrabClaws : public CWeaponCrabClaws
 {
 public:
+    BOOL Deploy() override
+    {
+        if (m_pPlayer)
+            m_pPlayer->pev->iuser2 = 1;
+        return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
+                             1, "hclaws");
+    }
+
+    void Precache() override
+    {
+        PRECACHE_MODEL(m_pszViewModel);
+        PRECACHE_MODEL("models/p_crowbar.mdl");
+        PRECACHE_MODEL("models/w_crowbar.mdl");
+        PRECACHE_SOUND("headcrab/hc_attack1.wav");
+        PRECACHE_SOUND("headcrab/hc_attack2.wav");
+        PRECACHE_SOUND("headcrab/hc_attack3.wav");
+        PRECACHE_SOUND("headcrab/hc_headbite.wav");
+        PRECACHE_EVENT(1, "events/crowbar.sc");
+    }
+
     CWeaponHCrabClaws()
     {
         m_iWeaponId = 13;
