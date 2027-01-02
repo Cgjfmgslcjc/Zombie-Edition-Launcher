@@ -133,7 +133,8 @@ public:
             return FALSE;
 
         // The original item removes the previous weapon set before giving
-        // claws. Headcrab-start players receive the stronger claw variant.
+        // claws. It selects hclaws only when IsHeadCrabNow was already set;
+        // the map's headcrab-start path marks that state after this pickup.
         player->RemoveAllItems(TRUE);
         player->GiveNamedItem(
             player->pev->iuser3 ? "weapon_hclaws" : "weapon_claws");
