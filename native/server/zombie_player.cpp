@@ -113,17 +113,6 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
     if (zombieClass < 0)
         return false;
 
-    // The original HClawsTouch traces a 32-unit head-hull sweep from the
-    // player's gun position along the view direction before consuming a host.
-    UTIL_MakeVectors(player->pev->v_angle);
-    const Vector traceStart = player->GetGunPosition();
-    const Vector traceEnd = traceStart + gpGlobals->v_forward * 32.0f;
-    TraceResult trace;
-    UTIL_TraceHull(traceStart, traceEnd, dont_ignore_monsters, head_hull,
-                   player->edict(), &trace);
-    if (trace.pHit != target->edict())
-        return false;
-
     // HClawsTouch (original RVA 0x72DE0) stores the player's health,
     // briefly reduces health to one, and chooses the infected player class
     // from the host NPC's classname/body. Inventory removal happens once in
@@ -145,6 +134,26 @@ bool TryParasitizeHuman(CZombiePlayer *player, CBaseEntity *target)
                    1.0f, ATTN_NORM, 0, PITCH_NORM);
     player->SetAnimation(PLAYER_ATTACK1);
     return true;
+}
+
+bool TryParasitizeFromAttack(CZombiePlayer *player, float range)
+{
+    if (!player || !player->m_bIsHeadCrabNow ||
+        (player->pev->flags & FL_ONGROUND) != 0)
+        return false;
+
+    UTIL_MakeVectors(player->pev->v_angle);
+    const Vector start = player->GetGunPosition();
+    const Vector end = start + gpGlobals->v_forward * range;
+    TraceResult trace;
+    UTIL_TraceHull(start, end, dont_ignore_monsters, head_hull,
+                   player->edict(), &trace);
+
+    if (FNullEnt(trace.pHit))
+        return false;
+
+    CBaseEntity *target = CBaseEntity::Instance(trace.pHit);
+    return TryParasitizeHuman(player, target);
 }
 
 
@@ -383,10 +392,10 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
         return;
     }
 
-    // A successful airborne contact with a living human NPC starts the
-    // original human-to-zombie conversion path. Other contacts do not infect.
-    if (TryParasitizeHuman(this, other))
-        return;
+    // Physical collision is sufficient. The original routine's trace is
+    // an attack trace, not a requirement that the trace hit pointer equal
+    // the collision callback's other-entity pointer.
+    (void)TryParasitizeHuman(this, other);
 }
 
 
@@ -436,6 +445,29 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     {
         player->pev->view_ofs.z = 1.0f;
         zombiePlayer->m_bIsZombifying = FALSE;
+
+        if (player->pev->flags & FL_ONGROUND)
+        {
+            player->SetTouch(NULL);
+        }
+        else
+        {
+            // Keep the player collision callback armed even if the weapon
+            // was already active when the crab suit was granted.
+            zombiePlayer->SetTouch(&CZombiePlayer::HClawsTouch);
+
+            // Some Xash movement paths dispatch touch only for the other
+            // entity. Sphere overlap is a deterministic fallback for a
+            // headcrab physically contacting a human host.
+            CBaseEntity *candidate = NULL;
+            while ((candidate = UTIL_FindEntityInSphere(
+                        candidate, player->pev->origin, 48.0f)) != NULL)
+            {
+                if (candidate != player &&
+                    TryParasitizeHuman(zombiePlayer, candidate))
+                    return;
+            }
+        }
     }
 }
 
@@ -529,11 +561,19 @@ public:
 
     void PrimaryAttack() override
     {
+        if (m_pPlayer &&
+            TryParasitizeFromAttack(static_cast<CZombiePlayer *>(m_pPlayer), 64.0f))
+            return;
+
         CrabClawAttack(gSkillData.zombieDmgOneSlash, 64.0f, 1.0f);
     }
 
     void SecondaryAttack() override
     {
+        if (m_pPlayer &&
+            TryParasitizeFromAttack(static_cast<CZombiePlayer *>(m_pPlayer), 64.0f))
+            return;
+
         CrabClawAttack(gSkillData.zombieDmgBothSlash, 64.0f, 1.0f);
     }
 
