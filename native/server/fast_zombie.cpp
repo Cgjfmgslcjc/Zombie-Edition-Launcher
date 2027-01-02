@@ -356,9 +356,9 @@ void CFastZombie::HandleAnimEvent(MonsterEvent_t *pEvent)
             pHit->pev->punchangle.z = bLeftSlash ? -18.0f : 18.0f;
             pHit->pev->punchangle.x = 5.0f;
             if (bLeftSlash)
-                pHit->pev->velocity = pHit->pev->velocity + gpGlobals->v_right * 100.0f;
-            else
                 pHit->pev->velocity = pHit->pev->velocity - gpGlobals->v_right * 100.0f;
+            else
+                pHit->pev->velocity = pHit->pev->velocity + gpGlobals->v_right * 100.0f;
         }
         break;
     }
