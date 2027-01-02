@@ -457,14 +457,16 @@ class CWeaponHCrabClaws : public CWeaponCrabClaws
 public:
     BOOL Deploy() override
     {
-        if (m_pPlayer)
+        const BOOL deployed = DefaultDeploy(m_pszViewModel,
+                                            "models/p_crowbar.mdl",
+                                            1, "hclaws");
+        if (deployed && m_pPlayer)
         {
             CZombiePlayer *player = static_cast<CZombiePlayer *>(m_pPlayer);
             player->m_bClaws = TRUE;
             player->SetTouch(&CZombiePlayer::HClawsTouch);
         }
-        return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
-                             1, "hclaws");
+        return deployed;
     }
 
     void Holster(int skiplocal = 0) override
