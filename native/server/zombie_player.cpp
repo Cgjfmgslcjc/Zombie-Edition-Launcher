@@ -417,7 +417,10 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
         zombiePlayer->m_bIsHeadCrabNow = TRUE;
         zombiePlayer->m_bSpawnedAsHeadcrab = TRUE;
         player->GiveNamedItem("item_crabsuit");
-        player->pev->maxspeed = 0.0f;
+        // StartAsHeadCrab in the original DLL writes maxspeed=0 after the
+        // pickup, which permanently immobilizes the player in this port.
+        // Keep the crab-suit class speed so the player can leap and parasitize.
+
     }
 
     // Original PlayerThink runs these player-wide systems regardless of
