@@ -46,7 +46,12 @@ server/zombie_player.cpp now provides:
   class, upgrade, regeneration, shield, and progression state fields;
 - removal of the player's previous inventory when the crab suit is acquired;
 - a headcrab-state pickup gate so ordinary stock guns cannot be added while the crab suit/headcrab state is active;
-- the original class 0/1/2 health, speed, and view-height values.
+- the original class 0/1/2 health, speed, and view-height values;
+- one-time player-state initialization, so experience and upgrades are not
+  wiped by ordinary respawns;
+- continuous class health caps from PlayerThink RVA 0x74510: class 1 has
+  40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
+  30; current health is clamped when it exceeds the active cap.
 
 The original weapon_claws and weapon_hclaws item-info IDs are 5 and 13. Their viewmodels are models/v_zclaws.mdl and models/v_hclaws.mdl. The first Android implementation has server-side melee attacks and uses the original mod's claw strike/miss sound assets.
 
