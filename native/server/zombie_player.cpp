@@ -486,11 +486,22 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
             // entity. Sphere overlap is a deterministic fallback for a
             // headcrab physically contacting a human host.
             CBaseEntity *candidate = NULL;
+            const Vector playerMin = player->pev->origin + player->pev->mins;
+            const Vector playerMax = player->pev->origin + player->pev->maxs;
             while ((candidate = UTIL_FindEntityInSphere(
-                        candidate, player->pev->origin, 48.0f)) != NULL)
+                        candidate, player->pev->origin, 128.0f)) != NULL)
             {
-                if (candidate != player &&
-                    TryParasitizeHuman(zombiePlayer, candidate))
+                if (candidate == player || !candidate->pev)
+                    continue;
+
+                const Vector hostMin = candidate->pev->origin + candidate->pev->mins;
+                const Vector hostMax = candidate->pev->origin + candidate->pev->maxs;
+                const bool overlaps =
+                    playerMin.x <= hostMax.x && playerMax.x >= hostMin.x &&
+                    playerMin.y <= hostMax.y && playerMax.y >= hostMin.y &&
+                    playerMin.z <= hostMax.z && playerMax.z >= hostMin.z;
+
+                if (overlaps && TryParasitizeHuman(zombiePlayer, candidate))
                     return;
             }
         }
