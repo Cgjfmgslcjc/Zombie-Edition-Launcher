@@ -3753,3 +3753,12 @@ The remaining Fast-Zombie-specific jump path has been checked as a separate prod
 - Fast Zombie StartTask/RunTask overrides (`0x32730`/`0x32770`) likewise contain no target-handle assignment. Their custom task paths use the launch vector / facing vector, while inherited task handling remains delegated to `0x853F0`/`0x84D50`.
 
 This rules out the obvious jump-launch producer candidates: the target handle is not copied from the enemy during trajectory calculation or at the animation event. The enemy handle and jump vector are separate data paths, and the JumpLand task's `m_hTargetEnt` dependency remains unexplained.
+
+
+## 129. Fast Zombie allocation and Spawn do not seed m_hTargetEnt
+
+The Fast Zombie private-data factory/constructor path at RVA `0x31C5F` allocates the `0x2FC)-byte object, installs the Fast Zombie vtable at VA `0x100C078C`, and stores the `entvars` pointer at object `+0x4`. It does not initialize the `m_hTargetEnt` member at `+0x114`.
+
+Fast Zombie Spawn at RVA `0x31FF0` was rechecked through its complete body. It calls Precache, configures the hull and movement/health state, initializes several custom fields, and finally invokes virtual slot `+0x124` (the inherited lifecycle/state routine at RVA `0x59C80`). That routine clears `m_hEnemy` at `+0x100`, resets monster state, and schedules its own think callback; it does not set `m_hTargetEnt`.
+
+Thus neither object construction, Fast Zombie Spawn, nor the lifecycle routine called at the end of Spawn explains the non-null target handle required by JumpLand task `0x49`. The original null-handle risk remains recorded for post-port runtime validation only; no fix is being applied during the port.
