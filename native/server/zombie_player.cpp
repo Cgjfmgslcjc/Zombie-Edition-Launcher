@@ -233,16 +233,10 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
         return;
     }
 
-    // The original callback ignores same-class contacts. Water contact
-    // disables the one-shot callback without starting the transformation.
+    // The original callback ignores same-class contacts. Any other
+    // contact consumes the one-shot callback before its forward trace.
     if (other->Classify() == Classify())
         return;
-
-    if (pev->flags & FL_INWATER)
-    {
-        SetTouch(NULL);
-        return;
-    }
 
     SetTouch(NULL);
 
