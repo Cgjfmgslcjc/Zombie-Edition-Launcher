@@ -28,9 +28,9 @@ The handler:
 3. Gives weapon_hclaws when IsHeadCrabNow is set, otherwise weapon_claws.
 4. Sets the player's Claws state.
 5. Applies class-dependent health, max-health, max-speed, and view height:
-   - class 1: 40 health, 100 max speed;
-   - class 2: 25 health, 60 max speed, 14-unit view height;
-   - default: 30 health, 80 max speed, 28-unit view height.
+   - class 1: 40 health and 100 armor;
+   - class 2: 25 health, 60 armor, 14-unit view height;
+   - default: 30 health, 80 armor, 28-unit view height.
 6. Sets green blood and the crab-suit flag.
 
 The player save table also exposes custom progression state, including zombieclass, Claws, CrabViewOn, IsZombifying, SpawnedAsHeadcrab, CrHealthUp, CrArmorUp, CrAcidThrow, RuLongJump, RuSilentWalk, RuIgnoreArmor, BrAmmoUp, BrBarnacle, BrZomFollow, CrRegeneration, Cr30Percent, CrRockets, RuFrenzy, RuStealth, RuCriticalStrike, BrBabyCrab, and BrRessurect. These are original player state fields, not NPC fields.
@@ -46,7 +46,7 @@ server/zombie_player.cpp now provides:
   class, upgrade, regeneration, shield, and progression state fields;
 - removal of the player's previous inventory when the crab suit is acquired;
 - a headcrab-state pickup gate so ordinary stock guns cannot be added while the crab suit/headcrab state is active;
-- the original class 0/1/2 health, speed, and view-height values;
+- the original class 0/1/2 health, armor, and view-height values;
 - one-time player-state initialization, so experience and upgrades are not
   wiped by ordinary respawns;
 - continuous class health caps from PlayerThink RVA 0x74510: class 1 has
