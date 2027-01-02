@@ -1,0 +1,96 @@
+#include "hud.h"
+#include "cl_util.h"
+#include "parsemsg.h"
+#include "zombie_hud.h"
+
+#include <stdio.h>
+
+namespace
+{
+class CHudZombieExperience : public CHudBase
+{
+public:
+    int Init() override
+    {
+        gHUD.AddHudElem(this);
+        gEngfuncs.pfnHookUserMsg("Exp", MsgFunc_Exp);
+        Reset();
+        return 1;
+    }
+
+    int VidInit() override
+    {
+        m_hExpSprite = SPR_Load("sprites/exp_sign.spr");
+        return 1;
+    }
+
+    void Reset() override
+    {
+        m_iExperience = 0;
+        m_flExpireTime = 0.0f;
+        m_iFlags &= ~HUD_ACTIVE;
+    }
+
+    int Draw(float flTime) override
+    {
+        if (!(m_iFlags & HUD_ACTIVE))
+            return 0;
+
+        if (flTime >= m_flExpireTime)
+        {
+            m_iFlags &= ~HUD_ACTIVE;
+            return 0;
+        }
+
+        const float remaining = m_flExpireTime - flTime;
+        const float alpha = remaining < 0.35f
+            ? 255.0f * (remaining / 0.35f) : 255.0f;
+
+        char text[32];
+        sprintf(text, "EXP +%d", m_iExperience);
+
+        const int spriteWidth = m_hExpSprite
+            ? SPR_Width(m_hExpSprite, 0) : 0;
+        const int textWidth = gEngfuncs.pfnDrawConsoleStringLen(text);
+        const int x = ScreenWidth - spriteWidth - textWidth - 18;
+        const int y = YRES(42);
+
+        if (m_hExpSprite)
+        {
+            SPR_Set(m_hExpSprite, 255, 255, 255);
+            SPR_DrawAdditive(0, x, y, NULL);
+        }
+
+        DrawSetTextColor(255.0f, 210.0f, 96.0f);
+        DrawConsoleString(x + spriteWidth + 4, y + 2, text);
+        return 1;
+    }
+
+private:
+    static int MsgFunc_Exp(const char *name, int size, void *buffer)
+    {
+        BEGIN_READ(buffer, size);
+        const int value = READ_BYTE();
+        if (value < 0)
+            return 1;
+
+        g_Experience.m_iExperience = value;
+        g_Experience.m_flExpireTime = gHUD.m_flTime + 2.0f;
+        g_Experience.m_iFlags |= HUD_ACTIVE;
+        return 1;
+    }
+
+    HSPRITE m_hExpSprite = 0;
+    int m_iExperience = 0;
+    float m_flExpireTime = 0.0f;
+
+    friend void ::ZombieHudInit();
+};
+
+CHudZombieExperience g_Experience;
+}
+
+void ZombieHudInit()
+{
+    g_Experience.Init();
+}
