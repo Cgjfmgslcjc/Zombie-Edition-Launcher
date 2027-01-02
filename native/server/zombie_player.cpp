@@ -373,7 +373,7 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     // A successful airborne contact with a living human NPC starts the
     // original human-to-zombie conversion path. Other contacts do not infect.
     if (TryParasitizeHuman(this, other))
-        return; // Inventory replacement invalidates the old HClaws pointer.
+        return;
 }
 
 
