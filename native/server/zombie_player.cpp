@@ -495,7 +495,7 @@ protected:
         m_flTimeWeaponIdle = gpGlobals->time + 1.0f;
     }
 
-    int m_iWeaponId = 5;
+    int m_iWeaponId = 16; // Custom ID; stock ID 5 belongs to the chaingun.
     int m_iWeaponPosition = 1;
     const char *m_pszClassname = "weapon_claws";
     const char *m_pszViewModel = "models/v_zclaws.mdl";
@@ -558,7 +558,7 @@ protected:
 public:
     CWeaponHCrabClaws()
     {
-        m_iWeaponId = 13;
+        m_iWeaponId = 17; // Custom ID; stock ID 13 belongs to the tripmine.
         m_iWeaponPosition = 2;
         m_pszClassname = "weapon_hclaws";
         m_pszViewModel = "models/v_hclaws.mdl";
