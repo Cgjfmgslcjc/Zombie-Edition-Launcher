@@ -458,7 +458,8 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     // returned, so removing weapon_hclaws cannot invalidate its active call.
     if (zombiePlayer->m_bPendingParasitism)
     {
-        CBaseEntity *host = zombiePlayer->m_hPendingHost.Get();
+        CBaseEntity *host = CBaseEntity::Instance(
+            zombiePlayer->m_hPendingHost.Get());
         zombiePlayer->m_hPendingHost = NULL;
         zombiePlayer->m_bPendingParasitism = FALSE;
         if (TryParasitizeHuman(zombiePlayer, host))
