@@ -53,9 +53,11 @@ server/zombie_player.cpp now provides:
   40 health or 45 with CrHealthUp, class 2 has 25, and the default class has
   30; current health is clamped when it exceeds the active cap;
 - CrRegeneration restores one health point every 10 seconds while below the
-  active cap;
-- player armor naturally decays by one point every 30 seconds, matching the
-  original PlayerThink timer.
+  active cap.
+
+The two original AP timers have not been ported: the disassembly shows they
+modify pev->maxspeed, not armorvalue, and their exact trigger conditions still
+need to be recovered. No speculative armor-decay behavior is retained.
 
 The recovered experience field is preserved in the saveable player
 state, but its award sources, upgrade menu protocol, and client display still
