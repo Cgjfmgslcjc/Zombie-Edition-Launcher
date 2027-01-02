@@ -23,15 +23,23 @@ enum FastZombieTasks
     TASK_FZ_SET_CAPABILITY,
     TASK_FZ_CLEAR_CAPABILITY,
     TASK_FZ_WAIT_ROUTE,
-    TASK_FZ_JUMP
+    TASK_FZ_JUMP,
+    TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED,
+    TASK_FZ_SET_SCHEDULE,
+    TASK_FZ_SET_FAIL_SCHEDULE,
+    TASK_FZ_SET_ACTIVITY,
+    TASK_FZ_SET_MOVE_ACTIVITY,
+    TASK_FZ_FIND_LOCAL_COVER,
+    TASK_FZ_FIND_GRAPH_COVER,
+    TASK_FZ_FIND_FAR_COVER
 };
 
 Task_t tlFZombieFail[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_SET_FAIL_SCHEDULE, 1.0f },
+    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
     { TASK_WAIT_FACE_ENEMY, 2.0f },
-    { TASK_CLEAR_FAIL_SCHEDULE, 12.0f },
+    { TASK_FZ_SET_SCHEDULE, 12.0f },
 };
 Schedule_t slFZombieFail[] =
 {
@@ -42,8 +50,8 @@ Task_t tlFZombieExposed[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_MELEE_ATTACK1, 0.0f },
-    { TASK_PLAY_SEQUENCE, 46.0f },
-    { TASK_CLEAR_FAIL_SCHEDULE, 18.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 46.0f },
+    { TASK_FZ_SET_SCHEDULE, 18.0f },
 };
 Schedule_t slFZombieExposed[] =
 {
@@ -54,9 +62,9 @@ Task_t tlFZombieTakeCoverFromEnemy[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_WAIT, 0.2f },
-    { TASK_PLAY_SEQUENCE, 22.0f },
-    { TASK_FIND_NODE_COVER_FROM_ENEMY, 0.0f },
-    { TASK_WALK_PATH, 0.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
+    { TASK_FZ_FIND_LOCAL_COVER, 0.0f },
+    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
     { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
@@ -71,9 +79,9 @@ Task_t tlFZombieTakeCoverFromEnemy2[] =
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_WAIT, 0.2f },
     { TASK_FACE_HINTNODE, 0.0f },
-    { TASK_PLAY_SEQUENCE, 22.0f },
-    { TASK_EAT, 384.0f },
-    { TASK_WALK_PATH, 0.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
+    { TASK_FZ_FIND_GRAPH_COVER, 384.0f },
+    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
     { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
@@ -85,10 +93,10 @@ Schedule_t slFZombieTakeCoverFromEnemy2[] =
 
 Task_t tlFZombieTakeCoverFromBestSound[] =
 {
-    { TASK_PLAY_SEQUENCE, 46.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 46.0f },
     { TASK_TURN_RIGHT, 0.0f },
     { TASK_FIND_LATERAL_COVER_FROM_ENEMY, 0.0f },
-    { TASK_WALK_PATH, 0.0f },
+    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
     { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FZ_TURN_YAW_ADD, 179.0f },
@@ -101,9 +109,9 @@ Schedule_t slFZombieTakeCoverFromBestSound[] =
 Task_t tlFZombieHide[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_SET_FAIL_SCHEDULE, 1.0f },
+    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
     { TASK_WAIT, 2.0f },
-    { TASK_CLEAR_FAIL_SCHEDULE, 12.0f },
+    { TASK_FZ_SET_SCHEDULE, 12.0f },
 };
 Schedule_t slFZombieHide[] =
 {
@@ -113,7 +121,7 @@ Schedule_t slFZombieHide[] =
 Task_t tlFZombieHunt[] =
 {
     { TASK_GET_PATH_TO_ENEMY, 0.0f },
-    { TASK_WALK_PATH, 0.0f },
+    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
 };
 Schedule_t slFZombieHunt[] =
@@ -124,8 +132,8 @@ Schedule_t slFZombieHunt[] =
 Task_t tlFZombieJump[] =
 {
     { TASK_TURN_RIGHT, 0.0f },
-    { TASK_PLAY_SEQUENCE_FACE_TARGET, 7.0f },
-    { TASK_CLEAR_FAIL_SCHEDULE, 47.0f },
+    { TASK_FZ_SET_ACTIVITY, 7.0f },
+    { TASK_FZ_SET_SCHEDULE, 47.0f },
 };
 Schedule_t slFZombieJump[] =
 {
@@ -134,7 +142,7 @@ Schedule_t slFZombieJump[] =
 
 Task_t tlFZombieJumpAttack[] =
 {
-    { TASK_PLAY_SEQUENCE, 48.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 48.0f },
     { TASK_FZ_JUMP, 0.0f },
 };
 Schedule_t slFZombieJumpAttack[] =
@@ -144,16 +152,16 @@ Schedule_t slFZombieJumpAttack[] =
 
 Task_t tlFZombieJumpLand[] =
 {
-    { TASK_PLAY_SEQUENCE, 45.0f },
-    { TASK_SET_FAIL_SCHEDULE, 1.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 45.0f },
+    { TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED, 1.0f },
     { TASK_FZ_SET_CAPABILITY, -2147483648.0f },
-    { TASK_FIND_FAR_NODE_COVER_FROM_ENEMY, 0.0f },
-    { TASK_WALK_PATH, 0.0f },
+    { TASK_FZ_FIND_FAR_COVER, 0.0f },
+    { TASK_FZ_SET_MOVE_ACTIVITY, 0.0f },
     { TASK_FZ_CLEAR_CAPABILITY, -2147483648.0f },
     { TASK_FZ_WAIT_ROUTE, 0.0f },
     { TASK_FZ_SET_CAPABILITY, 2.0f },
     { TASK_FACE_HINTNODE, 0.0f },
-    { TASK_PLAY_SEQUENCE, 22.0f },
+    { TASK_FZ_SET_FAIL_SCHEDULE, 22.0f },
 };
 Schedule_t slFZombieJumpLand[] =
 {
@@ -472,6 +480,55 @@ void CFastZombie::StartTask(Task_t *pTask)
         pev->ideal_yaw = UTIL_AngleMod(pev->angles.y - pTask->flData);
         TaskComplete();
         return;
+    case TASK_FZ_SET_ACTIVITY_IF_NOT_FAILED:
+        m_IdealActivity = (Activity)(int)pTask->flData;
+        if (HasConditions(bits_COND_TASK_FAILED))
+            TaskFail();
+        else
+            TaskComplete();
+        return;
+    case TASK_FZ_SET_SCHEDULE:
+    {
+        Schedule_t *pSchedule = GetScheduleOfType((int)pTask->flData);
+        if (pSchedule)
+            ChangeSchedule(pSchedule);
+        else
+            TaskFail();
+        return;
+    }
+    case TASK_FZ_SET_FAIL_SCHEDULE:
+        m_failSchedule = (int)pTask->flData;
+        TaskComplete();
+        return;
+    case TASK_FZ_SET_ACTIVITY:
+        m_IdealActivity = (Activity)(int)pTask->flData;
+        TaskComplete();
+        return;
+    case TASK_FZ_SET_MOVE_ACTIVITY:
+        m_movementActivity = (LookupActivity(ACT_RUN) != -1) ? ACT_RUN : ACT_WALK;
+        TaskComplete();
+        return;
+    case TASK_FZ_FIND_LOCAL_COVER:
+    case TASK_FZ_FIND_GRAPH_COVER:
+    case TASK_FZ_FIND_FAR_COVER:
+    {
+        if (m_hEnemy.Get() == NULL)
+        {
+            TaskFail();
+            return;
+        }
+
+        float flMaxDist = CoverRadius();
+        if (pTask->iTask == TASK_FZ_FIND_GRAPH_COVER)
+            flMaxDist = fminf(pTask->flData, flMaxDist * 0.5f);
+
+        if (FindCover(m_hEnemy->pev->origin, m_hEnemy->pev->view_ofs,
+                      0.0f, flMaxDist))
+            TaskComplete();
+        else
+            TaskFail();
+        return;
+    }
     case TASK_FZ_SET_CAPABILITY:
         m_afCapability |= (int)pTask->flData;
         TaskComplete();
