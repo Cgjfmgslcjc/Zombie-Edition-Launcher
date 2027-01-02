@@ -378,7 +378,7 @@ Schedule_t *CFastZombie::GetScheduleOfType(int Type)
     switch (Type)
     {
     case 0x08:
-        if (m_MonsterState == MONSTERSTATE_COMBAT)
+        if (m_MonsterState == MONSTERSTATE_ALERT)
             return slFZombieHide;
         break;
     case 0x0C:
@@ -393,7 +393,7 @@ Schedule_t *CFastZombie::GetScheduleOfType(int Type)
     case 0x2F:
         return slFZombieJumpAttack;
     case 0x29:
-        if (m_MonsterState == MONSTERSTATE_COMBAT)
+        if (m_MonsterState == MONSTERSTATE_ALERT)
             return slFZombieFail;
         break;
     case 0x2D:
@@ -410,7 +410,7 @@ Schedule_t *CFastZombie::GetScheduleOfType(int Type)
 Schedule_t *CFastZombie::GetSchedule()
 {
     if (m_MonsterState == MONSTERSTATE_IDLE ||
-        m_MonsterState == MONSTERSTATE_ALERT)
+        m_MonsterState == MONSTERSTATE_COMBAT)
     {
         if (HasConditions(bits_COND_HEAR_SOUND))
         {
@@ -426,7 +426,7 @@ Schedule_t *CFastZombie::GetSchedule()
         return CBaseMonster::GetSchedule();
     }
 
-    if (m_MonsterState == MONSTERSTATE_COMBAT)
+    if (m_MonsterState == MONSTERSTATE_ALERT)
     {
         if (HasConditions(bits_COND_ENEMY_DEAD))
             return CBaseMonster::GetSchedule();
