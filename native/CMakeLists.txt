@@ -68,21 +68,6 @@ zombie_replace_sdk_text(
     "BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeapon )\n{"
     "BOOL CGameRules::CanHavePlayerItem( CBasePlayer *pPlayer, CBasePlayerItem *pWeapon )\n{\n\tif( !ZombieEditionCanHavePlayerItem( pPlayer, pWeapon ) )\n\t\treturn FALSE;"
 )
-zombie_replace_sdk_text(
-    "dlls/singleplay_gamerules.cpp"
-    "#include\t\"items.h\""
-    "#include\t\"items.h\"\n#include \"zombie_player.h\""
-)
-zombie_replace_sdk_text(
-    "dlls/singleplay_gamerules.cpp"
-    "void CHalfLifeRules::PlayerSpawn( CBasePlayer *pPlayer )\n{"
-    "void CHalfLifeRules::PlayerSpawn( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerSpawn( pPlayer );"
-)
-zombie_replace_sdk_text(
-    "dlls/singleplay_gamerules.cpp"
-    "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n}"
-    "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
-)
 
 # Restore the original headcrab HUD gauges using the bundled crab sprites.
 # The original client uses the high crab-suit weapon bit to select these.
@@ -189,6 +174,16 @@ zombie_replace_sdk_text(
 )
 zombie_replace_sdk_text(
     "dlls/player.cpp"
+    "g_pGameRules->PlayerThink( this );"
+    "ZombieEditionPlayerThink( this );\n\tg_pGameRules->PlayerThink( this );"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
+    "g_pGameRules->PlayerSpawn( this );"
+    "g_pGameRules->PlayerSpawn( this );\n\tZombieEditionPlayerSpawn( this );"
+)
+zombie_replace_sdk_text(
+    "dlls/player.cpp"
     "LINK_ENTITY_TO_CLASS( player, CBasePlayer )"
     "// player is registered by native/server/zombie_player.cpp"
 )
@@ -199,7 +194,7 @@ target_sources(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_human_npcs.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/fast_zombie.cpp"
     "${CMAKE_CURRENT_SOURCE_DIR}/server/zombie_player.cpp"
-    # Player hooks are injected into the single-player game rules only.
+    # Player hooks are injected into CBasePlayer so all game-rule modes share them.
 )
 target_include_directories(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
