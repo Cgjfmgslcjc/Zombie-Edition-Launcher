@@ -271,6 +271,14 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     if (trace.flFraction >= 1.0f || trace.pHit != other->edict())
         return;
 
+    const int targetClass = other->Classify();
+    if (targetClass != 0 && targetClass != 1)
+    {
+        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
+                       "headcrab/hc_headbite.wav", 0.8f, ATTN_NORM,
+                       0, 100);
+    }
+
     const char *classname = STRING(other->pev->classname);
     const bool scientist = !strcmp(classname, "monster_scientist");
     const bool barney = !strcmp(classname, "monster_barney");
