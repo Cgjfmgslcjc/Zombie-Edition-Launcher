@@ -101,11 +101,6 @@ zombie_replace_sdk_text(
     "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{"
     "void CHalfLifeMultiplay::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );"
 )
-zombie_replace_sdk_text(
-    "dlls/multiplay_gamerules.cpp"
-    "pPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
-    "pPlayer->pev->spawnflags = VARS( pentSpawnSpot )->spawnflags;\n\tpPlayer->pev->origin = VARS( pentSpawnSpot )->origin + Vector( 0, 0, 1 );"
-)
 
 # Restore the original experience notification in the Android client HUD.
 zombie_replace_sdk_text(
