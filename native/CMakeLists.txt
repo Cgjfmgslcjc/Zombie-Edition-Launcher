@@ -84,6 +84,18 @@ zombie_replace_sdk_text(
     "void CHalfLifeRules::PlayerThink( CBasePlayer *pPlayer )\n{\n\tZombieEditionPlayerThink( pPlayer );\n}"
 )
 
+# Restore the original experience notification in the Android client HUD.
+zombie_replace_sdk_text(
+    "cl_dll/hud.cpp"
+    "#include \"demo_api.h\""
+    "#include \"demo_api.h\"\n#include \"zombie_hud.h\""
+)
+zombie_replace_sdk_text(
+    "cl_dll/hud.cpp"
+    "\tm_Menu.Init();"
+    "\tm_Menu.Init();\n\tZombieHudInit();"
+)
+
 # Register the extended player class so its recovered Zombie Edition state is
 # included in save/restore rather than being kept in transient globals.
 zombie_replace_sdk_text(
@@ -107,6 +119,13 @@ target_sources(server PRIVATE
 )
 target_include_directories(server PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/server"
+)
+
+target_sources(client PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/client/zombie_hud.cpp"
+)
+target_include_directories(client PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/client"
 )
 
 # Keep the Android ABI/library names stable for the launcher's nativeLibraryDir.
