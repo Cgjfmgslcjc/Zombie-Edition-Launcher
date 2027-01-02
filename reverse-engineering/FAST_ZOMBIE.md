@@ -3270,3 +3270,17 @@ When its custom state checks do not select a special schedule, the override call
 This rules out both the Fast Zombie's schedule-selection override and its ordinary base GetSchedule fallback as the direct producer of the handle before the JumpLand transition. The transition itself is only a schedule-type request; it does not carry an entity pointer or populate `m_hTargetEnt`.
 
 The remaining likely source is earlier target setup in the inherited monster task/movement flow, or an external gameplay callback that stores a target handle before the airborne/landing schedule sequence. The handle producer is still unconfirmed.
+
+
+## 106. The targetname-to-EHANDLE setter at RVA 0x71B20 belongs to another vtable
+
+Another apparent setter was identified at RVA `0x71B20`. It calls virtual slot `+0xCC` on its receiver, stores the returned entity in `this + 0x114` through the EHANDLE helper, and then computes a destination from the target entity's bounds. Its companion think routine at RVA `0x71BF0` and callback at RVA `0x71E30` also resolve or replace the same handle.
+
+This code is not part of Fast Zombie:
+
+- The method pointer `0x10071B20` is referenced by the vtable at VA `0x100C9AC4`.
+- Fast Zombie's vtable is at VA `0x100C078C`; it does not contain `0x10071B20`.
+- The constructor at RVA `0x71EAF` installs a separate vtable at VA `0x100C9CC8` for the associated helper/entity object.
+- The virtual method at Fast Zombie's own slot `+0xCC` resolves to RVA `0x18CA0`, a targetname lookup helper. That lookup capability alone does not establish that Fast Zombie calls the unrelated `0x71B20` setter.
+
+The setter is therefore another valid `+0x114` writer for a different entity class, not proof of the Fast Zombie producer. The useful distinction is that Fast Zombie inherits a targetname lookup virtual at `+0xCC`, but the method that copies its result into `m_hTargetEnt` has not yet been found in the Fast Zombie call chain.
