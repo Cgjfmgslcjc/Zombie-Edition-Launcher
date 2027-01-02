@@ -1,0 +1,304 @@
+#include "extdll.h"
+#include "util.h"
+#include "cbase.h"
+#include "player.h"
+#include "weapons.h"
+#include "items.h"
+#include "skill.h"
+
+#include <string.h>
+
+namespace
+{
+constexpr int ZOMBIE_SPAWN_HEADCRAB = 32;
+constexpr int FL_ZOMBIE_CRAB_SUIT = 0x40000000;
+
+// The portable CBasePlayer has no fields for these original Zombie Edition
+// states. Keep them in unused entvars user fields so they survive save/restore.
+enum ZombiePlayerUserFields
+{
+    ZPU_ZOMBIE_CLASS = 1,       // pev->iuser1
+    ZPU_HAS_CLAWS = 2,          // pev->iuser2
+    ZPU_IS_HEADCRAB_NOW = 3,    // pev->iuser3
+    ZPU_SPAWNED_AS_HEADCRAB = 4 // pev->iuser4
+};
+
+bool IsHeadcrabWeapon(const char *classname)
+{
+    return classname &&
+        (!strcmp(classname, "weapon_claws") ||
+         !strcmp(classname, "weapon_hclaws"));
+}
+
+void ApplyCrabSuit(CBasePlayer *player)
+{
+    const int zombieClass = player->pev->iuser1;
+    float health = 30.0f;
+    float maxSpeed = 80.0f;
+    float viewHeight = 28.0f;
+
+    if (zombieClass == 1)
+    {
+        health = 40.0f;
+        maxSpeed = 100.0f;
+    }
+    else if (zombieClass == 2)
+    {
+        health = 25.0f;
+        maxSpeed = 60.0f;
+        viewHeight = 14.0f;
+    }
+
+    player->pev->health = health;
+    player->pev->max_health = health;
+    player->pev->maxspeed = maxSpeed;
+    player->pev->view_ofs.z = viewHeight;
+    player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
+    player->pev->iuser2 = 1;
+}
+}
+
+int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item)
+{
+    if (!player || !item)
+        return 1;
+
+    const bool isCrabPlayer =
+        player->pev->iuser3 != 0 ||
+        (player->pev->flags & FL_ZOMBIE_CRAB_SUIT) != 0;
+
+    if (!isCrabPlayer)
+        return 1;
+
+    return IsHeadcrabWeapon(STRING(item->pev->classname)) ? 1 : 0;
+}
+
+void ZombieEditionPlayerSpawn(CBasePlayer *player)
+{
+    if (!player)
+        return;
+
+    player->pev->iuser2 = 0;
+    player->pev->iuser3 = 0;
+    player->pev->iuser4 = 0;
+}
+
+void ZombieEditionPlayerThink(CBasePlayer *player)
+{
+    if (!player || player->pev->deadflag != DEAD_NO)
+        return;
+
+    // info_player_start spawnflag 32 is explicitly named
+    // "Headcrab from start" in the original Zombie Edition FGD.
+    if ((player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0 &&
+        player->pev->iuser4 == 0)
+    {
+        player->pev->flags |= FL_DUCKING;
+        player->pev->view_ofs = Vector(0, 0, 1);
+        player->pev->iuser3 = 1;
+
+        // The original spawn path gives the player an item_crabsuit, which
+        // removes ordinary inventory and supplies the matching claw weapon.
+        player->GiveNamedItem("item_crabsuit");
+
+        player->pev->maxspeed = 0.0f;
+        player->pev->iuser4 = 1;
+    }
+}
+
+class CItemCrabSuit : public CItem
+{
+public:
+    void Spawn() override
+    {
+        Precache();
+        SET_MODEL(ENT(pev), "models/headcrab.mdl");
+        CItem::Spawn();
+    }
+
+    BOOL MyTouch(CBasePlayer *player) override
+    {
+        if (!player || (player->pev->flags & FL_ZOMBIE_CRAB_SUIT))
+            return FALSE;
+
+        // The original item removes the previous weapon set before giving
+        // claws. Headcrab-start players receive the stronger claw variant.
+        player->RemoveAllItems(TRUE);
+        player->GiveNamedItem(
+            player->pev->iuser3 ? "weapon_hclaws" : "weapon_claws");
+
+        ApplyCrabSuit(player);
+        return TRUE;
+    }
+
+private:
+    void Precache()
+    {
+        PRECACHE_MODEL("models/headcrab.mdl");
+        PRECACHE_MODEL("models/v_zclaws.mdl");
+        PRECACHE_MODEL("models/v_hclaws.mdl");
+        PRECACHE_MODEL("models/p_crowbar.mdl");
+        PRECACHE_MODEL("models/w_crowbar.mdl");
+        PRECACHE_SOUND("zombie/claw_strike1.wav");
+        PRECACHE_SOUND("zombie/claw_strike2.wav");
+        PRECACHE_SOUND("zombie/claw_strike3.wav");
+        PRECACHE_SOUND("zombie/claw_miss1.wav");
+        PRECACHE_SOUND("zombie/claw_miss2.wav");
+    }
+};
+
+LINK_ENTITY_TO_CLASS(item_crabsuit, CItemCrabSuit)
+
+class CWeaponCrabClaws : public CBasePlayerWeapon
+{
+public:
+    void Spawn() override
+    {
+        Precache();
+        m_iId = m_iWeaponId;
+        m_iClip = -1;
+        m_iDefaultAmmo = 0;
+        SET_MODEL(ENT(pev), "models/w_crowbar.mdl");
+        FallInit();
+    }
+
+    int GetItemInfo(ItemInfo *info) override
+    {
+        if (!info)
+            return 0;
+
+        info->iSlot = 0;
+        info->iPosition = m_iWeaponPosition;
+        info->pszAmmo1 = NULL;
+        info->iMaxAmmo1 = -1;
+        info->pszAmmo2 = NULL;
+        info->iMaxAmmo2 = -1;
+        info->pszName = m_pszClassname;
+        info->iMaxClip = -1;
+        info->iId = m_iWeaponId;
+        info->iFlags = 0;
+        info->iWeight = 0;
+        return 1;
+    }
+
+    BOOL Deploy() override
+    {
+        return DefaultDeploy(m_pszViewModel, "models/p_crowbar.mdl",
+                             0, "crowbar");
+    }
+
+    void PrimaryAttack() override
+    {
+        CrabClawAttack(m_flDamage, m_flAttackDelay);
+    }
+
+    void SecondaryAttack() override
+    {
+        CrabClawAttack(m_flHeavyDamage, m_flHeavyAttackDelay);
+    }
+
+    void WeaponIdle() override
+    {
+        if (m_flTimeWeaponIdle > gpGlobals->time)
+            return;
+
+        SendWeaponAnim(0);
+        m_flTimeWeaponIdle = gpGlobals->time + 2.0f;
+    }
+
+protected:
+    virtual void Precache()
+    {
+        PRECACHE_MODEL(m_pszViewModel);
+        PRECACHE_MODEL("models/p_crowbar.mdl");
+        PRECACHE_MODEL("models/w_crowbar.mdl");
+        PRECACHE_SOUND("zombie/claw_strike1.wav");
+        PRECACHE_SOUND("zombie/claw_strike2.wav");
+        PRECACHE_SOUND("zombie/claw_strike3.wav");
+        PRECACHE_SOUND("zombie/claw_miss1.wav");
+        PRECACHE_SOUND("zombie/claw_miss2.wav");
+    }
+
+    void CrabClawAttack(float damage, float delay)
+    {
+        if (!m_pPlayer)
+            return;
+
+        UTIL_MakeVectors(m_pPlayer->pev->v_angle);
+        const Vector source = m_pPlayer->GetGunPosition();
+        const Vector end = source + gpGlobals->v_forward * 64.0f;
+
+        TraceResult trace;
+        UTIL_TraceHull(source, end, dont_ignore_monsters, human_hull,
+                       m_pPlayer->edict(), &trace);
+
+        CBaseEntity *hit = (trace.flFraction < 1.0f && trace.pHit)
+            ? CBaseEntity::Instance(trace.pHit) : NULL;
+
+        if (hit && hit->pev->takedamage != DAMAGE_NO)
+        {
+            hit->TakeDamage(m_pPlayer->pev, m_pPlayer->pev,
+                            damage, DMG_SLASH);
+            EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
+                           RANDOM_SOUND_ARRAY(g_CrabClawHitSounds),
+                           0.9f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
+        }
+        else
+        {
+            EMIT_SOUND_DYN(ENT(m_pPlayer->pev), CHAN_WEAPON,
+                           RANDOM_SOUND_ARRAY(g_CrabClawMissSounds),
+                           0.8f, ATTN_NORM, 0, RANDOM_LONG(95, 105));
+        }
+
+        m_pPlayer->SetAnimation(PLAYER_ATTACK1);
+        SendWeaponAnim(RANDOM_LONG(1, 2));
+        m_flNextPrimaryAttack = gpGlobals->time + delay;
+        m_flNextSecondaryAttack = gpGlobals->time + delay;
+        m_flTimeWeaponIdle = gpGlobals->time + 1.0f;
+    }
+
+    int m_iWeaponId = 5;
+    int m_iWeaponPosition = 1;
+    const char *m_pszClassname = "weapon_claws";
+    const char *m_pszViewModel = "models/v_zclaws.mdl";
+    float m_flDamage = 15.0f;
+    float m_flHeavyDamage = 22.0f;
+    float m_flAttackDelay = 0.65f;
+    float m_flHeavyAttackDelay = 0.9f;
+
+private:
+    static const char *const g_CrabClawHitSounds[];
+    static const char *const g_CrabClawMissSounds[];
+};
+
+const char *const CWeaponCrabClaws::g_CrabClawHitSounds[] =
+{
+    "zombie/claw_strike1.wav",
+    "zombie/claw_strike2.wav",
+    "zombie/claw_strike3.wav"
+};
+
+const char *const CWeaponCrabClaws::g_CrabClawMissSounds[] =
+{
+    "zombie/claw_miss1.wav",
+    "zombie/claw_miss2.wav"
+};
+
+class CWeaponHCrabClaws : public CWeaponCrabClaws
+{
+public:
+    CWeaponHCrabClaws()
+    {
+        m_iWeaponId = 13;
+        m_iWeaponPosition = 2;
+        m_pszClassname = "weapon_hclaws";
+        m_pszViewModel = "models/v_hclaws.mdl";
+        m_flDamage = 25.0f;
+        m_flHeavyDamage = 35.0f;
+        m_flAttackDelay = 0.55f;
+        m_flHeavyAttackDelay = 0.8f;
+    }
+};
+
+LINK_ENTITY_TO_CLASS(weapon_claws, CWeaponCrabClaws)
+LINK_ENTITY_TO_CLASS(weapon_hclaws, CWeaponHCrabClaws)
