@@ -57,9 +57,9 @@ public:
     float m_flThrowStrength;
     float m_flShieldTime;
     BOOL m_bShieldOn;
-    int m_iCanGalluc;
-    int m_iT2;
-    int m_iT3;
+    BOOL m_bCanGalluc;
+    BOOL m_bT2;
+    float m_flT3;
 };
 
 int ZombieEditionCanHavePlayerItem(CBasePlayer *player, CBasePlayerItem *item);
