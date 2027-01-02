@@ -3346,3 +3346,18 @@ All ten schedule task arrays were decoded directly from the data section and cro
 The base StartTask branches for the task IDs used by these schedules were checked for writes to this + 0x114; none assigns the EHANDLE. Task 0x49 is the only task in these ten custom schedules that directly consumes m_hTargetEnt. The other target-handle consumers found so far are generic base movement/task paths, not target setup performed by these schedule arrays.
 
 This closes the custom-schedule side of the search: no preceding task in FZombieJump, FZombieJumpAttack, FZombieJumpLand, or the other seven Fast Zombie schedules populates m_hTargetEnt. The handle must be valid before the Fast Zombie enters the custom schedule sequence, or be supplied by an external callback. The original setter remains unresolved.
+
+
+## 111. Deferred compatibility check: JumpLand task 0x49 handle validity
+
+**Status: recorded for post-port validation; do not change the original behavior or block the port on this issue.**
+
+The null-dereference risk described in section 109 is intentionally deferred at the user's direction. During the current implementation pass, reproduce the recovered Fast Zombie behavior and complete the port first. After the code is integrated, run a focused runtime test to determine whether the Android implementation can reach JumpLand task 0x49 with an invalid m_hTargetEnt.
+
+Until that post-port test:
+- Do not add a speculative m_hTargetEnt assignment.
+- Do not alter the original task sequence to hide the condition.
+- Do not add an unverified fallback target.
+- Keep this as a known compatibility/test item, not a current implementation blocker.
+
+The runtime test should record the handle validity immediately before task 0x49, the schedule/task transition that led there, and whether the original game data guarantees a valid target. Only if the port reproduces the failure should a fix be designed, with the smallest behavior-preserving change.
