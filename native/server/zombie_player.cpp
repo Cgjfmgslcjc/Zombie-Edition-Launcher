@@ -79,6 +79,9 @@ void ApplyCrabSuit(CZombiePlayer *player)
     player->pev->max_health = health;
     player->pev->armorvalue = armor;
     player->pev->view_ofs.z = viewHeight;
+    player->m_flAPDecreaseTime = 0.0f;
+    player->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
+    player->m_flHPRegenTime = gpGlobals->time + 10.0f;
     player->SetZombieBloodColor(BLOOD_COLOR_GREEN);
     player->pev->flags |= FL_ZOMBIE_CRAB_SUIT;
 }
