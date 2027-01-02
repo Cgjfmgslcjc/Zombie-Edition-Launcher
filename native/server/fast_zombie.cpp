@@ -11,10 +11,9 @@
 namespace
 {
 /*
- * The original DLL adds five custom tasks after shared task 0x56:
- * yaw +/- adjustment, capability set/clear, and route-queue wait.
- * Remap them above LAST_COMMON_TASK; the original 0x5E leap task is
- * assigned the next local ID.
+ * The original DLL's task IDs do not fully match the portable SDK.
+ * Remap its activity/schedule/cover/movement tasks and custom 0x57-0x5E
+ * tasks to local IDs above LAST_COMMON_TASK.
  */
 enum FastZombieTasks
 {
@@ -213,6 +212,7 @@ public:
 
 private:
     BOOL BuildJumpVelocity(float flDist);
+    BOOL FindLocalCoverFromEnemy();
 };
 
 LINK_ENTITY_TO_CLASS(monster_fast_zombie, CFastZombie)
@@ -469,6 +469,61 @@ Schedule_t *CFastZombie::GetSchedule()
     return CBaseMonster::GetSchedule();
 }
 
+BOOL CFastZombie::FindLocalCoverFromEnemy()
+{
+    if (m_hEnemy.Get() == NULL)
+        return FALSE;
+
+    UTIL_MakeVectors(pev->angles);
+
+    Vector vecAway = pev->origin - m_hEnemy->pev->origin;
+    vecAway.z = 0.0f;
+    if (vecAway.Length2D() < 1.0f)
+        vecAway = gpGlobals->v_forward;
+    else
+        vecAway.Normalize();
+
+    Vector vecRight = gpGlobals->v_right;
+    vecRight.z = 0.0f;
+    if (vecRight.Length2D() > 1.0f)
+        vecRight.Normalize();
+
+    const float flRadius = fminf(CoverRadius() * 0.5f, 384.0f);
+    const Vector vecOrigin = pev->origin;
+    const Vector vecCandidates[5] =
+    {
+        vecOrigin + vecAway * flRadius,
+        vecOrigin + vecAway * flRadius + vecRight * (flRadius * 0.5f),
+        vecOrigin + vecAway * flRadius - vecRight * (flRadius * 0.5f),
+        vecOrigin + vecRight * flRadius,
+        vecOrigin - vecRight * flRadius
+    };
+
+    const Vector vecEnemyEye = m_hEnemy->pev->origin + m_hEnemy->pev->view_ofs;
+    for (int i = 0; i < ARRAYSIZE(vecCandidates); ++i)
+    {
+        Vector vecCandidate = vecCandidates[i];
+        vecCandidate.z = vecOrigin.z;
+
+        TraceResult trMove;
+        UTIL_TraceHull(vecOrigin, vecCandidate, dont_ignore_monsters,
+                       human_hull, ENT(pev), &trMove);
+        if (trMove.fStartSolid || trMove.fAllSolid || trMove.flFraction < 1.0f)
+            continue;
+
+        TraceResult trSight;
+        UTIL_TraceLine(vecEnemyEye, vecCandidate + pev->view_ofs,
+                       ignore_monsters, ENT(m_hEnemy->pev), &trSight);
+        if (!trSight.fStartSolid && trSight.flFraction >= 1.0f)
+            continue;
+
+        if (MoveToLocation(ACT_RUN, 0.0f, vecCandidate))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
 void CFastZombie::StartTask(Task_t *pTask)
 {
     switch (pTask->iTask)
@@ -510,6 +565,11 @@ void CFastZombie::StartTask(Task_t *pTask)
         TaskComplete();
         return;
     case TASK_FZ_FIND_LOCAL_COVER:
+        if (FindLocalCoverFromEnemy())
+            TaskComplete();
+        else
+            TaskFail();
+        return;
     case TASK_FZ_FIND_GRAPH_COVER:
     case TASK_FZ_FIND_FAR_COVER:
     {
