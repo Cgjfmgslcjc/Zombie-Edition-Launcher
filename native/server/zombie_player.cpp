@@ -234,7 +234,7 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     const bool headcrabStart =
         (player->pev->spawnflags & ZOMBIE_SPAWN_HEADCRAB) != 0;
     const bool crabPlayer = zombiePlayer->m_bIsHeadCrabNow ||
-        (player->pev->flags & FL_ZOMBIE_CRAB_SUIT) != 0;
+        (player->pev->weapons & WEAPON_ZOMBIE_CRAB_SUIT) != 0;
     if (!headcrabStart && !crabPlayer)
         return;
 
