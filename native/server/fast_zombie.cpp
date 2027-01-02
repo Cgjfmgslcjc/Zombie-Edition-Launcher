@@ -254,13 +254,11 @@ void CFastZombie::Spawn()
     pev->solid = SOLID_SLIDEBOX;
     pev->movetype = MOVETYPE_STEP;
     pev->effects = 0;
-    pev->deadflag = DEAD_NO;
     pev->health = 60.0f;
     pev->friction = 1.0f;
 
     m_bloodColor = BLOOD_COLOR_GREEN;
     m_flFieldOfView = -0.7f;
-    m_Activity = ACT_RESET;
     m_afCapability = 0x2340;
 
     m_flDiviation = 0.0f;
