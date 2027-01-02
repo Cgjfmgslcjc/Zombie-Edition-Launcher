@@ -340,16 +340,18 @@ void CFastZombie::HandleAnimEvent(MonsterEvent_t *pEvent)
     {
         UTIL_MakeVectors(pev->angles);
         const bool bLeftSlash = (pEvent->event == 1);
-        EMIT_SOUND_DYN(ENT(pev), CHAN_WEAPON,
-            bLeftSlash ? RANDOM_SOUND_ARRAY(g_FastZombieHitSounds)
-                       : RANDOM_SOUND_ARRAY(g_FastZombieMissSounds),
-            0.8f, 0.2f, 0, RANDOM_LONG(95, 105));
-
         CBaseEntity *pHit = CheckTraceHullAttack(
             70.0f, (int)(gSkillData.zombieDmgOneSlash + 10.0f), DMG_SLASH);
+
+        const char *pszSound = pHit
+            ? RANDOM_SOUND_ARRAY(g_FastZombieHitSounds)
+            : RANDOM_SOUND_ARRAY(g_FastZombieMissSounds);
+        EMIT_SOUND_DYN(ENT(pev), CHAN_BODY, pszSound,
+                       0.8f, 1.0f, 0, RANDOM_LONG(95, 105));
+
         if (pHit && (pHit->pev->flags & (FL_MONSTER | FL_CLIENT)))
         {
-            pHit->pev->punchangle.z = bLeftSlash ? 18.0f : -18.0f;
+            pHit->pev->punchangle.z = bLeftSlash ? -18.0f : 18.0f;
             pHit->pev->punchangle.x = 5.0f;
             if (bLeftSlash)
                 pHit->pev->velocity = pHit->pev->velocity + gpGlobals->v_right * 100.0f;
@@ -359,7 +361,6 @@ void CFastZombie::HandleAnimEvent(MonsterEvent_t *pEvent)
         break;
     }
     case 3:
-        UTIL_MakeVectors(pev->angles);
         pev->movetype = MOVETYPE_TOSS;
         pev->flags &= ~FL_ONGROUND;
         pev->velocity = m_vecJumpVelocity;
