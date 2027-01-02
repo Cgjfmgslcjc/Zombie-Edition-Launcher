@@ -165,8 +165,8 @@ void ZombieEditionPlayerSpawn(CBasePlayer *player)
     zombiePlayer->m_bIsHeadCrabNow = FALSE;
     zombiePlayer->m_bHCCheatCheck = FALSE;
     zombiePlayer->m_flAPDecreaseTime = 0.0f;
-    zombiePlayer->m_flAPFrDecreaseTime = 0.0f;
-    zombiePlayer->m_flHPRegenTime = 0.0f;
+    zombiePlayer->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
+    zombiePlayer->m_flHPRegenTime = gpGlobals->time + 10.0f;
     zombiePlayer->m_bFrenzy = FALSE;
     zombiePlayer->m_bClaws = FALSE;
     zombiePlayer->m_bIsZombifying = FALSE;
@@ -242,6 +242,29 @@ void CZombiePlayer::HClawsTouch(CBaseEntity *other)
     m_flNextHeadcrabTouch = gpGlobals->time + 0.5f;
 }
 
+void UpdatePlayerRegeneration(CZombiePlayer *player)
+{
+    if (player->m_bCrRegeneration &&
+        gpGlobals->time >= player->m_flHPRegenTime &&
+        player->pev->health < player->pev->max_health)
+    {
+        player->pev->health += 1.0f;
+        if (player->pev->health > player->pev->max_health)
+            player->pev->health = player->pev->max_health;
+        player->m_flHPRegenTime = gpGlobals->time + 10.0f;
+    }
+
+    // The original PlayerThink drains one armor point every 30 seconds.
+    if (player->pev->armorvalue > 0.0f &&
+        gpGlobals->time >= player->m_flAPFrDecreaseTime)
+    {
+        player->pev->armorvalue -= 1.0f;
+        if (player->pev->armorvalue < 0.0f)
+            player->pev->armorvalue = 0.0f;
+        player->m_flAPFrDecreaseTime = gpGlobals->time + 30.0f;
+    }
+}
+
 void ZombieEditionPlayerThink(CBasePlayer *player)
 {
     if (!player || player->pev->deadflag != DEAD_NO)
@@ -252,6 +275,7 @@ void ZombieEditionPlayerThink(CBasePlayer *player)
     // Original CBasePlayer::PlayerThink (RVA 0x74510) enforces class health
     // caps continuously, including the +5 health upgrade for class 1.
     UpdateZombieClassHealth(zombiePlayer);
+    UpdatePlayerRegeneration(zombiePlayer);
 
     // info_player_start spawnflag 32 is "Headcrab from start" in the
     // original FGD. The original gives the crab suit before setting
